@@ -1,4 +1,4 @@
-const APP_VERSION='2.10.0';
+const APP_VERSION='2.11.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -1447,12 +1447,18 @@ VIEWS.users=function(o){const bk=!(o&&o.tab);if(!USERS){loadUsers();return hdr('
   let h=hdr('Alunos',USERS.list?studs.length+' aluno(s)':'',bk,'<button class="btn smb" data-act="reloadUsers">↻</button>');
   if(USERS.err)return h+`<div class="card" style="color:var(--bad)">${esc(USERS.err)}</div>`;
   if(USERS.infoErr)h+=`<div class="card sm" style="color:var(--bad)">Dados de cadastro indisponíveis: ${esc(USERS.infoErr)}</div>`;
-  const cnt=k=>studs.filter(u=>uStatus(u)===k).length,gs=groupsOf();
+  const gs=groupsOf(),R=ACOMP&&ACOMP.rows,byId={};if(R)R.forEach(r=>byId[r.u.id]=r);
+  if(!ACOMP||(!ACOMP.rows&&!ACOMP.loading&&!ACOMP.err)||Date.now()-ACOMP.at>6e5&&!ACOMP.loading)loadAcomp();
+  const isSt=k=>u=>uStatus(u)===k,CF={ativo:isSt('ativo'),pausado:isSt('pausado'),encerrado:isSt('encerrado'),venc:u=>!!(byId[u.id]&&byId[u.id].finLate),teste:u=>!!(byId[u.id]&&byId[u.id].trial),idle:u=>!!(byId[u.id]&&byId[u.id].alerts.some(a=>a[0]==='idle'))},
+    cn=k=>['venc','teste','idle'].includes(k)&&!R?null:studs.filter(CF[k]).length,
+    CH=[['','Todos',studs.length],['ativo','Ativos',cn('ativo')],['venc','Vencidos',cn('venc')],['teste','Teste grátis',cn('teste')],['idle','Sem treinar',cn('idle')],['pausado','Pausados',cn('pausado')],['encerrado','Encerrados',cn('encerrado')]];
   h+=`<button class="btn pri block" data-act="newUser">+ Novo aluno</button>
     <input id="uSearch" type="search" placeholder="🔎 Buscar por nome" autocomplete="off" value="${esc(UF.q)}" style="margin-top:12px">
-    <div class="grid2" style="margin-top:8px">${sel('',[['','Todas'],...STS.map(([k,l])=>[k,`${l} (${cnt(k)})`])],UF.st,'id="uSt" aria-label="Situação"')}${sel('',[['','Todos os grupos'],...gs.map(g=>[g,g])],UF.g,'id="uGrp" aria-label="Grupo"')}</div>`;
-  const q=normTxt(UF.q),vis=L.filter(u=>(u.role==='master'?!UF.st&&!UF.g:(!UF.st||uStatus(u)===UF.st)&&(!UF.g||(u.info&&u.info.goal_group)===UF.g))&&(!q||normTxt(u.name).includes(q)));
-  h+=vis.length?`<div class="card" id="uList" style="padding:4px 14px;margin-top:12px">${vis.map(userRow).join('')}</div>`:'<div class="empty">Nenhum aluno com esses filtros.</div>';
+    <div class="chips lg" role="group" aria-label="Filtrar alunos" style="margin-top:8px">${CH.map(([k,l,n])=>`<button class="chip${UF.c===k?' on':''}" aria-pressed="${UF.c===k}" data-act="uChip" data-c="${k}">${l}${n==null?'':' '+n}</button>`).join('')}</div>
+    ${gs.length?`<div style="margin-top:2px">${sel('',[['','Todos os grupos'],...gs.map(g=>[g,g])],UF.g,'id="uGrp" aria-label="Grupo"')}</div>`:''}`;
+  const q=normTxt(UF.q),wait=['venc','teste','idle'].includes(UF.c)&&!R,
+    vis=wait?[]:L.filter(u=>(u.role==='master'?!UF.c&&!UF.g:(!UF.c||CF[UF.c](u))&&(!UF.g||(u.info&&u.info.goal_group)===UF.g))&&(!q||normTxt(u.name).includes(q)));
+  h+=vis.length?`<div class="card" id="uList" style="padding:4px 14px;margin-top:12px">${vis.map(userRow).join('')}</div>`:`<div class="empty">${wait?'Carregando…':'Nenhum aluno com esses filtros.'}</div>`;
   return h};
 const UT={};
 function acRowOf(u){if(!ACOMP||(!ACOMP.rows&&!ACOMP.loading&&!ACOMP.err)||Date.now()-ACOMP.at>6e5&&!ACOMP.loading){loadAcomp();return null}return ACOMP.rows&&ACOMP.rows.find(x=>x.u.id===u.id)||null}
@@ -1533,7 +1539,7 @@ const GENDERS=[['','—'],['M','Masculino'],['F','Feminino'],['O','Outro'],['N',
   MODS=[['','—'],['online','Online'],['presencial','Presencial'],['hibrido','Híbrido']],
   STS=[['ativo','Ativo'],['pausado','Pausado'],['encerrado','Encerrado']],
   STC={ativo:'var(--ok)',pausado:'var(--warn)',encerrado:'var(--s3)'};
-const UF={q:'',st:'',g:''},NOTES={};let MYINFO=null,WANT_AV=false;
+const UF={q:'',c:'',g:''},NOTES={};let MYINFO=null,WANT_AV=false;
 function lbl(L,v){const x=L.find(o=>o[0]===v);return x&&v?x[1]:''}
 function normTxt(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim()}
 function normPhone(s){let d=String(s||'').replace(/\D/g,'');if(!d)return null;if(d.length===10||d.length===11)d='55'+d;return/^\d{12,13}$/.test(d)?d:false}
@@ -1602,7 +1608,7 @@ document.addEventListener('change',async ev=>{const t=ev.target;if(t.id!=='manua
   if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){toast('Escolha um arquivo PDF');return}if(f.size>10*1024*1024){toast('PDF maior que 10 MB');return}
   toast('Enviando o manual…');const{error}=await SB.storage.from(MANUAL_BUCKET).upload(MANUAL_PATH,f,{upsert:true,contentType:'application/pdf',cacheControl:'60'});
   if(error){toast('Erro ao enviar: '+friendlyErr(error));return}MANUAL=null;manualPrefetch(true);toast('Manual atualizado ✓')});
-document.addEventListener('change',ev=>{const t=ev.target;if(t.id==='uSt'){UF.st=t.value;render()}else if(t.id==='uGrp'){UF.g=t.value;render()}});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.id==='uGrp'){UF.g=t.value;render()}});
 Object.assign(ACT,{
   reloadUsers:()=>{USERS=null;for(const k in UB)delete UB[k];for(const k in UH)delete UH[k];for(const k in NOTES)delete NOTES[k];render()},
   openWa:d=>openWa(d.u),
@@ -1621,7 +1627,7 @@ function busyA(fn){return async(...a)=>{try{await fn(...a)}catch(e){toast(e.mess
 /* ---------- financeiro (v1.8.0) ---------- */
 const PERIODS=[[1,'Mensal'],[3,'Trimestral'],[6,'Semestral'],[12,'Anual']],
   METHODS=[['pix','Pix'],['dinheiro','Dinheiro'],['cartao','Cartão'],['transferencia','Transferência'],['outro','Outro']];
-let FIN=null,FINOPEN=null,MYBILL=null,FINMONTH=null;const UFIN={};
+let FIN=null,FINOPEN=null,MYBILL=null,FINMONTH=null,FINSEG=null;const UFIN={};
 function brl(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
 function todayISO(){return iso(new Date())}
 function dDiff(a,b){return Math.round((pISO(b)-pISO(a))/864e5)}
@@ -1659,9 +1665,16 @@ VIEWS.fin=function(o){let h=hdr('Financeiro','',!(o&&o.tab),'<button class="btn 
   <div class="stat" style="margin-top:8px;grid-template-columns:1fr 1fr"><div><b style="font-size:17px;color:var(--warn)">${brl(sum(open.filter(i=>dDiff(T,i.due_date)>=0),'amount'))}</b><span>em aberto</span></div><div><b style="font-size:17px;color:var(--bad)">${brl(sum(late,'amount'))}</b><span>vencido (${late.length})</span></div></div>`;
   if(!st.pix_key)h+=`<div class="card sm" style="margin-top:12px">⚠️ Cadastre a chave Pix em <b>Configurações</b> para ela aparecer nas cobranças e para os alunos.</div>`;
   if(!FIN.plans.some(p=>p.active))h+=`<div class="card sm" style="margin-top:12px">Comece criando um <b>plano de cobrança</b> e depois defina a assinatura na ficha de cada aluno.</div>`;
-  const row=i=>{const inf=uInfo(i.user_id);return`<div class="li tap" data-act="finInv" data-id="${i.id}"><div class="t"><b>${esc(uName(i.user_id))}</b><span class="mu sm">${esc(i.description)} · vence ${esc(isoToBR(i.due_date))}</span></div><div style="text-align:right"><b>${brl(i.amount)}</b><div class="xs">${invPill(i)}</div></div>${inf&&inf.phone?`<button class="btn smb" data-act="finCharge" data-id="${i.id}" aria-label="Cobrar no WhatsApp">💬</button>`:''}</div>`};
-  h+=`<h3>Vencidas</h3>`+(late.length?`<div class="card" style="padding:4px 14px">${late.map(row).join('')}</div>`:'<div class="mu sm" style="margin:0 2px">Nenhuma fatura vencida 👏</div>');
-  h+=`<h3>Vencem nos próximos ${ahead} dias</h3>`+(soon.length?`<div class="card" style="padding:4px 14px">${soon.map(row).join('')}</div>`:'<div class="mu sm" style="margin:0 2px">Nada vencendo nos próximos dias.</div>');
+  const inf=i=>uInfo(i.user_id),
+    openRow=i=>`<div class="card fcard"><div class="li tap" data-act="finInv" data-id="${i.id}"><div class="t"><b>${esc(uName(i.user_id))}</b><span class="mu sm">${esc(i.description)} · vence ${esc(isoToBR(i.due_date))}</span></div><div style="text-align:right"><b>${brl(i.amount)}</b><div class="xs">${invPill(i)}</div></div></div><div class="fbtns"><button class="btn pay" data-act="finPay" data-id="${i.id}">✓ Dar baixa</button><button class="btn" data-act="finCharge" data-id="${i.id}"${inf(i)&&inf(i).phone?'':' style="opacity:.55"'}>💬 Cobrar</button></div></div>`,
+    paidRow=i=>`<div class="li tap" data-act="finInv" data-id="${i.id}"><div class="t"><b>${esc(uName(i.user_id))}</b><span class="mu sm">${esc(i.description)} · pago em ${esc(isoToBR(String(i.paid_at).slice(0,10)))}</span></div><div style="text-align:right"><b>${brl(i.paid_amount!=null?i.paid_amount:i.amount)}</b><div class="xs">${invPill(i)}</div></div></div>`,
+    paidMo=paid.filter(i=>String(i.paid_at).slice(0,7)===mo).sort((a,b)=>String(b.paid_at).localeCompare(String(a.paid_at))),
+    seg=FINSEG||(late.length?'venc':soon.length?'avenc':'venc'),
+    SG=[['venc','Vencidos',late.length],['avenc','A vencer',soon.length],['pago','Pagos',paidMo.length]];
+  h+=`<div class="seg lg" role="tablist" style="margin-top:14px">${SG.map(([k,l,n])=>`<button role="tab" aria-selected="${seg===k}" class="${seg===k?'on':''}" data-act="finSeg" data-s="${k}">${l} · ${n}</button>`).join('')}</div>`;
+  if(seg==='venc')h+=late.length?late.map(openRow).join(''):'<div class="mu sm" style="margin:12px 2px">Nenhuma fatura vencida 👏</div>';
+  else if(seg==='avenc')h+=`<div class="mu xs" style="margin:8px 2px 0">Vencem nos próximos ${ahead} dias</div>`+(soon.length?soon.map(openRow).join(''):'<div class="mu sm" style="margin:8px 2px">Nada vencendo nos próximos dias.</div>');
+  else h+=`<div class="mu xs" style="margin:8px 2px 0">Recebidas neste mês</div>`+(paidMo.length?`<div class="card" style="padding:4px 14px;margin-top:8px">${paidMo.map(paidRow).join('')}</div>`:'<div class="mu sm" style="margin:8px 2px">Nenhum pagamento registrado neste mês.</div>');
   h+=`<div style="height:14px"></div><button class="btn block" data-act="go" data-v="finAll">📅 Todas as faturas por mês</button><div style="height:8px"></div><button class="btn block" data-act="go" data-v="finPlans">🏷️ Planos de cobrança</button><div style="height:8px"></div><button class="btn block" data-act="go" data-v="finCfg">⚙️ Configurações do financeiro</button>`;
   return h};
 VIEWS.finAll=function(){const m=FINMONTH||(FINMONTH={ym:todayISO().slice(0,7),list:null});
@@ -1710,7 +1723,7 @@ function finCard(u){const F=finEnsure(u);
   return h+`</div>`}
 function invById(id){const all=[...((FIN&&FIN.inv)||[]),...((FINMONTH&&Array.isArray(FINMONTH.list)&&FINMONTH.list)||[]),...Object.values(UFIN).flatMap(F=>F.inv||[]),...((FINOPEN&&FINOPEN.list)||[])];return all.find(i=>i.id===id)}
 async function finSettings(){if(FIN&&FIN.st)return FIN.st;const{data}=await SB.from('fin_settings').select('*').eq('id',1).maybeSingle();return data||{}}
-async function finAfter(uid,msg){await finRefreshRpc();finReset();if(uid){USERS=null}FINMONTH&&(FINMONTH.list=null);toast(msg);render()}
+async function finAfter(uid,msg){await finRefreshRpc();finReset();ACOMP=null;if(uid){USERS=null}FINMONTH&&(FINMONTH.list=null);toast(msg);render()}
 
 /* ===== aluno ===== */
 function finHook(){if(!ME||ME.role==='master')return finMasterHook();if(!navigator.onLine)return;
@@ -1753,6 +1766,8 @@ function viewBlocked(){const b=MYBILL&&MYBILL.uid===ME.id&&MYBILL.data;if(!b&&na
 
 Object.assign(ACT,{
   finReload:()=>{finReset();render()},
+  finSeg:d=>{FINSEG=d.s;render()},
+  uChip:d=>{UF.c=d.c;render()},
   copyPix:()=>{const b=(MYBILL&&MYBILL.data)||{};copyTxt(b.pix_key,'Chave Pix copiada')},
   recheck:()=>{toast('Verificando…');MYBILL=null;loadMyBill();sync(true)},
   finMonth:d=>{const[y,m]=FINMONTH.ym.split('-').map(Number),t=new Date(y,m-1+(+d.d),1);FINMONTH={ym:t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0'),list:null};render()},
@@ -1814,14 +1829,16 @@ async function loadAcomp(){if(!navigator.onLine){ACOMP={err:'Sem internet',at:Da
 async function loadAcomp2(){
   if(!USERS||!USERS.list)await loadUsers();
   const from=iso(new Date(Date.now()-35*864e5));
-  const[d,l,a,f]=await Promise.all([SB.from('user_docs').select('user_id,program,state'),SB.from('workout_logs').select('user_id,date,data').eq('deleted',false).gte('date',from).order('date',{ascending:false}),SB.from('assessments').select('user_id,created_at'),SB.from('fin_invoices').select('user_id,due_date').eq('status','aberta').lt('due_date',todayISO())]);
+  const[d,l,a,f,sb,fst]=await Promise.all([SB.from('user_docs').select('user_id,program,state'),SB.from('workout_logs').select('user_id,date,data').eq('deleted',false).gte('date',from).order('date',{ascending:false}),SB.from('assessments').select('user_id,created_at'),SB.from('fin_invoices').select('user_id,due_date').eq('status','aberta').lt('due_date',todayISO()),SB.from('fin_subscriptions').select('user_id').eq('active',true),finSettings()]);
   const e=d.error||l.error;if(e){ACOMP={err:friendlyErr(e),at:Date.now()};return}
   const docs={};(d.data||[]).forEach(x=>docs[x.user_id]=x);const logs={};(l.data||[]).forEach(x=>(logs[x.user_id]=logs[x.user_id]||[]).push(x.data||{date:x.date}));
   const av={};(a.data||[]).forEach(x=>{const t=String(x.created_at).slice(0,10);if(!av[x.user_id]||av[x.user_id]<t)av[x.user_id]=t});
-  const late=new Set((f.data||[]).map(x=>x.user_id));
-  ACOMP={at:Date.now(),rows:(USERS.list||[]).filter(u=>u.role!=='master').map(u=>acRow(u,docs[u.id],logs[u.id]||[],av[u.id],late.has(u.id)))};
-  const t=topV();if(!t&&(V.tab==='hoje'||V.tab==='painel')||t&&(t.view==='acomp'||t.view==='user'))render()}
-function acRow(u,doc,logs,avDate,finLate){const T=todayISO(),prog=doc&&doc.program,st=doc&&doc.state||{};
+  const late=new Set((f.data||[]).map(x=>x.user_id)),subs=new Set(((sb&&sb.data)||[]).map(x=>x.user_id)),td=fst&&fst.trial_days,T0=todayISO();
+  const trialOf=u=>{if(!td||subs.has(u.id)||sb&&sb.error)return null;const end=(u.info&&u.info.trial_until)||addDays(String(u.created_at).slice(0,10),td-1),left=dDiff(T0,end)+1;return left>=1?left:null};
+  ACOMP={at:Date.now(),rows:(USERS.list||[]).filter(u=>u.role!=='master').map(u=>acRow(u,docs[u.id],logs[u.id]||[],av[u.id],late.has(u.id),trialOf(u)))};
+  const t=topV();if(!t&&(V.tab==='hoje'||V.tab==='painel'||V.tab==='alunos')||t&&(t.view==='acomp'||t.view==='user'))render()}
+function r0trial(u,t){return u.active&&uStatus(u)==='ativo'&&t?t:null}
+function acRow(u,doc,logs,avDate,finLate,trial){const T=todayISO(),prog=doc&&doc.program,st=doc&&doc.state||{};
   const lib=prog&&Array.isArray(prog.plans)?prog:null,p=lib&&lib.plans.find(x=>x.id===lib.activeId)||null;
   const perWeek=p&&p.sessions?p.sessions.length:0,N=p?weeksOf(p):0,w=p&&st.prog&&st.prog[p.id]?+st.prog[p.id].week||1:1;
   const ev=lib&&lib.anam&&lib.anam.evals||[];let lastAv=avDate||null;ev.forEach(x=>{if(x.date&&(!lastAv||x.date>lastAv))lastAv=x.date});
@@ -1832,7 +1849,7 @@ function acRow(u,doc,logs,avDate,finLate){const T=todayISO(),prog=doc&&doc.progr
   const pains=logs.filter(L=>L.fb&&(L.fb.pain||L.fb.painNote)&&dDiff(L.date,T)<7);
   const start=u.info&&u.info.start_date||String(u.created_at).slice(0,10);
   const r={u,st:uStatus(u),p,perWeek,N,w,wk,w7:inDays(7),w28:inDays(28),last,idle:last?dDiff(last,T):null,lastAv,avAge:lastAv?dDiff(lastAv,T):null,
-    rpe:rp.length?Math.round(rp.reduce((a,b)=>a+b,0)/rp.length*10)/10:null,pains,finLate,start};
+    rpe:rp.length?Math.round(rp.reduce((a,b)=>a+b,0)/rp.length*10)/10:null,pains,finLate,start,trial:r0trial(u,trial)};
   r.freq=perWeek?Math.round(r.w28/(perWeek*4)*100):null;
   const al=[];if(r.st==='ativo'&&u.active){
     if(r.idle==null?dDiff(start,T)>=AC_IDLE:r.idle>=AC_IDLE)al.push(['idle',r.idle==null?'Ainda não registrou treino':`Sem treinar há ${r.idle} dias`]);
