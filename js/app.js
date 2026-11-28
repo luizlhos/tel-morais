@@ -1,4 +1,4 @@
-const APP_VERSION='2.6.1';
+const APP_VERSION='2.7.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -1151,8 +1151,9 @@ let PROG='evo';
 function progSeg(t){return`<div class="seg" style="margin-bottom:10px">${[['evo','📈 Evolução'],['hist','🕒 Histórico']].map(([k,l])=>`<button class="${t===k?'on':''}" data-act="progTab" data-t="${k}">${l}</button>`).join('')}</div>`}
 VIEWS.progresso=function(){return PROG==='hist'?VIEWS.historico():VIEWS.evolucao()};
 VIEWS.perfil=function(){return VIEWS.ajustes()};
-VIEWS.treinos=function(){const p=myActive();
-  let h=hdr('Treinos','Toque em um treino para ver ou trocar exercícios',false,syncBadge());
+VIEWS.treinos=function(){if(ME&&ME.role==='master'&&!topV())return treinosMaster();return VIEWS.meutreino()};
+VIEWS.meutreino=function(){const p=myActive();
+  let h=hdr(topV()?'Meu treino':'Treinos','Toque em um treino para ver ou trocar exercícios',!!topV(),syncBadge());
   if(!p)return h+`<div class="card hero"><h2>Você ainda não tem um treino</h2><p class="mu sm">Responda 3 perguntas e o app monta o seu treino. Ou crie do zero, se preferir.${ME.role!=='master'?' Seu treinador também pode montar para você.':''}</p><button class="btn pri block" data-act="go" data-v="montar">Montar meu treino</button><div style="height:8px"></div><button class="btn block" data-act="newPlan">Criar do zero</button><div style="height:8px"></div><button class="btn ghost block" data-act="go" data-v="planos">Ver meus planos</button></div>`;
   const w=progOf(p).week,N=weeksOf(p),done=doneThisWeek(p),nx=nextSession(p);
   h+=`<div class="card"><div class="row"><div class="sp"><div class="mu xs b">MEU TREINO ATUAL</div><div class="b" style="font-size:18px">${esc(p.name)}</div><div class="mu sm">${w>N?'Concluído':'Semana '+w+' de '+N} · ${p.sessions.length} treino${p.sessions.length===1?'':'s'} por semana</div></div>${w<=N?phPill(p,w):''}</div>${weekbar(p,w)}
@@ -1474,7 +1475,7 @@ Object.assign(ACT,{
   logout:()=>{const p=pending();if(p)confirmBox('Sair da conta',`<p><b>${p} alteração(ões)</b> ainda não foram enviadas para a nuvem${navigator.onLine?'':' (você está sem internet)'}. Elas ficam guardadas neste aparelho e sobem quando você entrar de novo.</p>`,'Sair mesmo assim',logoutNow,true);else confirmBox('Sair da conta','Seus dados estão salvos na nuvem.','Sair',logoutNow)},
   reloadUsers:()=>{USERS=null;for(const k in UB)delete UB[k];for(const k in UH)delete UH[k];render()},
   openUsers:()=>{USERS=null;go('users')},
-  manageProg:d=>{const u=USERS.list.find(x=>x.id===d.id);openManage(u)},
+  manageProg:d=>{const u=USERS.list.find(x=>x.id===d.id);if(V.tab==='treinos'&&!V.stack.length)ACOMP=null;openManage(u)},
   copyProg:d=>{const u=USERS.list.find(x=>x.id===d.id),mine=myActive();if(!mine){toast('Você não tem plano ativo');return}
     confirmBox('Enviar plano',`Uma cópia de <b>${esc(mine.name)}</b> (${weeksOf(mine)} semanas, ${mine.sessions.length} treinos) será <b>adicionada</b> aos planos de <b>${esc(u.name)}</b> e ficará ativa para ele. Os outros planos dele não são apagados. As cargas serão as suas — ajuste depois.`,'Enviar',busy(async()=>{
       const{data,error}=await SB.from('user_docs').select('program').eq('user_id',u.id).maybeSingle();if(error)throw new Error(friendlyErr(error));const lib=libFrom(data&&data.program)||emptyLib();
@@ -1854,7 +1855,7 @@ Object.assign(ACT,{
   wzCreate:d=>{const w=WZ;if(!w)return;const p=w.preview||wzBuild(w),lib=LIB(),uid=w.uid;lib.plans.push(p);lib.activeId=p.id;if(!uid)S.prog[p.id]={week:1};psave();WZ=null;
     toast(uid?'Treino salvo e ativado para '+whoName():'Treino pronto!');
     if(uid){V.stack=V.stack.filter(x=>x.view!=='montar');go('plan',{id:p.id,uid});return}
-    V.stack=[];V.tab=d.then==='edit'?'treinos':'hoje';render();scrollTo(0,0)},
+    V.stack=d.then==='edit'&&ME.role==='master'?[{view:'meutreino',params:{}}]:[];V.tab=d.then==='edit'?'treinos':'hoje';render();scrollTo(0,0)},
   tplReset:d=>{const p=planById(d.pid,TPL.lib);if(!p)return;confirmBox('Restaurar modelo',`<p>Voltar <b>${esc(p.name)}</b> para a versão original do app? As suas alterações neste modelo serão perdidas. Planos já criados não mudam.</p>`,'Restaurar',async()=>{const{error}=await SB.from('workout_templates').delete().eq('id',p.tpl.id);if(error){toast(friendlyErr(error));return}delete TPL.rows[p.tpl.id];TPL.rebuild=true;tplPlans();toast('Modelo restaurado');render()})},
   avTab:d=>{AVT=d.t;render()},
   back:d=>{const t=topV();if(t&&t.view==='montar'&&WZ&&WZ.step>1){WZ.step--;WZ.preview=null;render();return}ACT._back(d)},
@@ -2231,3 +2232,24 @@ function dietMaster(){let h=hdr('Alimentação','Planos alimentares dos alunos',
   return h}
 Object.assign(ACT,{dlReload:()=>{DLIST=null;render()}});
 document.addEventListener('input',ev=>{if(ev.target.dataset.dlq){DLQ=ev.target.value;clearTimeout(DLIST&&DLIST._t);const pos=ev.target.selectionStart;setTimeout(()=>{render();const b=document.querySelector('[data-dlq]');if(b){b.focus();try{b.setSelectionRange(pos,pos)}catch(e){}}},400)}});
+
+/* aba Treinos do master: painel com o treino de todos os alunos (espelha a aba Alimentação) */
+let TLQ='';
+function wkBars(wk,per){const mx=Math.max(per||0,...wk,1);return`<span class="wkb" title="Treinos por semana (4 semanas)">${wk.slice().reverse().map(n=>`<i style="height:${Math.max(3,Math.round(n/mx*18))}px;${n?'':'opacity:.35'}"></i>`).join('')}</span>`}
+function treinosMaster(){let h=hdr('Treinos','Planos de treino dos alunos',false,'<button class="btn smb" data-act="acReload">↻</button>');
+  if(!ACOMP||(!ACOMP.loading&&!ACOMP.rows&&!ACOMP.err)){loadAcomp().then(()=>{if(V.tab==='treinos'&&!V.stack.length)render()});return h+'<div class="empty">Carregando…</div>'}
+  if(ACOMP.loading)return h+'<div class="empty">Carregando…</div>';if(ACOMP.err)return h+`<div class="card" style="color:var(--bad)">${esc(ACOMP.err)}</div>`;
+  const R=ACOMP.rows.filter(r=>r.u.active!==false&&r.st!=='inativo'),ativos=R.filter(r=>r.st==='ativo');
+  const tw=ativos.reduce((s,r)=>s+r.w7,0),fr=ativos.filter(r=>r.freq!=null).map(r=>Math.min(r.freq,100)),avgF=fr.length?Math.round(fr.reduce((a,b)=>a+b,0)/fr.length):null;
+  h+=`<div class="stat"><div><b>${ativos.filter(r=>r.p).length}</b><span>com plano</span></div><div><b>${tw}</b><span>treinos em 7 dias</span></div><div><b>${avgF!=null?avgF+'%':'—'}</b><span>frequência 4 sem.</span></div></div>`;
+  const rq=R.map(r=>({r,a:r.alerts.find(a=>a[0]==='req')})).filter(x=>x.a);
+  if(rq.length)h+=`<h3>Pedidos de plano novo (${rq.length})</h3><div class="card" style="padding:4px 14px">${rq.map(({r,a})=>`<div class="li"><span style="font-size:20px">📝</span><div class="t tap" data-act="manageProg" data-id="${r.u.id}"><b>${esc(r.u.name)}</b><span class="mu sm">${esc(a[1])}</span></div><button class="btn smb" data-act="reqDone" data-id="${a[2]}">Atendido</button></div>`).join('')}</div>`;
+  const pl=R.filter(r=>r.alerts.some(a=>a[0]==='plan'));
+  const ord=r=>!r.p?0:r.w>r.N?1:r.w===r.N?2:3,q=normTxt(TLQ),L=R.filter(r=>!q||normTxt(r.u.name).includes(q)).sort((a,b)=>ord(a)-ord(b)||a.u.name.localeCompare(b.u.name));
+  h+=`<h3>Alunos${pl.length?` <span class="mu sm">· ${pl.length} precisa${pl.length>1?'m':''} de plano</span>`:''}</h3><label class="srch" style="margin-bottom:8px"><span class="sr">Buscar aluno</span><input data-tlq="1" placeholder="Buscar aluno" value="${esc(TLQ)}"></label>
+    <div class="card" style="padding:4px 14px">${L.map(r=>{const sit=!r.p?['Sem plano ativo','var(--warn)']:r.w>r.N?['Plano concluído','var(--warn)']:r.w===r.N?['Última semana','var(--warn)']:[`Semana ${r.w} de ${r.N}`,''];
+      return`<div class="li tap" data-act="manageProg" data-id="${r.u.id}"><div class="t"><b>${esc(r.u.name)}${r.st!=='ativo'?` <span class="mu xs">· ${esc(r.st)}</span>`:''}</b><span class="sm">${r.p?esc(r.p.name)+' · ':''}<span style="${sit[1]?'color:'+sit[1]:''}" class="${sit[1]?'':'mu'}">${sit[0]}</span></span><span class="mu xs">${r.perWeek?`${r.w7}/${r.perWeek} nesta semana · `:''}${r.w28} em 4 sem.</span></div>${wkBars(r.wk,r.perWeek)}${freqBadge(r.freq)}<span class="mu">›</span></div>`}).join('')||'<div class="mu sm" style="padding:10px 0">Nenhum aluno.</div>'}</div>
+    <button class="btn block" data-act="go" data-v="meutreino" style="margin-top:10px">🏋️ Meu treino</button>
+    <p class="mu xs" style="margin:8px 2px">Barras: treinos feitos em cada uma das últimas 4 semanas. Frequência = treinos feitos ÷ previstos no plano ativo. Toque no aluno para ver, montar ou trocar o plano.</p>`;
+  return h}
+document.addEventListener('input',ev=>{if(ev.target.dataset.tlq){TLQ=ev.target.value;const pos=ev.target.selectionStart;clearTimeout(window._tlqT);window._tlqT=setTimeout(()=>{render();const b=document.querySelector('[data-tlq]');if(b){b.focus();try{b.setSelectionRange(pos,pos)}catch(e){}}},400)}});
