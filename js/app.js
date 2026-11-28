@@ -1,10 +1,10 @@
-const APP_VERSION='2.8.2';
+const APP_VERSION='2.8.3';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
-function themePref(){try{return localStorage.getItem(THEME_KEY)||'dark'}catch(e){return'dark'}}
-function applyTheme(){const p=themePref(),t=p==='auto'?(MQ_DARK&&!MQ_DARK.matches?'light':'dark'):p;document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#ffffff':t==='chumbo'?'#2b2f35':'#05070d');
-  const k=t==='light'?'claro':t==='chumbo'?'chumbo':'escuro',L=(r,h)=>{const e=document.querySelector(`link[rel="${r}"]`);if(e&&e.getAttribute('href')!==h)e.setAttribute('href',h)};L('apple-touch-icon',`icons/icon-${k}-180.png`);L('icon',`icons/icon-${k}-192.png`);L('manifest',`manifest-${k}.webmanifest`)}
+function themePref(){try{const v=localStorage.getItem(THEME_KEY)||'dark';return v==='chumbo'?'dark':v}catch(e){return'dark'}}
+function applyTheme(){const p=themePref(),t=p==='auto'?(MQ_DARK&&!MQ_DARK.matches?'light':'dark'):p;document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#eef1f5':'#0b0f18');
+  const k=t==='light'?'claro':'escuro',L=(r,h)=>{const e=document.querySelector(`link[rel="${r}"]`);if(e&&e.getAttribute('href')!==h)e.setAttribute('href',h)};L('apple-touch-icon',`icons/icon-${k}-180.png`);L('icon',`icons/icon-${k}-192.png`);L('manifest',`manifest-${k}.webmanifest`)}
 applyTheme();if(MQ_DARK&&MQ_DARK.addEventListener)MQ_DARK.addEventListener('change',()=>{if(themePref()==='auto')applyTheme()});
 const SB_URL='https://lsetnzfovrdlrwzhnbgu.supabase.co',SB_KEY='sb_publishable_QvpsH8QBeuQga3ehRp2clQ_NjZy2Ogl',MASTER_HISTORY=true;
 const $=s=>document.querySelector(s);
@@ -1036,7 +1036,7 @@ VIEWS.ajustes=function(){const st=S.settings,p=myActive(),isM=ME.role==='master'
     h+=`<div class="sec">Avaliação</div><div class="card alist">${aitem('go',isM?'Avaliações':'Minha avaliação',isM?'Suas medidas e as avaliações dos alunos':[ev?'Medição em '+isoToBR(ev.date):'Sem medição',q?'questionário respondido':'questionário pendente'].join(' · '),'data-v="avaliacao"')}</div>`}
   h+=`<div class="sec">Meu treino</div><div class="card alist">${aitem('go','Planos de treino',`${act?'1 em andamento':'nenhum em andamento'} · ${others.length-fin} próximo${others.length-fin===1?'':'s'} · ${fin} finalizado${fin===1?'':'s'}`,'data-v="planos"')}${p?aitem('go','Ajustar semana do plano',`${esc(p.name)} · semana ${Math.min(progOf(p).week,weeksOf(p))} de ${weeksOf(p)}`,'data-v="ajsemana"'):''}${aitem('go','Perfil corporal','Sexo, nascimento, altura e peso · usados nas calorias','data-v="meusdados"')}${metOn(S&&S.lib)||isM?aitem('go','Métodos de treino','Drop set, rest-pause, cluster e outros','data-v="metodos"'):''}</div>`;
   if(!isM)h+=myFinCard()+myInfoCard();
-  {const tp=themePref();h+=`<div class="sec">Aparência e uso</div><div class="card"><b>Tema</b><div class="seg" style="margin-top:8px">${[['light','Claro'],['chumbo','Chumbo'],['dark','Escuro'],['auto','Auto']].map(([k,l])=>`<button class="${tp===k?'on':''}" data-act="setTheme" data-t="${k}">${l}</button>`).join('')}</div><p class="mu xs" style="margin:6px 2px 0">Auto segue o modo claro/escuro do celular. Vale só para este aparelho. O ícone do app acompanha o tema escolhido quando o app é adicionado à tela de início.</p>
+  {const tp=themePref();h+=`<div class="sec">Aparência e uso</div><div class="card"><b>Tema</b><div class="seg" style="margin-top:8px">${[['light','Claro'],['dark','Escuro'],['auto','Auto']].map(([k,l])=>`<button class="${tp===k?'on':''}" data-act="setTheme" data-t="${k}">${l}</button>`).join('')}</div><p class="mu xs" style="margin:6px 2px 0">Auto segue o modo claro/escuro do celular. Vale só para este aparelho. O ícone do app acompanha o tema escolhido quando o app é adicionado à tela de início.</p>
     <div class="sw" style="border-top:1px solid var(--s3);margin-top:12px;padding-top:12px"><span>Mostrar opções avançadas<div class="mu xs">Fases, repetições de sobra (RIR) e progressão de carga sempre abertas.</div></span><input type="checkbox" data-sf="adv" ${st.adv?'checked':''}></div></div>
     <div class="card alist">${aitem('go','Durante o treino','Som do descanso, aviso de 5 s, tela ligada e pausa automática','data-v="treinoopts"')}</div>`}
   if(isM){if(!VID.loaded)loadVideos();const nv=Object.keys(VID.map||{}).length;

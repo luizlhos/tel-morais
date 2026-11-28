@@ -3,7 +3,7 @@
 @font-face{font-family:"Barlow";src:url(fonts/barlow-600.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
 @font-face{font-family:"Barlow";src:url(fonts/barlow-700.woff2) format("woff2");font-weight:700 900;font-style:normal;font-display:swap}
 @font-face{font-family:"Barlow Condensed";src:url(fonts/barlow-condensed-700i.woff2) format("woff2");font-weight:600 800;font-style:italic;font-display:swap}
-:root{--bg:#05070d;--s1:#0c1220;--s2:#131c31;--s3:#22304d;--tx:#eef2fa;--mu:#8e9ab3;--ac:#1f6bff;--ac2:#6aaeff;--onac:#fff;--metal:linear-gradient(180deg,#fff 0%,#d5dbe5 42%,#8c96a8 58%,#eef1f6 100%);--glow:0 0 0 1px rgba(31,107,255,.55),0 8px 24px rgba(31,107,255,.32);--fd:"Anton",Impact,"Arial Narrow",sans-serif;--fc:"Barlow Condensed","Arial Narrow",sans-serif;--ok:#3fd18b;--warn:#ffcc4d;--bad:#ff6161;
+:root{--bg:#0b0f18;--s1:#161e2f;--s2:#1f2a40;--s3:#34415c;--tx:#eef2fa;--mu:#98a2b8;--ac:#1f6bff;--ac2:#6aaeff;--onac:#fff;--metal:linear-gradient(180deg,#fff 0%,#d5dbe5 42%,#8c96a8 58%,#eef1f6 100%);--glow:0 0 0 1px rgba(31,107,255,.45),0 6px 18px rgba(31,107,255,.22);--fd:"Anton",Impact,"Arial Narrow",sans-serif;--fc:"Barlow Condensed","Arial Narrow",sans-serif;--ok:#3fd18b;--warn:#ffcc4d;--bad:#ff6161;
 --acu:#5aa9ff;--int:#ff9f43;--pk:#ff6161;--dl:#3fd18b;--r:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 "Barlow",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
@@ -31,7 +31,7 @@ h3{font-family:var(--fc);font-style:italic;font-weight:700;font-size:15px;text-t
 .days div{background:var(--s2);border-radius:10px;padding:6px 2px;text-align:center;font-size:11px;color:var(--mu)}
 .days div b{display:block;font-size:12px;color:var(--tx)}.days div.done{background:color-mix(in srgb,var(--ok) 20%,var(--s2))}.days div.done b{color:var(--ok)}
 .days div.today{outline:2px solid var(--ac)}
-.hero{background:linear-gradient(140deg,#0f2350,#0c1220 62%);border:1px solid #1f3a78}
+.hero{background:linear-gradient(140deg,#0f2350,#161e2f 62%);border:1px solid #1f3a78}
 .hero h2{font-family:var(--fd);font-weight:400;font-size:30px;line-height:1.05;text-transform:uppercase;letter-spacing:.01em;background:var(--metal);-webkit-background-clip:text;background-clip:text;color:transparent}
 .exl{margin:10px 0 0;padding:0;list-style:none}.exl li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--s3);font-size:15px}
 .exl li span:last-child{white-space:nowrap;font-weight:600}
@@ -178,8 +178,8 @@ html[data-theme=light] .tm-main{background:none;border-radius:0;padding:0;width:
 .tm-logo{display:block;width:128px;height:128px;margin:0 auto;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 10px 34px rgba(11,77,245,.35)}
 .login>h1:first-of-type{font-size:52px}
 .ch [stroke="#22304d"]{stroke:var(--s3)}.ch [fill="#8e9ab3"]{fill:var(--mu)}.ch [stroke="#8e9ab3"]{stroke:var(--mu)}.ch [stroke="#1f6bff"]{stroke:var(--ac)}.ch [fill="#1f6bff"]{fill:var(--ac)}.ch [stroke="#05070d"]{stroke:var(--s1)}
-html[data-theme=light]{--bg:#ffffff;--s1:#ffffff;--s2:#e2e5ea;--s3:#c8cdd5;--tx:#11131a;--mu:#5a606b;--ac:#0a3fd8;--ac2:#0a3fd8;--acu:#0a3fd8}
-html[data-theme=light] body{background:#fff}
+html[data-theme=light]{--bg:#eef1f5;--s1:#ffffff;--s2:#e2e5ea;--s3:#c8cdd5;--tx:#11131a;--mu:#5a606b;--ac:#0a3fd8;--ac2:#0a3fd8;--acu:#0a3fd8}
+html[data-theme=light] body{background:var(--bg)}
 html[data-theme=light] .hero{background:linear-gradient(140deg,#e0e6f3,#ffffff 62%);border:1px solid #c5cde0}
 html[data-theme=light] .card{border-color:#e1e4e9;box-shadow:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04)}
 html[data-theme=light] .tm-logo{box-shadow:0 0 0 1px rgba(0,0,0,.06),0 10px 28px rgba(10,63,216,.22)}
@@ -341,11 +341,3 @@ html[data-theme=light] .av:not(.sm){color:#fff}
 @media print{html,body.printing{background:#fff!important}body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block;color:#000;background:#fff;font:12pt/1.4 Arial,sans-serif;padding:0}
 #printArea h1{font-size:18pt;margin:0 0 4px}#printArea h2{font-size:13pt;margin:14px 0 4px;border-bottom:1px solid #999;page-break-after:avoid}#printArea h3{font-size:11pt;margin:8px 0 2px}#printArea ul{margin:0 0 4px 18px;padding:0}#printArea .subs{font-size:10pt;color:#333}#printArea .disc{font-size:9pt;color:#555;margin-top:16px}}
 .wkb{display:inline-flex;align-items:flex-end;gap:2px;height:18px;margin-right:8px}.wkb i{display:block;width:5px;border-radius:2px;background:var(--ac)}
-
-
-/* tema cinza chumbo */
-html[data-theme=chumbo]{--bg:#2b2f35;--s1:#363b42;--s2:#41464e;--s3:#545a64;--tx:#f3f5f8;--mu:#b3b9c3;--ac:#2f6bff;--ac2:#8db2ff;--acu:#8db2ff}
-html[data-theme=chumbo] body{background:var(--bg)}
-html[data-theme=chumbo] nav#tabs{background:rgba(43,47,53,.96);border-top:1px solid var(--s3)}
-html[data-theme=chumbo] .card{box-shadow:0 1px 3px rgba(0,0,0,.18)}
-html[data-theme=chumbo] .hero{background:linear-gradient(140deg,#3a4456,#363b42 62%);border:1px solid #4e5868}
