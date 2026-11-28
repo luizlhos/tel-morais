@@ -1,4 +1,4 @@
-const APP_VERSION='2.8.4';
+const APP_VERSION='2.9.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -274,11 +274,12 @@ function diffTable(rows,cols){return`<table><tr>${cols.map(c=>`<th>${c}</th>`).j
 function sel(name,opts,cur,attrs){return`<select ${attrs||''}>${opts.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(cur)?'selected':''}>${esc(l)}</option>`).join('')}</select>`}
 
 /* ---------- router ---------- */
-const V={tab:'hoje',stack:[]};
+const V={tab:'hoje',stack:[],own:false};
 function go(view,params){V.stack.push({view,params:params||{}});render();scrollTo(0,0)}
 function topV(){return V.stack[V.stack.length-1]}
 function setCtx(){const t=topV(),u=t&&t.params&&t.params.uid;if(u==='__tpl'&&ME&&ME.role==='master'){tplPlans();CTX={lib:TPL.lib,uid:u,tpl:true};return}CTX=(u&&MANAGE&&MANAGE.uid===u)?{lib:MANAGE.lib,uid:u}:{lib:null,uid:''}}
 function render(){const pv=window.AV&&AV.takeover();if(pv){$('#app').innerHTML=pv;return}if(ME&&SB&&ME.active!==false){try{bodyFromAv()}catch(e){}try{cadHook()}catch(e){}try{finHook()}catch(e){}}document.body.classList.toggle('nologin',!ME||ME.active===false);if(!ME){$('#app').innerHTML=viewLogin();return}if(ME.active===false){$('#app').innerHTML=viewDisabled();return}
+  {const M=ME.role==='master',coach=M&&!V.own;if(M){if(coach){if(['hoje','alim','progresso'].includes(V.tab))V.tab='painel'}else if(['painel','alunos','financeiro'].includes(V.tab))V.tab='hoje'}document.body.classList.toggle('coach',coach);document.body.classList.toggle('own',M&&!!V.own)}
   setCtx();const t=topV();let h;try{h=t?VIEWS[t.view](t.params):VIEWS[V.tab]()}catch(e){console.error(e);h=`<div class="card">Erro: ${esc(e.message)}</div>`}
   $('#app').innerHTML=h;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===V.tab))}
 const VIEWS={},ACT={};
@@ -1031,16 +1032,18 @@ function aitem(act,t,d,x){return`<button class="aitem" data-act="${act}" ${x||''
 function initials(n){return String(n||'?').trim().split(/\s+/).filter(Boolean).map(x=>x[0]).slice(0,2).join('').toUpperCase()||'?'}
 VIEWS.ajustes=function(){const st=S.settings,p=myActive(),isM=ME.role==='master';
   let h=`<div class="hd prof"><span class="av">${esc(initials(ME.name))}</span><div class="sp" style="min-width:0"><h1>${esc(ME.name||'Ajustes')}</h1><div class="mu sm">${isM?'Master · ':''}versão ${APP_VERSION}</div></div>${syncBadge()}</div>`;
+  const coach=isM&&!V.own;
+  if(coach)h+=`<div class="sec">Meu treino</div><div class="card"><b>Usar o app como aluno</b><p class="mu sm" style="margin:6px 0 10px">Abre Hoje, Treinos e Progresso do seu próprio treino. Para voltar, use "Voltar ao modo treinador" em Ajustes.</p><button class="btn pri block" data-act="ownOn">Abrir meu treino</button></div>`;
+  if(isM&&V.own)h+=`<div class="card" style="border-left:4px solid var(--ac)"><div class="sm"><b>Você está no modo aluno.</b> Aqui aparece o seu próprio treino.</div><button class="btn block" data-act="ownOff" style="margin-top:8px">Voltar ao modo treinador</button></div>`;
   const lib=S.lib,act=planById(lib.activeId,lib),others=lib.plans.filter(x=>x!==act),fin=others.filter(x=>S.prog[x.id]&&S.prog[x.id].week>weeksOf(x)).length;
   {const av=window.AV&&AV.mine?AV.mine():null,q=av&&av.list&&av.list[0],ev=(anamOf(S.lib).evals||[]).slice().sort((x,y)=>(y.date||'').localeCompare(x.date||''))[0];
     h+=`<div class="sec">Avaliação</div><div class="card alist">${aitem('go',isM?'Avaliações':'Minha avaliação',isM?'Suas medidas e as avaliações dos alunos':[ev?'Medição em '+isoToBR(ev.date):'Sem medição',q?'questionário respondido':'questionário pendente'].join(' · '),'data-v="avaliacao"')}</div>`}
-  h+=`<div class="sec">Meu treino</div><div class="card alist">${aitem('go','Planos de treino',`${act?'1 em andamento':'nenhum em andamento'} · ${others.length-fin} próximo${others.length-fin===1?'':'s'} · ${fin} finalizado${fin===1?'':'s'}`,'data-v="planos"')}${p?aitem('go','Ajustar semana do plano',`${esc(p.name)} · semana ${Math.min(progOf(p).week,weeksOf(p))} de ${weeksOf(p)}`,'data-v="ajsemana"'):''}${aitem('go','Perfil corporal','Sexo, nascimento, altura e peso · usados nas calorias','data-v="meusdados"')}${metOn(S&&S.lib)||isM?aitem('go','Métodos de treino','Drop set, rest-pause, cluster e outros','data-v="metodos"'):''}</div>`;
+  if(!coach)h+=`<div class="sec">Meu treino</div><div class="card alist">${aitem('go','Planos de treino',`${act?'1 em andamento':'nenhum em andamento'} · ${others.length-fin} próximo${others.length-fin===1?'':'s'} · ${fin} finalizado${fin===1?'':'s'}`,'data-v="planos"')}${p?aitem('go','Ajustar semana do plano',`${esc(p.name)} · semana ${Math.min(progOf(p).week,weeksOf(p))} de ${weeksOf(p)}`,'data-v="ajsemana"'):''}${aitem('go','Perfil corporal','Sexo, nascimento, altura e peso · usados nas calorias','data-v="meusdados"')}${metOn(S&&S.lib)||isM?aitem('go','Métodos de treino','Drop set, rest-pause, cluster e outros','data-v="metodos"'):''}</div>`;
   if(!isM)h+=myFinCard()+myInfoCard();
   {const tp=themePref();h+=`<div class="sec">Aparência e uso</div><div class="card"><b>Tema</b><div class="seg" style="margin-top:8px">${[['light','Claro'],['dark','Escuro'],['auto','Auto']].map(([k,l])=>`<button class="${tp===k?'on':''}" data-act="setTheme" data-t="${k}">${l}</button>`).join('')}</div><p class="mu xs" style="margin:6px 2px 0">Auto segue o modo claro/escuro do celular. Vale só para este aparelho. O ícone do app acompanha o tema escolhido quando o app é adicionado à tela de início.</p>
     <div class="sw" style="border-top:1px solid var(--s3);margin-top:12px;padding-top:12px"><span>Mostrar opções avançadas<div class="mu xs">Fases, repetições de sobra (RIR) e progressão de carga sempre abertas.</div></span><input type="checkbox" data-sf="adv" ${st.adv?'checked':''}></div></div>
-    <div class="card alist">${aitem('go','Durante o treino','Som do descanso, aviso de 5 s, tela ligada e pausa automática','data-v="treinoopts"')}</div>`}
-  if(isM){if(!VID.loaded)loadVideos();const nv=Object.keys(VID.map||{}).length;
-    h+=`<div class="sec">Área do master</div><div class="card alist">${aitem('openUsers','Alunos','Cadastro, planos, avaliações e acessos')}${aitem('go','Acompanhamento','Frequência, alertas e feedback dos treinos','data-v="acomp"')}${aitem('go','Financeiro','Faturas, planos de cobrança e Pix','data-v="fin"')}${aitem('openManual','Manual do treinador','PDF com todas as funcionalidades do app')}${aitem('go','Modelos de treino','Editar os treinos prontos do app','data-v="modelos"')}${aitem('go','Vídeos dos exercícios',`Colar links do YouTube · ${nv} de ${Object.keys(MIDIA).length} com vídeo`,'data-v="videos"')}</div>`}
+    ${coach?'':`<div class="card alist">${aitem('go','Durante o treino','Som do descanso, aviso de 5 s, tela ligada e pausa automática','data-v="treinoopts"')}</div>`}`}
+  if(coach)h+=`<div class="sec">Treinador</div><div class="card alist">${aitem('openManual','Manual do treinador','PDF com todas as funcionalidades do app')}</div>`;
   h+=`<div class="sec">Dados e ajuda</div><div class="card alist">${isM?aitem('go','Backup: exportar ou importar',st.lastBackup?'Último: '+new Date(st.lastBackup).toLocaleDateString('pt-BR'):'Cópia extra dos seus dados','data-v="backup"'):''}${aitem('go','Ajuda e significado dos termos','','data-v="ajuda"')}${aitem('go','Créditos das fotos e textos','','data-v="creditos"')}</div>`;
   h+=`<div class="card"><div class="mu sm">${esc(ME.email||'')}</div><div class="sm" style="margin:6px 0 10px">${syncText()}</div><button class="btn block" data-act="syncNow">Sincronizar agora</button><div style="height:8px"></div><button class="btn block" data-act="logout" style="color:var(--bad)">Sair da conta</button></div>`;
   return h};
@@ -1152,7 +1155,9 @@ let PROG='evo';
 function progSeg(t){return`<div class="seg" style="margin-bottom:10px">${[['evo','📈 Evolução'],['hist','🕒 Histórico']].map(([k,l])=>`<button class="${t===k?'on':''}" data-act="progTab" data-t="${k}">${l}</button>`).join('')}</div>`}
 VIEWS.progresso=function(){return PROG==='hist'?VIEWS.historico():VIEWS.evolucao()};
 VIEWS.perfil=function(){return VIEWS.ajustes()};
-VIEWS.treinos=function(){if(ME&&ME.role==='master'&&!topV())return treinosMaster();return VIEWS.meutreino()};
+VIEWS.alunos=function(){return VIEWS.users({tab:true})};
+VIEWS.financeiro=function(){return VIEWS.fin({tab:true})};
+VIEWS.treinos=function(){if(ME&&ME.role==='master'&&!V.own&&!topV())return treinosMaster();return VIEWS.meutreino()};
 VIEWS.meutreino=function(){const p=myActive();
   let h=hdr(topV()?'Meu treino':'Treinos','Toque em um treino para ver ou trocar exercícios',!!topV(),syncBadge());
   if(!p)return h+`<div class="card hero"><h2>Você ainda não tem um treino</h2><p class="mu sm">Responda 3 perguntas e o app monta o seu treino. Ou crie do zero, se preferir.${ME.role!=='master'?' Seu treinador também pode montar para você.':''}</p><button class="btn pri block" data-act="go" data-v="montar">Montar meu treino</button><div style="height:8px"></div><button class="btn block" data-act="newPlan">Criar do zero</button><div style="height:8px"></div><button class="btn ghost block" data-act="go" data-v="planos">Ver meus planos</button></div>`;
@@ -1407,7 +1412,7 @@ async function doLogin(){const em=($('#lgEmail').value||'').trim().toLowerCase()
     if(pe||!p){msg.textContent='Perfil não encontrado.';await SB.auth.signOut({scope:'local'});return}
     if(!p.active){msg.textContent='Usuário desativado.';await SB.auth.signOut({scope:'local'});return}
     ME=p;localStorage.setItem('telm.me',JSON.stringify(ME));localStorage.setItem('telm.lastEmail',em);
-    loadUser();if(S.active)restoreTimer();V.tab='hoje';V.stack=[];render();await sync();await offerLegacy();render();wake();
+    loadUser();if(S.active)restoreTimer();V.tab='hoje';V.own=false;V.stack=[];render();await sync();await offerLegacy();render();wake();
   }catch(e){msg.textContent=friendlyErr(e)}finally{if(btn.isConnected){btn.disabled=false;btn.textContent='Entrar'}}}
 async function offerLegacy(){let L;try{L=JSON.parse(localStorage.getItem('telm.v1')||'null')}catch(e){}
   if(!L)return;const isM=ME.role==='master';const lib=libFrom(L.program);const lp=lib&&lib.plans[0];
@@ -1421,7 +1426,7 @@ async function offerLegacy(){let L;try{L=JSON.parse(localStorage.getItem('telm.v
       (L.logs||[]).forEach(x=>{if(!S.logs.some(y=>y.id===x.id)){x.planId=x.planId||pid||'legacy';x.planName=x.planName||pname;(x.exercises||[]).forEach(e=>{e.kind=e.kind||'load'});S.logs.push(x);markLog(x.id)}});sortLogs();
       drop();commit();sync();render();toast('Dados enviados para sua conta');res()}}]))}
 function logoutNow(){const id=ME&&ME.id;if(SB)SB.auth.signOut({scope:'local'}).catch(()=>{});if(id&&!pending())localStorage.removeItem(userKey(id));
-  localStorage.removeItem('telm.me');ME=null;KEY=null;S=null;MANAGE=null;USERS=null;T=null;V.tab='hoje';V.stack=[];render()}
+  localStorage.removeItem('telm.me');ME=null;KEY=null;S=null;MANAGE=null;USERS=null;T=null;V.tab='hoje';V.own=false;V.stack=[];render()}
 
 /* ---------- edição dos planos de outro usuário (master) ---------- */
 async function saveManaged(){const M=MANAGE;if(!M||!M.dirty)return;if(!navigator.onLine){toast('Sem internet — alterações de '+M.name+' NÃO foram salvas');return}
@@ -1435,11 +1440,11 @@ async function openManage(u){if(!navigator.onLine){toast('Precisa de internet');
 async function loadUsers(){if(!navigator.onLine){USERS={err:'Sem internet'};render();return}
   const[r1,r2]=await Promise.all([SB.rpc('admin_list_users'),SB.from('client_info').select('*')]);
   if(r1.error)USERS={err:friendlyErr(r1.error)};else{const m={};if(!r2.error)(r2.data||[]).forEach(x=>m[x.user_id]=x);USERS={list:r1.data.map(u=>Object.assign(u,{info:m[u.id]||null})),infoErr:r2.error?friendlyErr(r2.error):null}}
-  const top=V.stack[V.stack.length-1];if(top&&(top.view==='users'||top.view==='user'))render()}
+  const top=V.stack[V.stack.length-1];if(top&&(top.view==='users'||top.view==='user')||!top&&V.tab==='alunos')render()}
 function rel(ts){if(!ts)return'nunca';const d=(Date.now()-Date.parse(ts))/864e5;return d<1?'hoje':d<2?'ontem':Math.floor(d)+' dias atrás'}
-VIEWS.users=function(){if(!USERS){loadUsers();return hdr('Alunos','',true)+'<div class="empty">Carregando…</div>'}
+VIEWS.users=function(o){const bk=!(o&&o.tab);if(!USERS){loadUsers();return hdr('Alunos','',bk)+'<div class="empty">Carregando…</div>'}
   const L=USERS.list||[],studs=L.filter(u=>u.role!=='master');
-  let h=hdr('Alunos',USERS.list?studs.length+' aluno(s)':'',true,'<button class="btn smb" data-act="reloadUsers">↻</button>');
+  let h=hdr('Alunos',USERS.list?studs.length+' aluno(s)':'',bk,'<button class="btn smb" data-act="reloadUsers">↻</button>');
   if(USERS.err)return h+`<div class="card" style="color:var(--bad)">${esc(USERS.err)}</div>`;
   if(USERS.infoErr)h+=`<div class="card sm" style="color:var(--bad)">Dados de cadastro indisponíveis: ${esc(USERS.infoErr)}</div>`;
   const cnt=k=>studs.filter(u=>uStatus(u)===k).length,gs=groupsOf();
@@ -1612,11 +1617,11 @@ async function loadFin(){if(!navigator.onLine){FIN={err:'Sem internet'};render()
   const y=todayISO().slice(0,4)+'-01-01';
   const[a,b,c]=await Promise.all([SB.from('fin_invoices').select('*').neq('status','cancelada').or(`status.eq.aberta,paid_at.gte.${y}`).order('due_date'),SB.from('fin_settings').select('*').eq('id',1).maybeSingle(),SB.from('fin_plans').select('*').order('name')]);
   const e=a.error||b.error||c.error;FIN=e?{err:friendlyErr(e)}:{inv:a.data||[],st:b.data||{},plans:c.data||[]};FINOPEN=null;
-  const t=topV();if(t&&/^fin/.test(t.view))render()}
+  const t=topV();if(t&&/^fin/.test(t.view)||!t&&(V.tab==='financeiro'||V.tab==='painel'))render()}
 function finReset(uid){FIN=null;FINOPEN=null;if(uid)delete UFIN[uid];else for(const k in UFIN)delete UFIN[k]}
 
 /* ===== master: painel ===== */
-VIEWS.fin=function(){let h=hdr('Financeiro','',true,'<button class="btn smb" data-act="finReload">↻</button>');
+VIEWS.fin=function(o){let h=hdr('Financeiro','',!(o&&o.tab),'<button class="btn smb" data-act="finReload">↻</button>');
   if(!FIN){loadFin();return h+'<div class="empty">Carregando…</div>'}if(FIN.err)return h+`<div class="card" style="color:var(--bad)">${esc(FIN.err)}</div>`;
   const T=todayISO(),mo=T.slice(0,7),yr=T.slice(0,4),st=FIN.st,ahead=Math.max(st.alert_days_before||3,7);
   const paid=FIN.inv.filter(i=>i.status==='paga'),open=FIN.inv.filter(i=>i.status==='aberta');
@@ -1785,7 +1790,7 @@ async function loadAcomp2(){
   const av={};(a.data||[]).forEach(x=>{const t=String(x.created_at).slice(0,10);if(!av[x.user_id]||av[x.user_id]<t)av[x.user_id]=t});
   const late=new Set((f.data||[]).map(x=>x.user_id));
   ACOMP={at:Date.now(),rows:(USERS.list||[]).filter(u=>u.role!=='master').map(u=>acRow(u,docs[u.id],logs[u.id]||[],av[u.id],late.has(u.id)))};
-  const t=topV();if(!t&&V.tab==='hoje'||t&&(t.view==='acomp'||t.view==='user'))render()}
+  const t=topV();if(!t&&(V.tab==='hoje'||V.tab==='painel')||t&&(t.view==='acomp'||t.view==='user'))render()}
 function acRow(u,doc,logs,avDate,finLate){const T=todayISO(),prog=doc&&doc.program,st=doc&&doc.state||{};
   const lib=prog&&Array.isArray(prog.plans)?prog:null,p=lib&&lib.plans.find(x=>x.id===lib.activeId)||null;
   const perWeek=p&&p.sessions?p.sessions.length:0,N=p?weeksOf(p):0,w=p&&st.prog&&st.prog[p.id]?+st.prog[p.id].week||1:1;
@@ -1847,7 +1852,8 @@ Object.assign(ACT,{openManual:()=>{if(MANUAL&&MANUAL.url){window.open(MANUAL.url
 
 /* ---------- ações gerais ---------- */
 Object.assign(ACT,{
-  tab:d=>{V.tab=d.t;V.stack=[];render();scrollTo(0,0)},
+  tab:d=>{if(d.t==='painel'&&ACOMP&&ACOMP.at&&Date.now()-ACOMP.at>3e5)ACOMP=null;V.tab=d.t;V.stack=[];render();scrollTo(0,0)},
+  ownOn:()=>{V.own=true;V.tab='hoje';V.stack=[];render();scrollTo(0,0)},ownOff:()=>{V.own=false;V.tab='painel';V.stack=[];render();scrollTo(0,0)},painelReload:()=>{ACOMP=null;USERS=null;FIN=null;FINOPEN=null;render()},
   progTab:d=>{PROG=d.t;render()},
   wzSet:d=>{WZ[d.k]=d.k==='days'?+d.v:d.v;WZ.preview=null;render()},
   wzSkip:()=>{V.stack=V.stack.filter(x=>x.view!=='montar');WZ=null;render();ACT.newPlan()},
@@ -2219,10 +2225,10 @@ async function loadDList(){if(!navigator.onLine){DLIST={err:'Sem internet'};rend
   try{if(!USERS||!USERS.list)await loadUsers();const{data,error}=await SB.from('user_docs').select('user_id,diet:program->diet,dreq:state->dreq');if(error)throw error;
     const m={};(data||[]).forEach(x=>m[x.user_id]=x);DLIST={at:Date.now(),rows:((USERS&&USERS.list)||[]).filter(u=>u.role!=='master').map(u=>{const x=m[u.id]||{},d=x.diet||null,D=d&&d.draft,rq=x.dreq&&x.dreq.id&&!(S.reqDone&&S.reqDone[x.dreq.id])?x.dreq:null;
       const st=!D?'sem':!d.pub?'rasc':d.pubAt<(D.editado||D.criado)?'mud':'pub';return{u,st,rq,kcal:D&&D.metas&&D.metas.kcal,pubAt:d&&d.pubAt}})}}
-  catch(e){DLIST={err:friendlyErr(e)}}if(V.tab==='alim'&&!V.stack.length)render()}
+  catch(e){DLIST={err:friendlyErr(e)}}const tv=topV();if(V.tab==='alim'&&!V.stack.length||tv&&tv.view==='dietmaster')render()}
 const DST={sem:['Sem plano','var(--mu,#888)'],rasc:['Rascunho','var(--warn)'],mud:['Mudanças não publicadas','var(--warn)'],pub:['Publicado','var(--ok)']};
 let DLQ='';
-function dietMaster(){let h=hdr('Alimentação','Planos alimentares dos alunos',false,'<button class="btn smb" data-act="dlReload">↻</button>');
+function dietMaster(bk){let h=hdr('Alimentação','Planos alimentares dos alunos',!!bk,'<button class="btn smb" data-act="dlReload">↻</button>');
   if(!DLIST){loadDList();return h+'<div class="empty">Carregando…</div>'}if(DLIST.loading)return h+'<div class="empty">Carregando…</div>';if(DLIST.err)return h+`<div class="card" style="color:var(--bad)">${esc(DLIST.err)}</div>`;
   const R=DLIST.rows.filter(r=>r.u.active!==false),rq=R.filter(r=>r.rq),cnt=k=>R.filter(r=>r.st===k).length;
   h+=`<div class="stat"><div><b>${cnt('pub')}</b><span>publicados</span></div><div><b>${cnt('rasc')+cnt('mud')}</b><span>em revisão</span></div><div><b>${cnt('sem')}</b><span>sem plano</span></div></div>`;
@@ -2231,8 +2237,35 @@ function dietMaster(){let h=hdr('Alimentação','Planos alimentares dos alunos',
   h+=`<h3>Alunos</h3><label class="srch" style="margin-bottom:8px"><span class="sr">Buscar aluno</span><input data-dlq="1" placeholder="Buscar aluno" value="${esc(DLQ)}"></label><div class="card" style="padding:4px 14px">${L.map(r=>`<div class="li tap" data-act="dietOpenUser" data-id="${r.u.id}"><div class="t"><b>${esc(r.u.name)}</b><span class="sm" style="color:${DST[r.st][1]}">${DST[r.st][0]}${r.kcal?` <span class="mu">· ${r.kcal.toLocaleString('pt-BR')} kcal</span>`:''}</span></div><span class="mu">›</span></div>`).join('')||'<div class="mu sm" style="padding:10px 0">Nenhum aluno.</div>'}</div>`;
   if(myDiet())h+=`<button class="btn block" data-act="go" data-v="alim" style="margin-top:10px">Ver o meu plano alimentar</button>`;
   return h}
+VIEWS.dietmaster=function(){return dietMaster(true)};
 Object.assign(ACT,{dlReload:()=>{DLIST=null;render()}});
 document.addEventListener('input',ev=>{if(ev.target.dataset.dlq){DLQ=ev.target.value;clearTimeout(DLIST&&DLIST._t);const pos=ev.target.selectionStart;setTimeout(()=>{render();const b=document.querySelector('[data-dlq]');if(b){b.focus();try{b.setSelectionRange(pos,pos)}catch(e){}}},400)}});
+
+/* ===== modo treinador: Painel (tela inicial do master) ===== */
+function painelRow(n,t,sub,act,attrs,tone){return`<div class="li tap" data-act="${act}" ${attrs}><span class="pcnt ${tone}">${n}</span><div class="t"><b>${esc(t)}</b><span class="mu sm">${esc(sub)}</span></div><span class="mu">›</span></div>`}
+VIEWS.painel=function(){
+  const dt=(t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));
+  let h=hdr(ME&&ME.name?'Olá, '+ME.name.split(' ')[0]:'Painel',esc(dt),false,`<div class="row" style="gap:6px">${syncBadge()}<button class="ib" data-act="painelReload" aria-label="Atualizar">↻</button><button class="ib" data-act="go" data-v="ajuda" aria-label="Ajuda">?</button></div>`);
+  if(!FIN&&!window._finL&&navigator.onLine){window._finL=1;Promise.resolve(loadFin()).finally(()=>{window._finL=0})}
+  if(!ACOMP||(!ACOMP.loading&&!ACOMP.rows&&!ACOMP.err)){loadAcomp();return h+'<div class="empty">Carregando…</div>'}
+  if(ACOMP.loading)return h+'<div class="empty">Carregando…</div>';
+  if(ACOMP.err)return h+`<div class="card" style="color:var(--bad)">${esc(ACOMP.err)}</div>`;
+  const T=todayISO(),all=ACOMP.rows.filter(r=>r.u.active!==false),R=all.filter(r=>r.st==='ativo'&&r.u.active),has=(r,k)=>r.alerts.some(a=>a[0]===k);
+  const late=R.filter(r=>r.finLate),idle=R.filter(r=>has(r,'idle')).sort((a,b)=>(b.idle==null?1e9:b.idle)-(a.idle==null?1e9:a.idle));
+  const reqN=all.filter(r=>has(r,'req')).length,dreqN=all.filter(r=>has(r,'dreq')).length,othN=R.filter(r=>has(r,'plan')||has(r,'eval')||has(r,'pain')).length;
+  let soon=0,ahead=7;if(FIN&&FIN.inv){ahead=Math.max((FIN.st&&FIN.st.alert_days_before)||3,7);soon=new Set(FIN.inv.filter(i=>i.status==='aberta'&&dDiff(T,i.due_date)>=0&&dDiff(T,i.due_date)<=ahead).map(i=>i.user_id)).size}
+  h+=`<div class="stat"><div><b>${R.length}</b><span>alunos ativos</span></div><div><b>${late.length}</b><span>em atraso</span></div><div><b>${R.filter(r=>r.idle===0).length}</b><span>treinaram hoje</span></div></div>`;
+  const rows=[];
+  if(late.length)rows.push(painelRow(late.length,late.length===1?'Aluno com mensalidade vencida':'Alunos com mensalidade vencida',soon?`${soon} ${soon===1?'vence':'vencem'} nos próximos ${ahead} dias`:'Dar baixa ou cobrar','tab','data-t="financeiro"','bad'));
+  else if(soon)rows.push(painelRow(soon,soon===1?'Mensalidade a vencer':'Mensalidades a vencer',`Nos próximos ${ahead} dias`,'tab','data-t="financeiro"','warn'));
+  if(reqN)rows.push(painelRow(reqN,'Pedidos de plano de treino','Aguardando você montar','tab','data-t="treinos"','ac'));
+  if(dreqN)rows.push(painelRow(dreqN,'Pedidos de alteração na dieta','Abrir os planos alimentares','go','data-v="dietmaster"','ac'));
+  if(othN)rows.push(painelRow(othN,'Plano no fim, avaliação ou dor','Ver o acompanhamento completo','go','data-v="acomp"','warn'));
+  h+=`<h3>Precisa de atenção</h3>`+(rows.length?`<div class="card" style="padding:4px 14px">${rows.join('')}</div>`:'<div class="mu sm" style="margin:0 2px">Tudo em dia por aqui 👏</div>');
+  const L=idle.slice(0,5);
+  h+=`<h3>Sem treinar há ${AC_IDLE} dias ou mais${idle.length>L.length?` <span class="mu sm">· ${idle.length} no total</span>`:''}</h3>`+(L.length?`<div class="card" style="padding:4px 14px">${L.map(r=>{const a=r.alerts.find(x=>x[0]==='idle'),ph=r.u.info&&r.u.info.phone;return`<div class="li"><div class="t tap" data-act="go" data-v="user" data-id="${r.u.id}"><b>${esc(r.u.name)}</b><span class="mu sm">${esc(a[1])}</span></div>${ph?`<button class="btn smb" data-act="openWa" data-u="${esc(waURL(ph,`Olá, ${firstName(r.u.name)}! Tudo bem? Passando para saber como estão os treinos 💪`))}" aria-label="Chamar ${esc(firstName(r.u.name))} no WhatsApp">💬 Chamar</button>`:''}</div>`}).join('')}</div>`:'<div class="mu sm" style="margin:0 2px">Ninguém parado 👏</div>');
+  h+=`<button class="btn block" data-act="go" data-v="acomp" style="margin-top:12px">👀 Acompanhamento completo</button>`;
+  return h};
 
 /* aba Treinos do master: painel com o treino de todos os alunos (espelha a aba Alimentação) */
 let TLQ='';
@@ -2250,7 +2283,7 @@ function treinosMaster(){let h=hdr('Treinos','Planos de treino dos alunos',false
   h+=`<h3>Alunos${pl.length?` <span class="mu sm">· ${pl.length} precisa${pl.length>1?'m':''} de plano</span>`:''}</h3><label class="srch" style="margin-bottom:8px"><span class="sr">Buscar aluno</span><input data-tlq="1" placeholder="Buscar aluno" value="${esc(TLQ)}"></label>
     <div class="card" style="padding:4px 14px">${L.map(r=>{const sit=!r.p?['Sem plano ativo','var(--warn)']:r.w>r.N?['Plano concluído','var(--warn)']:r.w===r.N?['Última semana','var(--warn)']:[`Semana ${r.w} de ${r.N}`,''];
       return`<div class="li tap" data-act="manageProg" data-id="${r.u.id}"><div class="t"><b>${esc(r.u.name)}${r.st!=='ativo'?` <span class="mu xs">· ${esc(r.st)}</span>`:''}</b><span class="sm">${r.p?esc(r.p.name)+' · ':''}<span style="${sit[1]?'color:'+sit[1]:''}" class="${sit[1]?'':'mu'}">${sit[0]}</span></span><span class="mu xs">${r.perWeek?`${r.w7}/${r.perWeek} nesta semana · `:''}${r.w28} em 4 sem.</span></div>${wkBars(r.wk,r.perWeek)}${freqBadge(r.freq)}<span class="mu">›</span></div>`}).join('')||'<div class="mu sm" style="padding:10px 0">Nenhum aluno.</div>'}</div>
-    <button class="btn block" data-act="go" data-v="meutreino" style="margin-top:10px">🏋️ Meu treino</button>
+    <h3>Biblioteca</h3><div class="card alist">${aitem('go','Modelos de treino','Editar os treinos prontos do app','data-v="modelos"')}${aitem('go','Vídeos dos exercícios','Colar links do YouTube','data-v="videos"')}${aitem('go','Métodos de treino','Drop set, rest-pause, cluster e outros','data-v="metodos"')}</div>
     <p class="mu xs" style="margin:8px 2px">Barras: treinos feitos em cada uma das últimas 4 semanas. Frequência = treinos feitos ÷ previstos no plano ativo. Toque no aluno para ver, montar ou trocar o plano.</p>`;
   return h}
 document.addEventListener('input',ev=>{if(ev.target.dataset.tlq){TLQ=ev.target.value;const pos=ev.target.selectionStart;clearTimeout(window._tlqT);window._tlqT=setTimeout(()=>{render();const b=document.querySelector('[data-tlq]');if(b){b.focus();try{b.setSelectionRange(pos,pos)}catch(e){}}},400)}});
