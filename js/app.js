@@ -1,4 +1,4 @@
-const APP_VERSION='2.9.0';
+const APP_VERSION='2.10.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -1454,17 +1454,45 @@ VIEWS.users=function(o){const bk=!(o&&o.tab);if(!USERS){loadUsers();return hdr('
   const q=normTxt(UF.q),vis=L.filter(u=>(u.role==='master'?!UF.st&&!UF.g:(!UF.st||uStatus(u)===UF.st)&&(!UF.g||(u.info&&u.info.goal_group)===UF.g))&&(!q||normTxt(u.name).includes(q)));
   h+=vis.length?`<div class="card" id="uList" style="padding:4px 14px;margin-top:12px">${vis.map(userRow).join('')}</div>`:'<div class="empty">Nenhum aluno com esses filtros.</div>';
   return h};
+const UT={};
+function acRowOf(u){if(!ACOMP||(!ACOMP.rows&&!ACOMP.loading&&!ACOMP.err)||Date.now()-ACOMP.at>6e5&&!ACOMP.loading){loadAcomp();return null}return ACOMP.rows&&ACOMP.rows.find(x=>x.u.id===u.id)||null}
+function uTabs(u,t){const L=[['resumo','Resumo'],['treino','Treino'],['alim','Alimentação'],['fin','Financeiro'],['av','Avaliação'],['notas','Notas']];
+  return`<div class="utabs" role="tablist">${L.map(([k,l])=>`<button role="tab" aria-selected="${t===k}" class="${t===k?'on':''}" data-act="uTab" data-id="${u.id}" data-t="${k}">${l}</button>`).join('')}</div>`}
+function uSum(tag,title,detail,cta,t,id,primary,notice){return`<div class="card"><div class="eyb">${tag}</div><div style="font-size:17px;font-weight:800;margin-top:2px">${title}</div><div class="mu sm" style="margin-top:4px">${detail}</div>${notice||''}<button class="btn ${primary?'pri ':''}block" style="margin-top:10px" data-act="uTab" data-id="${id}" data-t="${t}">${cta}</button></div>`}
+function userBody(u){const UBd=UB[u.id];return UBd&&!UBd.loading?`<h3>Perfil corporal</h3><div class="card">${(UBd.weights&&UBd.weights.length)||UBd.height?bodySummary(UBd)+(weightsSorted(UBd).length>1?'<div style="height:8px"></div>'+weightChart(UBd):''):'<div class="mu sm">Ainda não preenchido por ele.</div>'}</div>`:''}
+function userAccess(u){return`<div class="card"><div class="row"><span class="sp">Acesso ao app</span><b style="color:${u.active?'var(--ok)':'var(--bad)'}">${u.active?'Liberado':'Desativado'}</b></div><div class="row" style="margin-top:6px"><span class="sp">Planos</span><b>${u.has_program?'sim':'nenhum ainda'}</b></div><div class="row" style="margin-top:6px"><span class="sp">Criado em</span><span>${new Date(u.created_at).toLocaleDateString('pt-BR')}</span></div></div>`}
+function userFooter(u,me){return`<div class="row wrap" style="margin-top:8px"><button class="btn smb sp" data-act="renameUser" data-id="${u.id}">Alterar nome</button>${me?'':`<button class="btn smb sp" data-act="pwUser" data-id="${u.id}">Redefinir senha</button><button class="btn smb sp" data-act="toggleUser" data-id="${u.id}" style="color:${u.active?'var(--bad)':'var(--ok)'}">${u.active?'Desativar':'Reativar'}</button>`}</div>`}
+function userResumo(u){const r=acRowOf(u),T=todayISO();let h='';
+  const al=r&&r.alerts.length?`<div class="sm" style="margin-top:8px;color:var(--warn)">${AC_IC[r.alerts[0][0]]} ${esc(r.alerts[0][1])}${r.alerts.length>1?` <span class="mu">· +${r.alerts.length-1}</span>`:''}</div>`:'';
+  h+=uSum('TREINO',r?(r.p?esc(r.p.name)+' · semana '+Math.min(r.w,r.N)+' de '+r.N:'Sem plano de treino ativo'):'Carregando…',r?`${r.perWeek?`${r.w7} de ${r.perWeek} treinos nesta semana · `:''}último treino ${u.last_workout?dshort(String(u.last_workout)):'—'}`:'','Abrir treino','treino',u.id,false,al);
+  if(!DLIST&&navigator.onLine)loadDList();
+  const dr=DLIST&&DLIST.rows&&DLIST.rows.find(x=>x.u.id===u.id);
+  const dn=dr&&dr.rq?`<div class="sm" style="margin-top:8px;border-radius:12px;border:1px solid var(--warn);padding:10px 12px">🍽 Pedido de alteração em ${new Date(dr.rq.at).toLocaleDateString('pt-BR')}${dr.rq.msg?': '+esc(dr.rq.msg):''}</div>`:'';
+  h+=uSum('ALIMENTAÇÃO',dr?`${DST[dr.st][0]}${dr.kcal?' · '+dr.kcal.toLocaleString('pt-BR')+' kcal por dia':''}`:(DLIST&&DLIST.err?'Indisponível agora':'Carregando…'),'Recomendação geral por metas, revisada por você.',dr&&dr.rq?'Revisar pedido':'Abrir alimentação','alim',u.id,!!(dr&&dr.rq),dn);
+  const F=finEnsure(u);let fs='Carregando…',fd='';
+  if(F&&!F.loading){if(F.err)fs='Indisponível agora';else{const s=F.sub,op=(F.inv||[]).filter(i=>i.status==='aberta'),lt=op.filter(i=>dDiff(T,i.due_date)<0);
+    fs=s?`${esc(s.plan_name)} · vence dia ${s.due_day}`:'Sem assinatura';
+    fd=lt.length?`<span style="color:var(--bad)">${lt.length} fatura${lt.length===1?'':'s'} vencida${lt.length===1?'':'s'}</span>`:op.length?`${op.length} em aberto`:'Em dia ✓';
+    if(!s){const td=F.st&&F.st.trial_days;if(td){const end=(u.info&&u.info.trial_until)||addDays(String(u.created_at).slice(0,10),td-1),left=dDiff(T,end)+1;fd=(left<1?'Teste grátis encerrado':`Teste grátis · ${left} dia${left===1?'':'s'}`)+' · '+fd}}}}
+  h+=uSum('FINANCEIRO',fs,fd,'Ver faturas','fin',u.id,false,'');
+  h+=uSum('AVALIAÇÃO',r?(r.lastAv?'Última avaliação em '+esc(isoToBR(r.lastAv)):'Sem avaliação registrada'):'Carregando…','Questionário e avaliação física.','Ver avaliações','av',u.id,false,'');
+  return h+infoCard(u)+userAccess(u)+userFooter(u,false)}
+function userTreino(u){return acUserCard(u)+`<div class="ubig">${[['manageProg','Ver / montar planos',''],['go','Histórico de treinos',MASTER_HISTORY?'data-v="uhist"':'disabled']].concat(myActive()?[['copyProg','Enviar cópia do meu plano','']]:[]).map(([a,l,x])=>`<button class="btn" data-act="${a}" data-id="${u.id}" ${x}>${l}</button>`).join('')}</div>`}
+function userAlim(u){if(!DLIST&&navigator.onLine)loadDList();const dr=DLIST&&DLIST.rows&&DLIST.rows.find(x=>x.u.id===u.id);
+  let h=`<h3>Plano alimentar</h3><div class="card"><div class="row"><span class="sp">Situação</span><b style="color:${dr?DST[dr.st][1]:'inherit'}">${dr?DST[dr.st][0]:(DLIST&&DLIST.err?'Indisponível agora':'Carregando…')}</b></div>${dr&&dr.kcal?`<div class="row" style="margin-top:6px"><span class="sp">Meta diária</span><b>${dr.kcal.toLocaleString('pt-BR')} kcal</b></div>`:''}`;
+  if(dr&&dr.rq)h+=`<div class="sm" style="margin-top:10px;border-radius:12px;border:1px solid var(--warn);padding:10px 12px">🍽 Pedido de alteração em ${new Date(dr.rq.at).toLocaleDateString('pt-BR')}${dr.rq.msg?': '+esc(dr.rq.msg):''}</div><button class="btn block" style="margin-top:8px" data-act="reqDone" data-id="${dr.rq.id}">Pedido atendido</button>`;
+  return h+`<button class="btn pri block" style="margin-top:10px" data-act="dietOpenUser" data-id="${u.id}">${dr&&dr.st!=='sem'?'Abrir plano alimentar':'Montar plano alimentar'}</button></div>`}
+function userAv(u){return`<div class="ubig" style="margin-top:0"><button class="btn" data-act="avOpenUser" data-id="${u.id}">Questionário</button><button class="btn" data-act="anOpenUser" data-id="${u.id}">Avaliação física</button></div>`+userBody(u)}
 VIEWS.user=function({id}){const u=USERS&&USERS.list&&USERS.list.find(x=>x.id===id);if(!u){loadUsers();return hdr('Usuário','',true)+'<div class="empty">Carregando…</div>'}
   const me=u.id===ME.id;
   let h=`<div class="hd prof"><button class="bk" data-act="back" aria-label="Voltar">‹</button><span class="av">${esc(initials(u.name))}</span><div class="sp" style="min-width:0"><h1>${esc(u.name)}</h1><div class="mu sm">${esc(u.email)} · <b style="color:${u.active?'var(--ok)':'var(--bad)'}">${u.active?'ativo':'desativado'}</b></div></div></div>`;
   h+=`<div class="stat"><div><b>${u.workouts}</b><span>treinos</span></div><div><b>${u.last_workout?dshort(String(u.last_workout)):'—'}</b><span>último treino</span></div><div><b style="font-size:15px">${rel(u.last_seen_at)}</b><span>visto no app</span></div></div>`;
   if(!UB[id]){UB[id]={loading:true};SB.from('user_docs').select('state').eq('user_id',id).maybeSingle().then(({data})=>{UB[id]=(data&&data.state&&data.state.body)||{};const t=topV();if(t&&(t.view==='user'||t.view==='uhist')&&t.params.id===id)render()})}
-  if(u.role!=='master')h+=infoCard(u)+acUserCard(u)+finCard(u)+notesCard(u);
-  const UBd=UB[id];if(UBd&&!UBd.loading)h+=`<h3>Perfil corporal</h3><div class="card">${(UBd.weights&&UBd.weights.length)||UBd.height?bodySummary(UBd)+(weightsSorted(UBd).length>1?'<div style="height:8px"></div>'+weightChart(UBd):''):'<div class="mu sm">Ainda não preenchido por ele.</div>'}</div>`;
-  h+=`<div class="card"><div class="row"><span class="sp">Acesso ao app</span><b style="color:${u.active?'var(--ok)':'var(--bad)'}">${u.active?'Liberado':'Desativado'}</b></div><div class="row" style="margin-top:6px"><span class="sp">Planos</span><b>${u.has_program?'sim':'nenhum ainda'}</b></div><div class="row" style="margin-top:6px"><span class="sp">Criado em</span><span>${new Date(u.created_at).toLocaleDateString('pt-BR')}</span></div></div>`;
-  if(!me)h+=`<div class="ubig">${[['manageProg','Ver / montar planos',''],['avOpenUser','Questionário',''],['anOpenUser','Avaliação física',''],['dietOpenUser','Plano alimentar',''],['go','Histórico de treinos',MASTER_HISTORY?'data-v="uhist"':'disabled']].concat(myActive()?[['copyProg','Enviar cópia do meu plano','']]:[]).map(([a,l,x])=>`<button class="btn" data-act="${a}" data-id="${u.id}" ${x}>${l}</button>`).join('')}</div>`;
-  h+=`<div class="row wrap" style="margin-top:8px"><button class="btn smb sp" data-act="renameUser" data-id="${u.id}">Alterar nome</button>${me?'':`<button class="btn smb sp" data-act="pwUser" data-id="${u.id}">Redefinir senha</button><button class="btn smb sp" data-act="toggleUser" data-id="${u.id}" style="color:${u.active?'var(--bad)':'var(--ok)'}">${u.active?'Desativar':'Reativar'}</button>`}</div>`;
-  return h};
+  if(u.role==='master'){h+=userBody(u)+userAccess(u);
+    if(!me)h+=`<div class="ubig">${[['manageProg','Ver / montar planos',''],['avOpenUser','Questionário',''],['anOpenUser','Avaliação física',''],['dietOpenUser','Plano alimentar',''],['go','Histórico de treinos',MASTER_HISTORY?'data-v="uhist"':'disabled']].concat(myActive()?[['copyProg','Enviar cópia do meu plano','']]:[]).map(([a,l,x])=>`<button class="btn" data-act="${a}" data-id="${u.id}" ${x}>${l}</button>`).join('')}</div>`;
+    return h+userFooter(u,me)}
+  const t=UT[id]||'resumo';
+  return h+uTabs(u,t)+(t==='treino'?userTreino(u):t==='alim'?userAlim(u):t==='fin'?finCard(u):t==='av'?userAv(u):t==='notas'?notesCard(u):userResumo(u))};
 const UH={},UB={};
 VIEWS.uhist=function({id}){const u=USERS&&USERS.list&&USERS.list.find(x=>x.id===id);let h=hdr('Histórico',esc(u?u.name:''),true);
   if(!UH[id]){SB.from('workout_logs').select('data').eq('user_id',id).eq('deleted',false).order('date',{ascending:false}).limit(200).then(({data,error})=>{UH[id]=error?{err:friendlyErr(error)}:{list:(data||[]).map(r=>r.data)};render()});return h+'<div class="empty">Carregando…</div>'}
@@ -1664,8 +1692,10 @@ VIEWS.finCfg=function(){let h=hdr('Configurações','Financeiro',true);if(!FIN){
   <button class="btn pri block" data-act="finCfgSave" style="margin-top:12px">Salvar configurações</button>`};
 
 /* ===== master: ficha do aluno ===== */
-function finCard(u){let F=UFIN[u.id];
+function finEnsure(u){let F=UFIN[u.id];
   if(!F){UFIN[u.id]={loading:true};Promise.all([SB.from('fin_subscriptions').select('*').eq('user_id',u.id).eq('active',true).maybeSingle(),SB.from('fin_invoices').select('*').eq('user_id',u.id).order('due_date',{ascending:false}).limit(8),finSettings()]).then(([a,b,stt])=>{const e=a.error||b.error;UFIN[u.id]=e?{err:friendlyErr(e)}:{sub:a.data,inv:b.data||[],st:stt||{}};const t=topV();if(t&&t.view==='user'&&t.params.id===u.id)render()});F=UFIN[u.id]}
+  return F}
+function finCard(u){const F=finEnsure(u);
   let h=`<h3>Financeiro</h3><div class="card">`;
   if(F.loading)return h+'<div class="mu sm">Carregando…</div></div>';if(F.err)return h+`<div class="sm" style="color:var(--bad)">${esc(F.err)}</div></div>`;
   const s=F.sub;
@@ -1853,7 +1883,7 @@ Object.assign(ACT,{openManual:()=>{if(MANUAL&&MANUAL.url){window.open(MANUAL.url
 /* ---------- ações gerais ---------- */
 Object.assign(ACT,{
   tab:d=>{if(d.t==='painel'&&ACOMP&&ACOMP.at&&Date.now()-ACOMP.at>3e5)ACOMP=null;V.tab=d.t;V.stack=[];render();scrollTo(0,0)},
-  ownOn:()=>{V.own=true;V.tab='hoje';V.stack=[];render();scrollTo(0,0)},ownOff:()=>{V.own=false;V.tab='painel';V.stack=[];render();scrollTo(0,0)},painelReload:()=>{ACOMP=null;USERS=null;FIN=null;FINOPEN=null;render()},
+  uTab:d=>{UT[d.id]=d.t;render();scrollTo(0,0)},ownOn:()=>{V.own=true;V.tab='hoje';V.stack=[];render();scrollTo(0,0)},ownOff:()=>{V.own=false;V.tab='painel';V.stack=[];render();scrollTo(0,0)},painelReload:()=>{ACOMP=null;USERS=null;FIN=null;FINOPEN=null;render()},
   progTab:d=>{PROG=d.t;render()},
   wzSet:d=>{WZ[d.k]=d.k==='days'?+d.v:d.v;WZ.preview=null;render()},
   wzSkip:()=>{V.stack=V.stack.filter(x=>x.view!=='montar');WZ=null;render();ACT.newPlan()},
@@ -2225,7 +2255,7 @@ async function loadDList(){if(!navigator.onLine){DLIST={err:'Sem internet'};rend
   try{if(!USERS||!USERS.list)await loadUsers();const{data,error}=await SB.from('user_docs').select('user_id,diet:program->diet,dreq:state->dreq');if(error)throw error;
     const m={};(data||[]).forEach(x=>m[x.user_id]=x);DLIST={at:Date.now(),rows:((USERS&&USERS.list)||[]).filter(u=>u.role!=='master').map(u=>{const x=m[u.id]||{},d=x.diet||null,D=d&&d.draft,rq=x.dreq&&x.dreq.id&&!(S.reqDone&&S.reqDone[x.dreq.id])?x.dreq:null;
       const st=!D?'sem':!d.pub?'rasc':d.pubAt<(D.editado||D.criado)?'mud':'pub';return{u,st,rq,kcal:D&&D.metas&&D.metas.kcal,pubAt:d&&d.pubAt}})}}
-  catch(e){DLIST={err:friendlyErr(e)}}const tv=topV();if(V.tab==='alim'&&!V.stack.length||tv&&tv.view==='dietmaster')render()}
+  catch(e){DLIST={err:friendlyErr(e)}}const tv=topV();if(V.tab==='alim'&&!V.stack.length||tv&&(tv.view==='dietmaster'||tv.view==='user'))render()}
 const DST={sem:['Sem plano','var(--mu,#888)'],rasc:['Rascunho','var(--warn)'],mud:['Mudanças não publicadas','var(--warn)'],pub:['Publicado','var(--ok)']};
 let DLQ='';
 function dietMaster(bk){let h=hdr('Alimentação','Planos alimentares dos alunos',!!bk,'<button class="btn smb" data-act="dlReload">↻</button>');

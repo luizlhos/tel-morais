@@ -351,3 +351,8 @@ html[data-theme=light] .av:not(.sm){color:#fff}
 .pcnt.bad{background:rgba(255,92,92,.16);color:var(--bad)}
 .pcnt.warn{background:rgba(255,196,0,.14);color:var(--warn)}
 .pcnt.ac{background:rgba(11,77,245,.22);color:var(--ac2)}
+/* ficha do aluno: abas internas */
+.utabs{display:flex;gap:6px;overflow-x:auto;padding:12px 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.utabs::-webkit-scrollbar{display:none}
+.utabs button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:var(--s2);color:var(--tx);font-size:13px;font-family:inherit}
+.utabs button.on{background:var(--ac);color:var(--onac,#fff);font-weight:700}
