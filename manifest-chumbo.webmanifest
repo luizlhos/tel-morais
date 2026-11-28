@@ -1,0 +1,24 @@
+{
+ "name": "Tel Morais",
+ "short_name": "Tel Morais",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#2b2f35",
+ "theme_color": "#2b2f35",
+ "lang": "pt-BR",
+ "icons": [
+  {
+   "src": "icons/icon-chumbo-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-chumbo-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
