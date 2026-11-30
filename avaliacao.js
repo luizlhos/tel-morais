@@ -744,7 +744,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     if (!row) { SB.from('assessments').select(COLS).eq('id', id).maybeSingle().then(({ data }) => { if (data) { AV.cache.det[id] = data; render(); } else { toast('Avaliação não encontrada'); } }); return hdr('Avaliação', '', true) + '<div class="empty">Carregando…</div>'; }
     const mine = row.user_id === ME.id, isM = ME.role === 'master';
     let h = hdr('Avaliação', esc(new Date(row.created_at).toLocaleDateString('pt-BR')) + (isM && !mine ? ' · ' + esc((USERS && USERS.list && (USERS.list.find(u => u.id === row.user_id) || {}).name) || 'cliente') : ''), true);
-    if (isM && !mine) h += `<button class="btn pri block" data-act="wzForClient" data-uid="${row.user_id}" data-aid="${row.id}" style="margin-bottom:10px">🏋️ Montar treino a partir desta avaliação</button>`;
+    if (isM && !mine) h += `<button class="btn pri block" data-act="wzForClient" data-uid="${row.user_id}" data-aid="${row.id}" style="margin-bottom:10px">🏋️ Nova rotina para este aluno</button>`;
     h += resultHtml(row) + photosHtml(row, mine || isM) + answersHtml(row);
     h += `<p class="mu xs">Consentimento registrado em ${esc(new Date(row.consent_at).toLocaleString('pt-BR'))} (termo ${esc(row.consent_version)}).</p>`;
     h += `<div style="height:8px"></div><button class="btn block" data-act="avDelOne" data-id="${row.id}" style="color:var(--bad)">Excluir esta avaliação</button>`;
