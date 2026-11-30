@@ -372,3 +372,4 @@ html[data-theme=light] .av:not(.sm){color:#fff}
 .rf-ic{width:64px;height:64px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}.rf-ic svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2}
 .rf-l{width:34px;height:34px;flex:none;border-radius:9px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:17px}
 div.f{display:block;margin:10px 0}div.f>span:first-child{display:block;font-size:12px;color:var(--mu);margin-bottom:6px}
+.rf-rest{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.rf-rest button{height:42px;border-radius:10px;border:1px solid var(--s3);background:var(--s1);color:var(--tx);font:600 14px inherit;font-family:inherit}.rf-rest button.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}
