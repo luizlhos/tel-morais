@@ -92,3 +92,51 @@ function rotFichaCard(u){let L=MANAGE&&MANAGE.uid===u.id?{lib:MANAGE.lib}:ULIB[u
   if(!p)return`<h3>Rotina de treino</h3><div class="card" style="text-align:center;padding:24px 18px"><div class="rf-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg></div><h2 style="margin:12px 0 4px">${esc(String(u.name||'').split(' ')[0])} ainda não tem rotina</h2><p class="mu sm" style="margin:0 0 16px">Crie a rotina com datas de início e fim. Monte os treinos A, B, C… ou comece de um modelo pronto.</p><button class="btn pri block" data-act="rotNova" data-id="${u.id}">+ Nova rotina</button></div>`;
   return`<h3>Rotina atual</h3><div class="tap" data-act="rotOpen" data-id="${u.id}" data-pid="${p.id}">${rotSummary(p,false)}</div><button class="btn pri block" data-act="rotNova" data-id="${u.id}" style="margin-top:10px">+ Nova rotina</button>`}
 ACT.rotNovaFicha=ACT.rotNova;
+
+/* ---------- etapa 2: Novo treino, janela do exercício e efeitos da rotina para o aluno ---------- */
+let NT=null;// formulário do Novo treino
+VIEWS.novotreino=function({pid}){const p=planById(pid);if(!p)return hdr('Novo treino','',true)+'<div class="empty">Não encontrado</div>';
+  if(!NT||NT.pid!==pid){const g=gradeOf(p),days=(p.days&&p.days.length?p.days:[0,1,2,3,4,5,6]),free=days.find(x=>!g[x]);NT={pid,letra:LETRA(p.sessions.length),nome:'',days:free!=null?[free]:[],copy:'',notes:''}}
+  const r=NT,g=gradeOf(p),days=p.days&&p.days.length?p.days:[0,1,2,3,4,5,6];
+  let h=hdr('Novo treino',esc(p.name),true);
+  h+=`<div class="f" style="margin-top:0"><span>Treino</span><div class="rf-days" style="grid-template-columns:repeat(6,minmax(0,1fr))">${'ABCDEFG'.split('').slice(0,6).map(l=>`<button class="${r.letra===l?'on':''}" data-act="ntSet" data-k="letra" data-v="${l}" style="font-size:16px">${l}</button>`).join('')}</div></div>
+  <label class="f"><span>Nome</span><input id="ntNome" value="${esc(r.nome)}" placeholder="ex: Peito, ombro e tríceps" maxlength="60"></label>
+  <div class="f"><span>Em que dia ${U()?'o aluno faz':'você faz'} este treino?</span><div class="rf-days">${DSEM.map((d,i)=>{const ok=days.includes(i),busy=g[i]&&!r.days.includes(i),s=g[i]&&sessIn(p,g[i]);return`<button class="${r.days.includes(i)?'on':''}" data-act="ntDay" data-d="${i}" ${ok?'':'disabled style="opacity:.35"'} title="${busy&&s?'Hoje: '+esc(s.name):''}">${d}${busy&&s?`<small style="display:block;font-size:10px;font-weight:400">${LETRA(p.sessions.indexOf(s))}</small>`:''}</button>`}).join('')}</div><span class="mu xs">${p.days&&p.days.length?'Só os dias de treino da rotina. Pode marcar mais de um; se o dia já tem treino, ele é trocado por este.':'Pode marcar mais de um.'}</span></div>`;
+  const T=tplPlans(),opts=[['','Nenhum — começar vazio']].concat(p.sessions.map((s,i)=>['s:'+s.id,'Desta rotina: '+LETRA(i)+' · '+s.name]));T.forEach(t=>t.sessions.forEach((s,i)=>opts.push(['m:'+t.tpl.id+':'+i,'Modelo '+tplLabel(t)+': '+s.name])));
+  h+=`<label class="f"><span>Copiar de <span class="mu" style="font-weight:400">(opcional)</span></span>${sel('',opts,r.copy,'id="ntCopy"')}</label>
+  <label class="f"><span>Orientações do treino <span class="mu" style="font-weight:400">(opcional)</span></span><textarea id="ntNotes" rows="3" maxlength="400" placeholder="ex: comece pelo aquecimento na esteira, 5 min">${esc(r.notes)}</textarea></label>
+  <div style="height:12px"></div><button class="btn pri block" data-act="ntSave">Salvar e adicionar exercícios</button>`;
+  return h};
+function ntSync(){if(!NT)return;const v=id=>{const e=document.getElementById(id);return e?e.value:null};const a=v('ntNome');if(a!=null)NT.nome=a;const b=v('ntCopy');if(b!=null)NT.copy=b;const c=v('ntNotes');if(c!=null)NT.notes=c}
+ACT.ntSet=d=>{ntSync();NT[d.k]=d.v;render()};
+ACT.ntDay=d=>{ntSync();const i=+d.d;NT.days=NT.days.includes(i)?NT.days.filter(x=>x!==i):NT.days.concat(i).sort((a,b)=>a-b);render()};
+ACT.ntSave=()=>{ntSync();const r=NT,p=planById(r.pid);if(!p)return;const id=uid36('s');let src=null;
+  if(r.copy.startsWith('s:'))src=sessIn(p,r.copy.slice(2));else if(r.copy.startsWith('m:')){const[,tid,ix]=r.copy.split(':');const t=tplPlans().find(x=>x.tpl.id===tid);src=t&&t.sessions[+ix]}
+  const nome=(r.nome||'').trim()||(src?src.name:'Treino '+r.letra);
+  const s={id,name:nome,groups:src?src.groups||'':'',duration:src?src.duration||'':'',notes:(r.notes||'').trim(),cardio:src?src.cardio||'':'',letra:r.letra,exercises:src?clone(src.exercises).map(e=>Object.assign(e,{id:uid36('e')})):[]};
+  s.exercises.forEach(e=>{if(usesLoad(e))e.plan=e.base!=null?genPlan(e.base,e.inc,p):Array(weeksOf(p)).fill(null)});
+  const ix=Math.max(0,Math.min(p.sessions.length,r.letra.charCodeAt(0)-65));p.sessions.splice(ix,0,s);
+  const g=gradeOf(p);r.days.forEach(d=>g[d]=id);p.grade=g;psave();NT=null;
+  V.stack=V.stack.filter(x=>x.view!=='novotreino');toast('Treino criado');go('sessedit',{id,pid:p.id,uid:U()})};
+ACT.rotSess=d=>{NT=null;go('novotreino',{pid:d.pid,uid:U()})};
+/* janela do exercício (substitui o painel aberto na lista) */
+function seSheet(pid,eid){const p=planById(pid),f=exIn(p,eid);if(!f)return;const e=f.e,s=f.s,ea=`data-eid="${e.id}" data-pid="${p.id}"`,k=midiaKey(e),u=k&&fotoDe(k,0);
+  let b=`<div class="row" style="gap:12px;margin:-4px 0 6px">${u?`<img class="thumb" src="${u}" alt="" style="width:52px;height:52px">`:''}<div class="sp"><button class="lnk" data-act="go" data-v="exercise" data-id="${e.id}" data-pid="${p.id}" ${ua()} style="padding:0">Ver como fazer ›</button></div></div>`;
+  if(e.kind==='load'||e.kind==='bw'||e.kind==='time'){const rs=+e.restSec||90;
+    b+=`<div class="grid2"><div class="f"><span>Séries</span><div class="step"><button class="ib" data-act="seSheetSets" ${ea} data-d="-1" aria-label="Menos séries">−</button><b>${e.sets||1}</b><button class="ib" data-act="seSheetSets" ${ea} data-d="1" aria-label="Mais séries">+</button></div></div><label class="f"><span>${e.kind==='time'?'Segundos':'Repetições'}</span><input data-ef="reps" ${ea} value="${esc(e.reps||'')}" placeholder="ex: 8-12"></label></div>
+    <div class="f"><span>Descanso</span><div class="rf-rest">${[[45,'45 s'],[60,'60 s'],[90,'90 s'],[120,'2 min'],[180,'3 min']].map(([v,l])=>`<button class="${rs===v?'on':''}" data-act="seRest" ${ea} data-s="${v}">${l}</button>`).join('')}</div>${[45,60,90,120,180].includes(rs)?'':`<span class="mu xs">Atual: ${esc(restTxt({restSec:rs}))}</span>`}</div>
+    <div class="grid2">${usesLoad(e)?`<label class="f"><span>Carga inicial (kg${e.kind==='bw'?' de lastro':''})</span><input data-pl="-1" ${ea} inputmode="decimal" value="${e.base??''}" placeholder="opcional"></label>`:''}${metOn()?`<label class="f"><span>Método</span>${sel('',[['','Nenhum']].concat(Object.entries(METODOS).map(([k,m])=>[k,m.nm])),e.met||'',`data-ef="met" ${ea}`)}</label>`:''}</div>`}
+  else b+=`<p class="mu sm">${e.kind==='cardio'?'Cardio':'WOD'}: ajuste os detalhes em Mais opções.</p>`;
+  b+=`<div class="grid3" style="margin-top:12px"><button class="btn smb" data-act="go" data-v="picker" data-pid="${p.id}" data-sid="${s.id}" data-eid="${e.id}" data-mode="swap" ${ua()}>Trocar</button><button class="btn smb" data-act="go" data-v="exedit" data-id="${e.id}" data-pid="${p.id}" ${ua()}>Mais opções</button><button class="btn smb" data-act="delEx" ${ea} style="color:var(--bad)">Remover</button></div>`;
+  SE.sheet={pid,eid};modal(esc(e.name),b,[{label:'Pronto',cls:'pri',fn:()=>{SE.sheet=null;render()}}]);
+  const m=$('#modal'),prev=m.onclick;m.onclick=ev=>{const a=ev.target.closest('[data-act]');if(a&&!/^se(SheetSets|Rest)$/.test(a.dataset.act)){m.hidden=true;SE.sheet=null}if(ev.target===m){SE.sheet=null;render()}prev(ev)}}
+ACT.seOpen=d=>{const t=topV();seSheet(d.pid||(t&&t.params.pid),d.eid)};
+ACT.seSheetSets=d=>{const p=planOf(d),f=exIn(p,d.eid);if(!f)return;f.e.sets=Math.max(1,Math.min(12,(+f.e.sets||1)+(+d.d)));psave();seSheet(d.pid,d.eid)};
+ACT.seRest=d=>{const p=planOf(d),f=exIn(p,d.eid);if(!f)return;f.e.restSec=+d.s;f.e.rest='';psave();seSheet(d.pid,d.eid)};
+/* rotina para o aluno: começa em / venceu */
+function rotPhase(p){if(!p||!p.rot)return'';const t=todayISO();if(p.start&&t<p.start)return'antes';if(p.end&&t>p.end)return'depois';return''}
+function rotGone(p){return!!p&&p.expire!==false&&rotPhase(p)==='depois'}
+VIEWS.rotfim=function(){let h=hdr('Rotinas chegando ao fim','Monte a próxima rotina na ficha do aluno',true);if(!ACOMP||!ACOMP.rows){loadAcomp();return h+'<div class="empty">Carregando…</div>'}
+  const T=todayISO(),L=ACOMP.rows.filter(r=>r.u.active!==false&&r.p&&r.p.rot&&r.p.end&&dDiff(T,r.p.end)<=7).sort((a,b)=>a.p.end<b.p.end?-1:1);
+  return h+(L.length?`<div class="card" style="padding:4px 14px">${L.map(r=>{const n=dDiff(T,r.p.end);return`<div class="li tap" data-act="rotFimOpen" data-id="${r.u.id}"><div class="t"><b>${esc(r.u.name)}</b><span class="mu sm">${esc(r.p.name)} · até ${esc(dbr(r.p.end))}</span></div><span class="pill" style="color:${n<0?'var(--bad)':'var(--warn)'};border-color:${n<0?'var(--bad)':'var(--warn)'}">${n<0?(r.p.expire===false?'venceu':'retirada'):n===0?'termina hoje':'faltam '+n+' dia'+(n===1?'':'s')}</span><span class="mu">›</span></div>`}).join('')}</div>`:'<div class="mu sm">Nenhuma rotina terminando nos próximos 7 dias.</div>')};
+ACT.rotFimOpen=d=>{UT[d.id]='treino';go('user',{id:d.id})};
