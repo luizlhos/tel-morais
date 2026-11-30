@@ -1,4 +1,4 @@
-const APP_VERSION='2.13.0';
+const APP_VERSION='2.14.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -205,12 +205,12 @@ const GRADE_AUTO={1:[0],2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,3,4],6:[0,1,2,3,4
 let SEMDAY=null;
 function isSem(p){return!!p&&p.mode==='semana'}
 function gradeOf(p){const ids=new Set(p.sessions.map(s=>s.id));let g=Array.isArray(p.grade)&&p.grade.length===7?p.grade.map(x=>ids.has(x)?x:null):null;
-  if(!g||!g.some(Boolean)){g=Array(7).fill(null);(GRADE_AUTO[Math.min(7,p.sessions.length)]||[]).forEach((d,i)=>g[d]=p.sessions[i].id)}return g}
+  if(!g||!g.some(Boolean)){g=Array(7).fill(null);if(p.days&&p.days.length){if(p.sessions.length)p.days.forEach((d,i)=>{if(i<p.sessions.length)g[d]=p.sessions[i].id})}else(GRADE_AUTO[Math.min(7,p.sessions.length)]||[]).forEach((d,i)=>g[d]=p.sessions[i].id)}return g}
 function dIdx(d){return(d.getDay()+6)%7}
 function addDays(s,n){const d=pISO(s);d.setDate(d.getDate()+n);return iso(d)}
 function mondayIso(d){d=new Date(d);d.setDate(d.getDate()-dIdx(d));return iso(d)}
 function semSync(p){const pr=progOf(p),mon=mondayIso(new Date());
-  if(!pr.start)pr.start=addDays(mon,-7*(Math.max(1,pr.week||1)-1));
+  if(!pr.start)pr.start=p.start?mondayIso(pISO(p.start)):addDays(mon,-7*(Math.max(1,pr.week||1)-1));
   const cw=Math.round((pISO(mon)-pISO(pr.start))/864e5/7)+1,N=weeksOf(p);let w=Math.max(1,cw),r=pr.round||1;
   if(w>N){if(p.repeat){r=Math.floor((w-1)/N)+1;w=(w-1)%N+1}else w=N+1}
   if(pr.week!==w||(pr.round||1)!==r){pr.week=w;pr.round=r;save()}return pr}
@@ -492,18 +492,18 @@ VIEWS.metodos=function(){let h=hdr('Métodos de treino','Tel Morais · como exec
 VIEWS.planos=function(){const lib=LIB(),u=U(),own=!u;
   let h=u?hdr('Planos de '+esc(whoName()),'Alterações são salvas na conta dele automaticamente',true):hdr('Planos de treino','Em andamento, próximos e finalizados',!!topV(),syncBadge());
   if(u)h+=`<div class="banner">✏️ Você está editando os planos de <b>${esc(whoName())}</b>.</div>`;
-  if(ME&&ME.role==='master'&&!CTX.tpl)h+=`<div class="card"><div class="sw"><span>Séries preparatórias e back off<div class="mu xs">${u?'Para este aluno':'Para você'}: o treino passa a incluir aquecimento (30%), preparatórias (55% e 75%) e, se marcado no exercício, back off (60%). Por padrão entram no 1º exercício com carga de cada treino; ajuste em cada exercício.</div></span><input type="checkbox" data-libopt="prep" ${prepOn(lib)?'checked':''}></div><div class="sw" style="margin-top:10px"><span>Métodos de treino<div class="mu xs">Libera drop set, rest-pause, cluster, super slow e os demais métodos para escolher em cada exercício. <span data-act="go" data-v="metodos" class="ac b" style="cursor:pointer">Ver métodos ›</span></div></span><input type="checkbox" data-libopt="met" ${metOn(lib)?'checked':''}></div><div class="sw" style="margin-top:10px"><span>Modo treino curto<div class="mu xs">Mostra "Tenho pouco tempo" na tela Hoje: o aluno escolhe 30, 45 ou 60 min e se prefere menos séries ou menos exercícios. Vale só para aquela sessão.</div></span><input type="checkbox" data-libopt="curto" ${curtoOn(lib)?'checked':''}></div></div>`;
+  if(ME&&ME.role==='master'&&!CTX.tpl&&!lib.plans.some(p=>p.rot))h+=`<div class="card"><div class="sw"><span>Séries preparatórias e back off<div class="mu xs">${u?'Para este aluno':'Para você'}: o treino passa a incluir aquecimento (30%), preparatórias (55% e 75%) e, se marcado no exercício, back off (60%). Por padrão entram no 1º exercício com carga de cada treino; ajuste em cada exercício.</div></span><input type="checkbox" data-libopt="prep" ${prepOn(lib)?'checked':''}></div><div class="sw" style="margin-top:10px"><span>Métodos de treino<div class="mu xs">Libera drop set, rest-pause, cluster, super slow e os demais métodos para escolher em cada exercício. <span data-act="go" data-v="metodos" class="ac b" style="cursor:pointer">Ver métodos ›</span></div></span><input type="checkbox" data-libopt="met" ${metOn(lib)?'checked':''}></div><div class="sw" style="margin-top:10px"><span>Modo treino curto<div class="mu xs">Mostra "Tenho pouco tempo" na tela Hoje: o aluno escolhe 30, 45 ou 60 min e se prefere menos séries ou menos exercícios. Vale só para aquela sessão.</div></span><input type="checkbox" data-libopt="curto" ${curtoOn(lib)?'checked':''}></div></div>`;
   const act=planById(lib.activeId,lib);
   h+=`<h3>Em andamento</h3>`;
   if(act){const N=weeksOf(act);const w=own?progOf(act).week:0;
-    h+=`<div class="card hero tap" data-act="go" data-v="plan" data-id="${act.id}" ${ua()}><div class="row"><div class="sp"><h2>${esc(act.name)}</h2><div class="mu sm">${N} semanas · ${act.sessions.length} treinos/semana${act.repeat?' · repete':''}${own?` · semana ${Math.min(w,N)}${w>N?' (concluído)':''}`:''}</div></div>${own&&w<=N?phPill(act,w):''}</div>${weekbar(act,own?w:0)}</div>`}
+    h+=`<div class="card hero tap" data-act="go" data-v="${ME&&ME.role==='master'?'rotina':'plan'}" data-id="${act.id}" ${ua()}><div class="row"><div class="sp"><h2>${esc(act.name)}</h2><div class="mu sm">${N} semanas · ${act.sessions.length} treinos/semana${act.repeat?' · repete':''}${own?` · semana ${Math.min(w,N)}${w>N?' (concluído)':''}`:''}</div></div>${own&&w<=N?phPill(act,w):''}</div>${weekbar(act,own?w:0)}</div>`}
   else h+=`<div class="card mu sm">Nenhum plano em andamento.</div>`;
   const others=lib.plans.filter(p=>p!==act),isDone=p=>own&&S.prog[p.id]&&S.prog[p.id].week>weeksOf(p);
-  const row=p=>{const pr=own&&S.prog[p.id];return`<div class="li tap" data-act="go" data-v="plan" data-id="${p.id}" ${ua()}><span class="kd">📋</span><div class="t"><b>${esc(p.name)}</b><span class="mu sm">${weeksOf(p)} semanas · ${p.sessions.length} treinos${pr&&pr.week>weeksOf(p)?' · concluído':pr&&pr.week>1?' · parado na semana '+pr.week:''}</span></div><span class="mu">›</span></div>`};
+  const row=p=>{const pr=own&&S.prog[p.id];return`<div class="li tap" data-act="go" data-v="${ME&&ME.role==='master'?'rotina':'plan'}" data-id="${p.id}" ${ua()}><span class="kd">📋</span><div class="t"><b>${esc(p.name)}</b><span class="mu sm">${weeksOf(p)} semanas · ${p.sessions.length} treinos${pr&&pr.week>weeksOf(p)?' · concluído':pr&&pr.week>1?' · parado na semana '+pr.week:''}</span></div><span class="mu">›</span></div>`};
   const nxt=others.filter(p=>!isDone(p)),fin=others.filter(isDone);
   h+=`<h3>Próximos</h3>${nxt.length?`<div class="card" style="padding:4px 14px">${nxt.map(row).join('')}</div>`:'<div class="card mu sm">Nenhum plano aguardando. Crie um novo para deixar na fila.</div>'}`;
   if(fin.length)h+=`<h3>Finalizados</h3><div class="card" style="padding:4px 14px">${fin.map(row).join('')}</div>`;
-  h+=`<div style="height:12px"></div><button class="btn pri block" data-act="go" data-v="montar" ${ua()}>Montar em 3 perguntas</button><div style="height:8px"></div><button class="btn block" data-act="newPlan" ${ua()}>+ Novo plano (avançado)</button>`;
+  h+=ME&&ME.role==='master'?`<div style="height:12px"></div><button class="btn pri block" data-act="rotNova" data-id="${U()}">+ Nova rotina</button>`:`<div style="height:12px"></div><button class="btn pri block" data-act="go" data-v="montar" ${ua()}>Montar em 3 perguntas</button>`;
   if(own&&ME&&ME.role!=='master')h+=S.req&&!S.req.done?`<div class="card" style="margin-top:12px"><div class="sm">📝 <b>Pedido de plano novo enviado</b> em ${new Date(S.req.at).toLocaleDateString('pt-BR')}.${S.req.msg?`<div class="mu xs" style="margin-top:4px">"${esc(S.req.msg)}"</div>`:''}</div><div class="row" style="gap:8px;margin-top:10px">${reqWa()?`<button class="btn smb sp" data-act="openWa" data-u="${esc(reqWa(S.req.msg))}">💬 Lembrar no WhatsApp</button>`:''}<button class="btn smb sp" data-act="reqCancel">Cancelar pedido</button></div></div>`:`<div style="height:8px"></div><button class="btn block" data-act="reqPlan">📝 Pedir plano novo ao Tel</button>`;
   return h};
 function modeHTML(p){const sem=isSem(p);let h=`<h3>Como o treino se organiza</h3><div class="seg">${[['semana','Por dia da semana'],['ciclo','Por ciclo (A, B, C…)']].map(([k,l])=>`<button class="${(sem?'semana':'ciclo')===k?'on':''}" data-act="planMode" data-m="${k}" data-pid="${p.id}" ${ua()}>${l}</button>`).join('')}</div>
@@ -1127,7 +1127,7 @@ VIEWS.montar=function(prm){const uid=prm.uid||'';if(!WZ||WZ.uid!==uid||WZ.aid!==
   const chip=(k,v,t)=>`<button class="chip ${String(w[k])===String(v)?'on':''}" data-act="wzSet" data-k="${k}" data-v="${v}" aria-pressed="${String(w[k])===String(v)}">${t}</button>`;
   if(w.step===1){h+=`<h2 style="margin:0 0 4px">Qual é o objetivo${who?' do cliente':''}?</h2><p class="mu sm" style="margin-top:0">Escolha o que mais importa agora. Dá para mudar depois.</p>
     ${opt('goal','massa',G.massa.name,'Mais carga e volume ao longo das semanas.','💪')}${opt('goal','gordura',G.gordura.name,'Treino mais intenso, descanso curto e cardio leve no fim.','🔥')}${opt('goal','saude',G.saude.name,'Corpo todo, ritmo moderado, sem exagero.','❤️')}${opt('goal','iniciante',G.iniciante.name,'Máquinas e exercícios simples para aprender a técnica.','🌱')}
-    <div style="height:12px"></div><button class="btn pri block" data-act="wzNext">Continuar</button>${w.goal!=='iniciante'?`<div style="height:8px"></div><button class="btn ghost block" data-act="wzSkip">Já treino: quero montar sozinho</button>`:''}`}
+    <div style="height:12px"></div><button class="btn pri block" data-act="wzNext">Continuar</button>`}
   else if(w.step===2){h+=`<h2 style="margin:0 0 10px">Como é a rotina${who?' do cliente':''}?</h2>
     <div class="b">Quantos dias por semana?</div><div class="chips wz-days">${[2,3,4,5,6,7].map(d=>chip('days',d,d)).join('')}</div>
     ${w.goal==='iniciante'&&w.days>=5?'<div class="sug down" style="margin-top:8px">Para quem está começando, 3 dias costumam render mais: dá tempo de recuperar. Você pode manter, se quiser.</div>':''}
@@ -1146,7 +1146,7 @@ function firstSteps(){const m=window.AV&&AV.mine?AV.mine():null,d1=!!(m&&m.list&
   const it=(n,t,d,st,btn)=>`<div class="fs-i ${st}"><span class="fs-n">${st==='done'?'✓':n}</span><div class="sp"><b>${t}</b><div class="mu sm">${d}</div>${btn||''}</div></div>`;
   return`<div class="card"><div class="row"><b class="sp">Seus primeiros passos</b><span class="ac sm b">${d1?1:0} de 3</span></div>
     ${it(1,'Responder a avaliação',d1?'Pronto! O resultado fica na aba Avaliação.':'Saúde, hábitos e objetivo. Leva uns 5 minutos.',d1?'done':'now',d1?'':'<button class="btn block" data-act="avNew" style="margin-top:8px">Responder agora</button>')}
-    ${it(2,'Montar meu treino','3 perguntas rápidas: objetivo, dias por semana e onde você treina.',d1?'now':'next','<button class="btn pri block" data-act="go" data-v="montar" style="margin-top:8px">Montar meu treino</button><button class="btn ghost block" data-act="newPlan">Já treino: quero montar sozinho</button>')}
+    ${it(2,'Montar meu treino','3 perguntas rápidas: objetivo, dias por semana e onde você treina.',d1?'now':'next','<button class="btn pri block" data-act="go" data-v="montar" style="margin-top:8px">Montar meu treino</button>')}
     ${it(3,'Fazer o primeiro treino','O app mostra cada exercício, as séries e conta o descanso para você.','next')}</div>
     ${ME.role!=='master'?'<div class="banner">ℹ️ Prefere que seu treinador monte? Ele monta pela conta dele e o treino aparece aqui sozinho.</div>':''}`}
 async function loadManage(uid,name){const{data,error}=await SB.from('user_docs').select('program').eq('user_id',uid).maybeSingle();if(error)throw new Error(friendlyErr(error));MANAGE={uid,name,lib:libFrom(data&&data.program)||emptyLib(),dirty:false}}
@@ -1160,7 +1160,7 @@ VIEWS.financeiro=function(){return VIEWS.fin({tab:true})};
 VIEWS.treinos=function(){if(ME&&ME.role==='master'&&!V.own&&!topV())return treinosMaster();return VIEWS.meutreino()};
 VIEWS.meutreino=function(){const p=myActive();
   let h=hdr(topV()?'Meu treino':'Treinos','Toque em um treino para ver ou trocar exercícios',!!topV(),syncBadge());
-  if(!p)return h+`<div class="card hero"><h2>Você ainda não tem um treino</h2><p class="mu sm">Responda 3 perguntas e o app monta o seu treino. Ou crie do zero, se preferir.${ME.role!=='master'?' Seu treinador também pode montar para você.':''}</p><button class="btn pri block" data-act="go" data-v="montar">Montar meu treino</button><div style="height:8px"></div><button class="btn block" data-act="newPlan">Criar do zero</button><div style="height:8px"></div><button class="btn ghost block" data-act="go" data-v="planos">Ver meus planos</button></div>`;
+  if(!p)return h+`<div class="card hero"><h2>Você ainda não tem um treino</h2><p class="mu sm">${ME.role==='master'?'Crie sua rotina com datas, dias de treino e, se quiser, um modelo pronto.':'Responda 3 perguntas e o app monta o seu treino.'}${ME.role!=='master'?' Seu treinador também pode montar para você.':''}</p>${ME.role==='master'?'<button class="btn pri block" data-act="rotNova" data-id="">+ Nova rotina</button>':'<button class="btn pri block" data-act="go" data-v="montar">Montar meu treino</button>'}<div style="height:8px"></div><button class="btn ghost block" data-act="go" data-v="planos">Ver meus planos</button></div>`;
   const w=progOf(p).week,N=weeksOf(p),done=doneThisWeek(p),nx=nextSession(p);
   h+=`<div class="card"><div class="row"><div class="sp"><div class="mu xs b">MEU TREINO ATUAL</div><div class="b" style="font-size:18px">${esc(p.name)}</div><div class="mu sm">${w>N?'Concluído':'Semana '+w+' de '+N} · ${p.sessions.length} treino${p.sessions.length===1?'':'s'} por semana</div></div>${w<=N?phPill(p,w):''}</div>${weekbar(p,w)}
     <div style="margin-top:6px">${p.sessions.map((x,i)=>`<div class="li tap" data-act="go" data-v="session" data-id="${x.id}" data-pid="${p.id}"><span class="pill" style="min-width:30px;text-align:center">${String.fromCharCode(65+i)}</span><div class="t"><b>${esc(x.name)}</b><span class="mu sm">${isSem(p)?(d=>d.length?'<b>'+d.join(', ')+'</b> · ':'sem dia · ')(gradeOf(p).map((g,k)=>g===x.id?DSEM[k]:null).filter(Boolean)):''}${x.exercises.length} exercício${x.exercises.length===1?'':'s'}${x.groups?' · '+esc(x.groups):''}</span></div>${done.has(x.id)?'<span class="ok sm b">feito ✓</span>':nx&&nx.id===x.id?'<span class="pill" style="background:var(--ac);color:#fff">próximo</span>':''}<span class="mu">›</span></div>`).join('')||'<div class="li mu sm">Nenhum treino ainda.</div>'}</div></div>
@@ -1490,7 +1490,7 @@ function userResumo(u){const r=acRowOf(u),T=todayISO();let h='';
   h+=uSum('FINANCEIRO',fs,fd,'Ver faturas','fin',u.id,false,'');
   h+=uSum('AVALIAÇÃO',r?(r.lastAv?'Última avaliação em '+esc(isoToBR(r.lastAv)):'Sem avaliação registrada'):'Carregando…','Questionário e avaliação física.','Ver avaliações','av',u.id,false,photoNotice(u,true));
   return h+infoCard(u)+userAccess(u)+userFooter(u,false)}
-function userTreino(u){return acUserCard(u)+`<div class="ubig">${[['manageProg','Ver / montar planos',''],['go','Histórico de treinos',MASTER_HISTORY?'data-v="uhist"':'disabled']].concat(myActive()?[['copyProg','Enviar cópia do meu plano','']]:[]).map(([a,l,x])=>`<button class="btn" data-act="${a}" data-id="${u.id}" ${x}>${l}</button>`).join('')}</div>`}
+function userTreino(u){return acUserCard(u)+rotFichaCard(u)+`<div class="ubig">${[['manageProg','Todas as rotinas',''],['go','Histórico de treinos',MASTER_HISTORY?'data-v="uhist"':'disabled']].concat(myActive()?[['copyProg','Enviar cópia do meu plano','']]:[]).map(([a,l,x])=>`<button class="btn" data-act="${a}" data-id="${u.id}" ${x}>${l}</button>`).join('')}</div>`}
 function userAlim(u){if(!DLIST&&navigator.onLine)loadDList();const dr=DLIST&&DLIST.rows&&DLIST.rows.find(x=>x.u.id===u.id);
   let h=`<h3>Plano alimentar</h3><div class="card"><div class="row"><span class="sp">Situação</span><b style="color:${dr?DST[dr.st][1]:'inherit'}">${dr?DST[dr.st][0]:(DLIST&&DLIST.err?'Indisponível agora':'Carregando…')}</b></div>${dr&&dr.kcal?`<div class="row" style="margin-top:6px"><span class="sp">Meta diária</span><b>${dr.kcal.toLocaleString('pt-BR')} kcal</b></div>`:''}`;
   if(dr&&dr.rq)h+=`<div class="sm" style="margin-top:10px;border-radius:12px;border:1px solid var(--warn);padding:10px 12px">🍽 Pedido de alteração em ${new Date(dr.rq.at).toLocaleDateString('pt-BR')}${dr.rq.msg?': '+esc(dr.rq.msg):''}</div><button class="btn block" style="margin-top:8px" data-act="reqDone" data-id="${dr.rq.id}">Pedido atendido</button>`;
@@ -1913,7 +1913,7 @@ Object.assign(ACT,{
   wzSet:d=>{WZ[d.k]=d.k==='days'?+d.v:d.v;WZ.preview=null;render()},
   wzSkip:()=>{V.stack=V.stack.filter(x=>x.view!=='montar');WZ=null;render();ACT.newPlan()},
   wzNext:()=>{WZ.step++;WZ.preview=null;render();scrollTo(0,0)},
-  wzForClient:async d=>{if(!navigator.onLine){toast('Precisa de internet');return}try{const u=USERS&&USERS.list&&USERS.list.find(x=>x.id===d.uid);await loadManage(d.uid,(u&&u.name)||d.name||'cliente');WZ=null;go('montar',{uid:d.uid,aid:d.aid})}catch(e){toast(e.message)}},
+  wzForClient:async d=>{if(!navigator.onLine){toast('Precisa de internet');return}try{const u=USERS&&USERS.list&&USERS.list.find(x=>x.id===d.uid);await loadManage(d.uid,(u&&u.name)||d.name||'cliente');WZ=null;RF=null;go('novarotina',{uid:d.uid})}catch(e){toast(e.message)}},
   wzCreate:d=>{const w=WZ;if(!w)return;const p=w.preview||wzBuild(w),lib=LIB(),uid=w.uid;lib.plans.push(p);lib.activeId=p.id;if(!uid)S.prog[p.id]={week:1};psave();WZ=null;
     toast(uid?'Treino salvo e ativado para '+whoName():'Treino pronto!');
     if(uid){V.stack=V.stack.filter(x=>x.view!=='montar');go('plan',{id:p.id,uid});return}
