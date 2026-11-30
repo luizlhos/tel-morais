@@ -180,6 +180,16 @@
 .av-ph img{width:100%;height:100%;object-fit:cover}
 .av-ph svg{width:46%;height:auto;opacity:.7}
 .av-ph .btn{margin-top:8px;width:100%}
+.av-guide{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;text-align:left;background:var(--s2);border:1px solid var(--s3);border-radius:12px;padding:10px 12px;margin-bottom:12px;color:var(--tx);font:inherit;cursor:pointer}
+.av-guide .t{flex:1}.av-guide .t b{display:block}
+.av-ph .hint{font-size:11.5px;color:var(--mu);line-height:1.25;margin-top:2px}
+.gp-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.gp-strip figure{margin:0;text-align:center}
+.gp-strip img{width:100%;aspect-ratio:3/10;object-fit:contain;background:var(--s3);border-radius:8px;display:block}
+.gp-strip .n{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#fff;font-weight:700;font-size:13px;align-items:center;justify-content:center;margin:6px 0 2px}
+.gp-strip b{display:block;font-size:13px}.gp-strip span.d{display:block;font-size:11.5px;color:var(--mu);line-height:1.25}
+.gp-h{font-weight:700;margin:16px 0 4px;font-size:15px}
+.gp-ul{margin:0;padding:0;list-style:none}.gp-ul li{padding:5px 0 5px 24px;position:relative;font-size:14px;line-height:1.35}.gp-ul li:before{content:'✓';position:absolute;left:0;color:var(--ac);font-weight:700}
 .av-note{background:var(--s2);border-left:4px solid var(--ac);border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
 .av-top{display:flex;gap:10px;align-items:center;margin:8px 0 4px}
 html[data-theme=light] .av-n{color:#fff}
@@ -596,9 +606,38 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
 
   /* ---------- fotos ---------- */
   const VIEWS_PH = [['front', 'Frente'], ['back', 'Costas'], ['left', 'Lado esquerdo'], ['right', 'Lado direito']];
+  const HINT_PH = { front: 'Braços relaxados ao lado do corpo', back: 'Postura ereta, braços relaxados', left: 'De perfil, corpo alinhado', right: 'Repita o padrão da foto anterior' };
   function photosHtml(row, canEdit) {
-    return `<h3>Fotos</h3><div class="card"><div class="av-ph">${VIEWS_PH.map(([k, l]) => `<div class="slot"><div class="ph" id="avph_${k}">${fig(k)}</div><div class="sm" style="margin-top:6px"><b>${l}</b></div>${canEdit ? `<button class="btn smb" data-act="avPick" data-v="${k}" data-id="${row.id}">Enviar foto</button><input type="file" accept="image/*" id="avf_${k}" data-avph="${k}" data-id="${row.id}" data-uid="${row.user_id}" hidden>` : ''}</div>`).join('')}</div>
+    const sx = (row.answers && row.answers.sex) || '';
+    const guide = canEdit ? `<button type="button" class="av-guide" data-act="avGuide" data-sex="${esc(sx)}"><span style="font-size:22px" aria-hidden="true">📷</span><span class="t"><b>Como tirar as fotos</b><span class="mu xs">Veja o passo a passo antes de enviar</span></span><span class="mu" aria-hidden="true">›</span></button>` : '';
+    return `<h3>Fotos</h3><div class="card">${guide}<div class="av-ph">${VIEWS_PH.map(([k, l]) => `<div class="slot"><div class="ph" id="avph_${k}">${fig(k)}</div><div class="sm" style="margin-top:6px"><b>${l}</b></div><div class="hint">${HINT_PH[k]}</div>${canEdit ? `<button class="btn smb" data-act="avPick" data-v="${k}" data-id="${row.id}" data-sex="${esc(sx)}">Enviar foto</button><input type="file" accept="image/*" id="avf_${k}" data-avph="${k}" data-id="${row.id}" data-uid="${row.user_id}" hidden>` : ''}</div>`).join('')}</div>
       <p class="mu xs" style="margin-top:10px">Tire as 4 fotos no mesmo lugar, com boa luz, roupa justa e o corpo inteiro no quadro (celular em pé). As fotos são reduzidas e enviadas de forma privada; só você e o profissional responsável veem.</p></div>`;
+  }
+
+  /* ---------- guia: como tirar as fotos ---------- */
+  const GUIDE_STEPS = [['frente', 'Frente', 'Braços relaxados ao lado do corpo.'], ['costas', 'Costas', 'Postura ereta e braços relaxados.'], ['esq', 'Lado esquerdo', 'De perfil, com o corpo alinhado.'], ['dir', 'Lado direito', 'Repita o mesmo padrão da foto anterior.']];
+  const GUIDE_TIPS = ['Tire as fotos em um ambiente bem iluminado (luz natural, de preferência).', 'Use roupa ajustada, de preferência roupa de banho (biquíni ou sunga).', 'Evite roupas soltas, camisetas ou peças largas que escondam o seu corpo.', 'Mantenha o mesmo local, ângulo e distância em todas as fotos.', 'Tire as fotos com o celular na posição vertical (retrato).', 'Fique o mais relaxado(a) e natural possível.', 'Não use filtros, edições ou aplicativos de embelezamento.', 'Se possível, peça ajuda a outra pessoa para tirar as fotos.'];
+  const GUIDE_DET = ['<b>Fundo:</b> parede lisa e sem objetos.', '<b>Distância:</b> cerca de 2 a 3 metros da câmera.', '<b>Altura da câmera:</b> na altura do peito, abaixo do rosto (nem de cima, nem de baixo).', '<b>Formato:</b> fotos nítidas e bem enquadradas.'];
+  const GUIDE_WEAR = { M: ['Sunga ou cueca.', 'Short ajustado.', 'Sem camisa (apenas nas fotos do corpo).'], F: ['Biquíni ou roupa íntima (duas peças).', 'Pode usar top e shorts justos.', 'Evite roupas com alças largas ou com volume extra.'] };
+  const GUIDE_KEY = 'telm_guia_fotos';
+  function guideSeen() { try { return localStorage.getItem(GUIDE_KEY) === '1'; } catch (e) { return false; } }
+  function guideMark() { try { localStorage.setItem(GUIDE_KEY, '1'); } catch (e) { /* sem armazenamento */ } }
+  function guideInner(sx) {
+    const pre = sx === 'F' ? 'f' : 'm', who = sx === 'F' ? 'mulher' : 'homem';
+    return `<div class="gp-strip">${GUIDE_STEPS.map(([f, l, d], i) => `<figure><img src="guia-fotos/${pre}-${f}.jpg" alt="Foto de ${who}: ${l.toLowerCase()}" loading="lazy"><span class="n">${i + 1}</span><b>${l}</b><span class="d">${d}</span></figure>`).join('')}</div>
+      <div class="gp-h">Dicas importantes</div><ul class="gp-ul">${GUIDE_TIPS.map(t => `<li>${t}</li>`).join('')}</ul>
+      <div class="gp-h">Detalhes importantes</div><ul class="gp-ul">${GUIDE_DET.map(t => `<li>${t}</li>`).join('')}</ul>
+      <div class="gp-h">Roupa indicada</div><ul class="gp-ul">${GUIDE_WEAR[sx === 'F' ? 'F' : 'M'].map(t => `<li>${t}</li>`).join('')}</ul>
+      <p class="mu xs" style="margin-top:14px">Essas fotos são fundamentais para acompanharmos a sua evolução e fazer os ajustes necessários no seu treino e na sua alimentação. Elas são enviadas de forma privada; só você e o profissional responsável veem. Qualquer dúvida, estou à disposição! 💪</p>`;
+  }
+  function guideHtml(sex) {
+    const known = sex === 'F' || sex === 'M', sx = known ? sex : 'M';
+    const tabs = known ? '' : `<div class="seg lg" id="gpTabs" role="tablist" style="margin:12px 0 0">${[['M', 'Homem'], ['F', 'Mulher']].map(([k, l]) => `<button role="tab" aria-selected="${sx === k}" class="${sx === k ? 'on' : ''}" data-act="avGuideSx" data-s="${k}">${l}</button>`).join('')}</div>`;
+    return `<p class="sm" style="margin:0">Siga as orientações abaixo para que eu consiga fazer uma análise precisa da sua evolução e ajustar o seu plano da melhor forma!</p>${tabs}<div id="gpBody">${guideInner(sx)}</div>`;
+  }
+  function openGuide(sex, then) {
+    const btns = then ? [{ label: 'Agora não' }, { label: 'Entendi, escolher foto', cls: 'pri', fn: () => { guideMark(); then(); } }] : [{ label: 'Fechar', cls: 'pri', fn: guideMark }];
+    modal('📷 Como tirar as fotos', guideHtml(sex), btns);
   }
 
   async function loadPhotos(row) {
@@ -770,7 +809,9 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
       avNew: () => go('avform', { mode: 'self' }),
       avNewFor: d => go('avform', { mode: 'master', uid: d.uid, name: d.name }),
       avOpenDet: d => go('avdet', { id: d.id, uid: d.uid }),
-      avPick: d => { const el = document.getElementById('avf_' + d.v); if (el) el.click(); },
+      avPick: d => { const pick = () => { const el = document.getElementById('avf_' + d.v); if (el) el.click(); }; if (guideSeen()) pick(); else openGuide(d.sex, pick); },
+      avGuide: d => openGuide(d.sex),
+      avGuideSx: d => { const b = document.getElementById('gpBody'); if (b) b.innerHTML = guideInner(d.s); document.querySelectorAll('#gpTabs button').forEach(x => { const on = x.dataset.s === d.s; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); },
       avOpenUser: d => { const u = USERS && USERS.list && USERS.list.find(x => x.id === d.id); go('avuser', { uid: d.id, name: u ? u.name : '' }); },
       avOpenAll: () => go('avall'),
       avDelOne: d => confirmBox('Excluir avaliação', '<p>Esta avaliação e as fotos dela serão apagadas <b>permanentemente</b>.</p>', 'Excluir', async () => {
