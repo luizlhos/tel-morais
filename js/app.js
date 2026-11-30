@@ -1,4 +1,4 @@
-const APP_VERSION='2.12.0';
+const APP_VERSION='2.13.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -1468,6 +1468,13 @@ function uSum(tag,title,detail,cta,t,id,primary,notice){return`<div class="card"
 function userBody(u){const UBd=UB[u.id];return UBd&&!UBd.loading?`<h3>Perfil corporal</h3><div class="card">${(UBd.weights&&UBd.weights.length)||UBd.height?bodySummary(UBd)+(weightsSorted(UBd).length>1?'<div style="height:8px"></div>'+weightChart(UBd):''):'<div class="mu sm">Ainda não preenchido por ele.</div>'}</div>`:''}
 function userAccess(u){return`<div class="card"><div class="row"><span class="sp">Acesso ao app</span><b style="color:${u.active?'var(--ok)':'var(--bad)'}">${u.active?'Liberado':'Desativado'}</b></div><div class="row" style="margin-top:6px"><span class="sp">Planos</span><b>${u.has_program?'sim':'nenhum ainda'}</b></div><div class="row" style="margin-top:6px"><span class="sp">Criado em</span><span>${new Date(u.created_at).toLocaleDateString('pt-BR')}</span></div></div>`}
 function userFooter(u,me){return`<div class="row wrap" style="margin-top:8px"><button class="btn smb sp" data-act="renameUser" data-id="${u.id}">Alterar nome</button>${me?'':`<button class="btn smb sp" data-act="pwUser" data-id="${u.id}">Redefinir senha</button><button class="btn smb sp" data-act="toggleUser" data-id="${u.id}" style="color:${u.active?'var(--bad)':'var(--ok)'}">${u.active?'Desativar':'Reativar'}</button>`}</div>`}
+function joinPt(L){L=L.map(x=>x.toLowerCase());return L.length<2?L.join(''):L.slice(0,-1).join(', ')+' e '+L[L.length-1]}
+function msgFotos(name,missing){const w=missing&&missing.length&&missing.length<4?joinPt(missing):'frente, costas e os dois lados';return`Olá, ${firstName(name)}! Para eu acompanhar sua evolução, preciso das suas fotos (${w}).\n\nNo app, abra Ajustes › Minha avaliação, toque em "Como tirar as fotos" e depois em "Enviar foto":\n${appURL()}\n\nQualquer dúvida, é só chamar!`}
+/* aviso de fotos da última avaliação: linha de status + botão "Pedir fotos" (WhatsApp) quando faltam */
+function photoNotice(u,btn){let ph=null;try{ph=typeof AV!=='undefined'&&AV.photoStatus?AV.photoStatus(u.id):null}catch(e){}if(!ph||!ph.aid)return'';
+  const ok=ph.n===4,txt=ok?'Fotos 4/4 ✓':ph.n===0?'Nenhuma foto enviada ainda':`Fotos ${ph.n}/4 · faltam ${joinPt(ph.missing)}`;
+  const ask=!ok&&btn&&uStatus(u)==='ativo'&&u.info&&u.info.phone?`<button class="btn smb" style="margin-top:8px;min-height:44px" data-act="photoAsk" data-id="${u.id}">💬 Pedir fotos</button>`:'';
+  return`<div class="sm" style="margin-top:8px${ok?'':';color:var(--warn)'}">📷 ${esc(txt)}</div>${ask}`}
 function userResumo(u){const r=acRowOf(u),T=todayISO();let h='';
   const al=r&&r.alerts.length?`<div class="sm" style="margin-top:8px;color:var(--warn)">${AC_IC[r.alerts[0][0]]} ${esc(r.alerts[0][1])}${r.alerts.length>1?` <span class="mu">· +${r.alerts.length-1}</span>`:''}</div>`:'';
   h+=uSum('TREINO',r?(r.p?esc(r.p.name)+' · semana '+Math.min(r.w,r.N)+' de '+r.N:'Sem plano de treino ativo'):'Carregando…',r?`${r.perWeek?`${r.w7} de ${r.perWeek} treinos nesta semana · `:''}último treino ${u.last_workout?dshort(String(u.last_workout)):'—'}`:'','Abrir treino','treino',u.id,false,al);
@@ -1481,14 +1488,14 @@ function userResumo(u){const r=acRowOf(u),T=todayISO();let h='';
     fd=lt.length?`<span style="color:var(--bad)">${lt.length} fatura${lt.length===1?'':'s'} vencida${lt.length===1?'':'s'}</span>`:op.length?`${op.length} em aberto`:'Em dia ✓';
     if(!s){const td=F.st&&F.st.trial_days;if(td){const end=(u.info&&u.info.trial_until)||addDays(String(u.created_at).slice(0,10),td-1),left=dDiff(T,end)+1;fd=(left<1?'Teste grátis encerrado':`Teste grátis · ${left} dia${left===1?'':'s'}`)+' · '+fd}}}}
   h+=uSum('FINANCEIRO',fs,fd,'Ver faturas','fin',u.id,false,'');
-  h+=uSum('AVALIAÇÃO',r?(r.lastAv?'Última avaliação em '+esc(isoToBR(r.lastAv)):'Sem avaliação registrada'):'Carregando…','Questionário e avaliação física.','Ver avaliações','av',u.id,false,'');
+  h+=uSum('AVALIAÇÃO',r?(r.lastAv?'Última avaliação em '+esc(isoToBR(r.lastAv)):'Sem avaliação registrada'):'Carregando…','Questionário e avaliação física.','Ver avaliações','av',u.id,false,photoNotice(u,true));
   return h+infoCard(u)+userAccess(u)+userFooter(u,false)}
 function userTreino(u){return acUserCard(u)+`<div class="ubig">${[['manageProg','Ver / montar planos',''],['go','Histórico de treinos',MASTER_HISTORY?'data-v="uhist"':'disabled']].concat(myActive()?[['copyProg','Enviar cópia do meu plano','']]:[]).map(([a,l,x])=>`<button class="btn" data-act="${a}" data-id="${u.id}" ${x}>${l}</button>`).join('')}</div>`}
 function userAlim(u){if(!DLIST&&navigator.onLine)loadDList();const dr=DLIST&&DLIST.rows&&DLIST.rows.find(x=>x.u.id===u.id);
   let h=`<h3>Plano alimentar</h3><div class="card"><div class="row"><span class="sp">Situação</span><b style="color:${dr?DST[dr.st][1]:'inherit'}">${dr?DST[dr.st][0]:(DLIST&&DLIST.err?'Indisponível agora':'Carregando…')}</b></div>${dr&&dr.kcal?`<div class="row" style="margin-top:6px"><span class="sp">Meta diária</span><b>${dr.kcal.toLocaleString('pt-BR')} kcal</b></div>`:''}`;
   if(dr&&dr.rq)h+=`<div class="sm" style="margin-top:10px;border-radius:12px;border:1px solid var(--warn);padding:10px 12px">🍽 Pedido de alteração em ${new Date(dr.rq.at).toLocaleDateString('pt-BR')}${dr.rq.msg?': '+esc(dr.rq.msg):''}</div><button class="btn block" style="margin-top:8px" data-act="reqDone" data-id="${dr.rq.id}">Pedido atendido</button>`;
   return h+`<button class="btn pri block" style="margin-top:10px" data-act="dietOpenUser" data-id="${u.id}">${dr&&dr.st!=='sem'?'Abrir plano alimentar':'Montar plano alimentar'}</button></div>`}
-function userAv(u){return`<div class="ubig" style="margin-top:0"><button class="btn" data-act="avOpenUser" data-id="${u.id}">Questionário</button><button class="btn" data-act="anOpenUser" data-id="${u.id}">Avaliação física</button></div>`+userBody(u)}
+function userAv(u){const pn=photoNotice(u,true);return(pn?`<div class="card" style="margin-bottom:10px">${pn}</div>`:'')+`<div class="ubig" style="margin-top:0"><button class="btn" data-act="avOpenUser" data-id="${u.id}">Questionário</button><button class="btn" data-act="anOpenUser" data-id="${u.id}">Avaliação física</button></div>`+userBody(u)}
 VIEWS.user=function({id}){const u=USERS&&USERS.list&&USERS.list.find(x=>x.id===id);if(!u){loadUsers();return hdr('Usuário','',true)+'<div class="empty">Carregando…</div>'}
   const me=u.id===ME.id;
   let h=`<div class="hd prof"><button class="bk" data-act="back" aria-label="Voltar">‹</button><span class="av">${esc(initials(u.name))}</span><div class="sp" style="min-width:0"><h1>${esc(u.name)}</h1><div class="mu sm">${esc(u.email)} · <b style="color:${u.active?'var(--ok)':'var(--bad)'}">${u.active?'ativo':'desativado'}</b></div></div></div>`;
@@ -1767,6 +1774,7 @@ function viewBlocked(){const b=MYBILL&&MYBILL.uid===ME.id&&MYBILL.data;if(!b&&na
 Object.assign(ACT,{
   finReload:()=>{finReset();render()},
   finSeg:d=>{FINSEG=d.s;render()},
+  photoAsk:d=>{const u=USERS.list.find(x=>x.id===d.id),inf=u&&u.info;if(!inf||!inf.phone){toast('Aluno sem WhatsApp cadastrado');return}const ph=AV.photoStatus(u.id);openWa(waURL(inf.phone,msgFotos(u.name,ph&&ph.missing)))},
   uChip:d=>{UF.c=d.c;render()},
   copyPix:()=>{const b=(MYBILL&&MYBILL.data)||{};copyTxt(b.pix_key,'Chave Pix copiada')},
   recheck:()=>{toast('Verificando…');MYBILL=null;loadMyBill();sync(true)},

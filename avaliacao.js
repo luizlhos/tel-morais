@@ -640,6 +640,24 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     modal('📷 Como tirar as fotos', guideHtml(sex), btns);
   }
 
+  /* situação das fotos da última avaliação de um aluno (para o treinador); cache em AV.cache.ph */
+  function photoStatus(uid) {
+    const L = loadList('user', uid);
+    if (L.loading) return { loading: true };
+    if (L.err) return { err: true };
+    if (!L.list.length) return { none: true };
+    const row = L.list[0], ph = AV.cache.ph || (AV.cache.ph = {});
+    if (ph[row.id]) return ph[row.id];
+    ph[row.id] = { loading: true };
+    const done = r => { ph[row.id] = r; if (typeof ME !== 'undefined' && ME) render(); };
+    Promise.resolve(SB.storage.from(CFG.BUCKET).list(`${row.user_id}/${row.id}`)).then(({ data, error }) => {
+      if (error) return done({ err: true });
+      const names = (data || []).map(f => f.name), have = VIEWS_PH.filter(([k]) => names.includes(k + '.jpg'));
+      done({ n: have.length, missing: VIEWS_PH.filter(([k]) => !names.includes(k + '.jpg')).map(([, l]) => l), aid: row.id, at: row.created_at });
+    }).catch(() => done({ err: true }));
+    return ph[row.id];
+  }
+
   async function loadPhotos(row) {
     try {
       const folder = `${row.user_id}/${row.id}`;
@@ -676,7 +694,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
       const path = `${input.dataset.uid}/${input.dataset.id}/${k}.jpg`;
       const { error } = await SB.storage.from(CFG.BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: true });
       if (error) throw error;
-      toast('Foto enviada ✔');
+      toast('Foto enviada ✔'); if (AV.cache.ph) delete AV.cache.ph[input.dataset.id];
       const { data } = await SB.storage.from(CFG.BUCKET).createSignedUrl(path, 300);
       const box = document.getElementById('avph_' + k); if (data && box) box.innerHTML = `<img alt="${esc(k)}" src="${esc(data.signedUrl)}">`;
     } catch (e) { toast('Erro ao enviar: ' + friendlyErr(e)); }
@@ -849,6 +867,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
   AV.mine = () => (ME && SB ? loadList('mine', ME.id) : null);
   AV.byUser = uid => (ME && SB && uid ? loadList('user', uid) : null);
   AV.CFG = CFG; AV.install = install; AV.takeover = takeover; AV.analyze = analyze; AV.SECTIONS = SECTIONS; AV.PARQ = PARQ; AV.collect = collect;
+  AV.photoStatus = photoStatus;
   if (typeof window !== 'undefined') window.AV = AV;
   if (typeof module !== 'undefined' && module.exports) module.exports = AV;
 })();
