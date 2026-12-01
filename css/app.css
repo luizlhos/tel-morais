@@ -23,7 +23,7 @@ h3{font-family:var(--fc);font-style:italic;font-weight:700;font-size:15px;text-t
 .btn.block{width:100%}.btn.smb{padding:8px 12px;font-size:14px;border-radius:10px}
 .btn:active{transform:scale(.98)}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--s3);color:var(--tx)}
-.pc-acu{--pc:var(--acu)}.pc-int{--pc:var(--int)}.pc-pk{--pc:var(--pk)}.pc-dl{--pc:var(--dl)}.pc-vio{--pc:#b48cff}.pc-tea{--pc:#3fd1c8}.pc-yel{--pc:#ffcc4d}
+.pc-acu{--pc:var(--acu)}.pc-int{--pc:var(--int)}.pc-pk{--pc:var(--pk)}.pc-dl{--pc:var(--dl)}.pc-vio{--pc:#b48cff}.pc-yel{--pc:#ffcc4d}
 .pill.ph{background:color-mix(in srgb,var(--pc) 22%,transparent);color:var(--pc)}
 .weekbar{display:flex;gap:3px;margin-top:10px}.weekbar i{flex:1}
 .weekbar i{height:6px;border-radius:3px;background:var(--pc);opacity:.25}.weekbar i.past{opacity:.7}.weekbar i.cur{opacity:1;outline:2px solid var(--tx);outline-offset:1px}
