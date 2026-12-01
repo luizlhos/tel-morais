@@ -1,4 +1,4 @@
-const APP_VERSION='2.16.0';
+const APP_VERSION='2.17.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -61,7 +61,9 @@ function maskDate(v){const d=String(v).replace(/\D/g,'').slice(0,8);return d.len
 function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')}
 
 /* ---------- periodização ---------- */
-const PHASE_COLORS=[['acu','Azul'],['int','Laranja'],['pk','Vermelho'],['dl','Verde'],['vio','Roxo'],['tea','Turquesa'],['yel','Amarelo']];
+const PHASE_COLORS=[['acu','Azul'],['int','Laranja'],['pk','Vermelho'],['dl','Verde'],['vio','Roxo'],['yel','Amarelo']];
+/* o app do Tel é azul: a antiga cor Turquesa ('tea') de planos já salvos aparece no azul da marca */
+const pcc=c=>c==='tea'?'acu':(c||'acu');
 const MODES={inc:'Subir carga (× incremento/semana)',pct:'Subir % por semana',hold:'Manter carga',deload:'Deload (% do pico)'};
 const PERIOD_TEMPLATES={
   hip12:{name:'Hipertrofia em blocos · 12 semanas',repeat:false,phases:[
@@ -81,13 +83,13 @@ const PERIOD_TEMPLATES={
     {name:'Deload',weeks:1,rir:'4',mode:'deload',step:60,hold:0,vol:0.5,color:'dl',focus:'Recuperação'}]},
   ond9:{name:'Ondulatória (ondas) · 9 semanas',repeat:false,phases:[
     {name:'Onda 1',weeks:2,rir:'2',mode:'inc',step:1,hold:0,vol:1,color:'acu',focus:''},
-    {name:'Recuo',weeks:1,rir:'3',mode:'pct',step:-5,hold:0,vol:0.8,color:'tea',focus:'Alivia um pouco antes da próxima onda'},
+    {name:'Recuo',weeks:1,rir:'3',mode:'pct',step:-5,hold:0,vol:0.8,color:'acu',focus:'Alivia um pouco antes da próxima onda'},
     {name:'Onda 2',weeks:2,rir:'1–2',mode:'inc',step:1.5,hold:0,vol:1,color:'int',focus:''},
-    {name:'Recuo',weeks:1,rir:'3',mode:'pct',step:-5,hold:0,vol:0.8,color:'tea',focus:''},
+    {name:'Recuo',weeks:1,rir:'3',mode:'pct',step:-5,hold:0,vol:0.8,color:'acu',focus:''},
     {name:'Onda 3',weeks:2,rir:'0–1',mode:'inc',step:2,hold:0,vol:1,color:'pk',focus:''},
     {name:'Deload',weeks:1,rir:'4',mode:'deload',step:60,hold:0,vol:0.5,color:'dl',focus:'Recuperação'}]},
   man4:{name:'Manutenção contínua · 4 semanas (repete)',repeat:true,phases:[
-    {name:'Manutenção',weeks:4,rir:'2–3',mode:'hold',step:0,hold:0,vol:1,color:'tea',focus:'Manter força e massa, sem pressa'}]},
+    {name:'Manutenção',weeks:4,rir:'2–3',mode:'hold',step:0,hold:0,vol:1,color:'acu',focus:'Manter força e massa, sem pressa'}]},
 };
 function weeksOf(p){return(p&&p.phases||[]).reduce((a,ph)=>a+(+ph.weeks||0),0)||1}
 function phaseAt(p,w){let c=0;for(const ph of(p.phases||[])){c+=+ph.weeks||0;if(w<=c)return ph}return(p.phases||[])[p.phases.length-1]||{name:'—',rir:'—',vol:1,color:'acu',focus:''}}
@@ -268,8 +270,8 @@ function demoVideo(u){u=String(u||'');if(!/^https:\/\//.test(u))return'';
   if(/\.(mp4|webm|mov)(\?|$)/i.test(u))return`<div class="dvid"><video src="${esc(u)}" autoplay muted loop playsinline controls></video></div>`;
   return`<p><a class="btn block" href="${esc(u)}" target="_blank" rel="noopener noreferrer">▶ Abrir vídeo do exercício</a></p>`}
 function confirmBox(title,body,ok,fn,danger){modal(title,body,[{label:'Cancelar'},{label:ok,cls:danger?'danger':'pri',fn}])}
-function phPill(p,w){const ph=phaseAt(p,w);return`<span class="pill ph pc-${esc(ph.color||'acu')}">${esc(ph.name)}</span>`}
-function weekbar(p,w){let k=0,h='';for(const ph of p.phases)for(let i=0;i<ph.weeks;i++){k++;h+=`<i class="pc-${esc(ph.color||'acu')} ${w&&k<w?'past':''} ${k===w?'cur':''}"></i>`}return`<div class="weekbar">${h}</div>`}
+function phPill(p,w){const ph=phaseAt(p,w);return`<span class="pill ph pc-${esc(pcc(ph.color))}">${esc(ph.name)}</span>`}
+function weekbar(p,w){let k=0,h='';for(const ph of p.phases)for(let i=0;i<ph.weeks;i++){k++;h+=`<i class="pc-${esc(pcc(ph.color))} ${w&&k<w?'past':''} ${k===w?'cur':''}"></i>`}return`<div class="weekbar">${h}</div>`}
 function diffTable(rows,cols){return`<table><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`}
 function sel(name,opts,cur,attrs){return`<select ${attrs||''}>${opts.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(cur)?'selected':''}>${esc(l)}</option>`).join('')}</select>`}
 
@@ -343,8 +345,8 @@ VIEWS.hoje=function(){
     ${done.size&&nx?`<div style="text-align:right;margin-top:6px"><button class="btn ghost smb" data-act="advWeek" style="color:var(--mu)">Encerrar semana ${w} ›</button></div>`:''}</div>`;
   }
   {let k=0;const tot=weeksOf(p);h+=`<div class="card"><div class="row"><b class="sp">${esc(p.name)}</b><span class="mu sm">semana ${w} de ${tot}</span></div>
-    <div class="phbar">${p.phases.map(f=>{const a=k;k+=f.weeks;const pct=w>k?100:w<=a?0:Math.round(100*(w-a-0.5)/f.weeks);return`<i class="pc-${esc(f.color||'acu')}" style="flex:${f.weeks}"><s style="width:${pct}%"></s></i>`}).join('')}</div>
-    <p class="sm" style="margin:8px 0 0"><b class="phn pc-${esc(ph.color||'acu')}">Fase ${p.phases.indexOf(ph)+1} · ${esc(ph.name)}.</b> ${esc(weekFocus(p,w)||'')} ${esc(sobraTxt(ph.rir))}</p></div>`}
+    <div class="phbar">${p.phases.map(f=>{const a=k;k+=f.weeks;const pct=w>k?100:w<=a?0:Math.round(100*(w-a-0.5)/f.weeks);return`<i class="pc-${esc(pcc(f.color))}" style="flex:${f.weeks}"><s style="width:${pct}%"></s></i>`}).join('')}</div>
+    <p class="sm" style="margin:8px 0 0"><b class="phn pc-${esc(pcc(ph.color))}">Fase ${p.phases.indexOf(ph)+1} · ${esc(ph.name)}.</b> ${esc(weekFocus(p,w)||'')} ${esc(sobraTxt(ph.rir))}</p></div>`}
   {const B=bodyOf(),wk=weightAt(B),st=weekStreak(S.logs);
    h+=`<div class="grid2"><div class="card tile"><span class="mu xs">Sequência</span><b>${st} semana${st===1?'':'s'}</b><span class="mu xs">treinando sem falhar</span></div><button class="card tile" data-act="addWeight"><span class="mu xs">Peso corporal</span><b>${wk?fnum(wk,1)+' kg':'—'}</b><span class="ac xs b">+ Registrar hoje</span></button></div>`}
   return h};
@@ -545,7 +547,7 @@ VIEWS.phases=function({id}){const p=planById(id);if(!p)return hdr('Periodizaçã
       <div class="grid2"><label class="f"><span>Nome</span><input data-phf="name" ${a} value="${esc(ph.name)}"></label><label class="f"><span>Semanas</span><input data-phf="weeks" ${a} inputmode="numeric" value="${ph.weeks}"></label></div>
       <label class="f"><span>Carga</span>${sel('',Object.entries(MODES),ph.mode,`data-phf="mode" ${a}`)}</label>
       <div class="grid3">${ph.mode==='hold'?'':`<label class="f"><span>${ph.mode==='inc'?'Incrementos/sem':ph.mode==='pct'?'% por semana':'% do pico'}</span><input data-phf="step" ${a} inputmode="decimal" value="${ph.step}"></label>`}${ph.mode==='inc'||ph.mode==='pct'?`<label class="f"><span>Sem. sem subir</span><input data-phf="hold" ${a} inputmode="numeric" value="${ph.hold||0}"></label>`:''}<label class="f"><span>Volume</span>${sel('',[[1,'100%'],[0.9,'90%'],[0.85,'85%'],[0.8,'80%'],[0.75,'75%'],[0.6,'60%'],[0.5,'50%'],[1.25,'125%']],ph.vol,`data-phf="vol" ${a}`)}</label></div>
-      <div class="grid2"><label class="f"><span>RIR alvo</span><input data-phf="rir" ${a} value="${esc(ph.rir||'')}"></label><label class="f"><span>Cor</span>${sel('',PHASE_COLORS,ph.color,`data-phf="color" ${a}`)}</label></div>
+      <div class="grid2"><label class="f"><span>RIR alvo</span><input data-phf="rir" ${a} value="${esc(ph.rir||'')}"></label><label class="f"><span>Cor</span>${sel('',PHASE_COLORS,pcc(ph.color),`data-phf="color" ${a}`)}</label></div>
       <label class="f"><span>Foco / objetivo</span><input data-phf="focus" ${a} value="${esc(ph.focus||'')}"></label></div>`});
   h+=`<button class="btn block" data-act="addPh" data-pid="${p.id}" ${ua()}>+ Adicionar fase</button><div style="height:8px"></div><button class="btn pri block" data-act="genAll" data-pid="${p.id}" ${ua()}>Regerar cargas com esta periodização</button>`;
   return h};
