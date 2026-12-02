@@ -1,4 +1,4 @@
-const APP_VERSION='2.18.0';
+const APP_VERSION='2.19.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -1497,7 +1497,7 @@ function userResumo(u){const r=acRowOf(u),T=todayISO();let h='';
   h+=uSum('FINANCEIRO',fs,fd,'Ver faturas','fin',u.id,false,'');
   h+=uSum('AVALIAÇÃO',r?(r.lastAv?'Última avaliação em '+esc(isoToBR(r.lastAv)):'Sem avaliação registrada'):'Carregando…','Questionário e avaliação física.','Ver avaliações','av',u.id,false,photoNotice(u,true));
   return h+infoCard(u)+userAccess(u)+userFooter(u,false)}
-function userTreino(u){return acUserCard(u)+rotFichaCard(u)+`<div class="ubig">${[['manageProg','Todas as rotinas',''],['go','Histórico de treinos',MASTER_HISTORY?'data-v="uhist"':'disabled']].concat(myActive()?[['copyProg','Enviar cópia do meu plano','']]:[]).map(([a,l,x])=>`<button class="btn" data-act="${a}" data-id="${u.id}" ${x}>${l}</button>`).join('')}</div>`}
+function userTreino(u){return acUserCard(u)+(typeof volCard==='function'?volCard(u):'')+rotFichaCard(u)+`<div class="ubig">${[['manageProg','Todas as rotinas',''],['go','Histórico de treinos',MASTER_HISTORY?'data-v="uhist"':'disabled']].concat(myActive()?[['copyProg','Enviar cópia do meu plano','']]:[]).map(([a,l,x])=>`<button class="btn" data-act="${a}" data-id="${u.id}" ${x}>${l}</button>`).join('')}</div>`}
 function userAlim(u){if(!DLIST&&navigator.onLine)loadDList();const dr=DLIST&&DLIST.rows&&DLIST.rows.find(x=>x.u.id===u.id);
   let h=`<h3>Plano alimentar</h3><div class="card"><div class="row"><span class="sp">Situação</span><b style="color:${dr?DST[dr.st][1]:'inherit'}">${dr?DST[dr.st][0]:(DLIST&&DLIST.err?'Indisponível agora':'Carregando…')}</b></div>${dr&&dr.kcal?`<div class="row" style="margin-top:6px"><span class="sp">Meta diária</span><b>${dr.kcal.toLocaleString('pt-BR')} kcal</b></div>`:''}`;
   if(dr&&dr.rq)h+=`<div class="sm" style="margin-top:10px;border-radius:12px;border:1px solid var(--warn);padding:10px 12px">🍽 Pedido de alteração em ${new Date(dr.rq.at).toLocaleDateString('pt-BR')}${dr.rq.msg?': '+esc(dr.rq.msg):''}</div><button class="btn block" style="margin-top:8px" data-act="reqDone" data-id="${dr.rq.id}">Pedido atendido</button>`;
@@ -1877,16 +1877,19 @@ function acRow(u,doc,logs,avDate,finLate,trial){const T=todayISO(),prog=doc&&doc
   const r={u,st:uStatus(u),p,perWeek,N,w,wk,w7:inDays(7),w28:inDays(28),last,idle:last?dDiff(last,T):null,lastAv,avAge:lastAv?dDiff(lastAv,T):null,
     rpe:rp.length?Math.round(rp.reduce((a,b)=>a+b,0)/rp.length*10)/10:null,pains,finLate,start,trial:r0trial(u,trial)};
   r.freq=perWeek?Math.round(r.w28/(perWeek*4)*100):null;
+  r.vol=typeof volCalc==='function'?volCalc(u.info&&u.info.series_meta,p,w,logs,volPlanMap(lib),start,T):null;
   const al=[];if(r.st==='ativo'&&u.active){
     if(r.idle==null?dDiff(start,T)>=AC_IDLE:r.idle>=AC_IDLE)al.push(['idle',r.idle==null?'Ainda não registrou treino':`Sem treinar há ${r.idle} dias`]);
     if(!p)al.push(['plan','Sem plano de treino ativo']);else if(w>N)al.push(['plan',`Plano "${p.name}" concluído`]);else if(w===N)al.push(['plan',`Última semana do plano "${p.name}"`]);
     if(r.avAge==null?dDiff(start,T)>=AC_REEVAL:r.avAge>=AC_REEVAL)al.push(['eval',r.avAge==null?'Sem avaliação registrada':`Última avaliação há ${Math.floor(r.avAge/7)} semanas`]);
+    if(r.vol&&r.vol.under.length)al.push(['vol','Séries abaixo da meta na semana passada: '+volTxt(r.vol.under)]);
+    if(r.vol&&r.vol.over.length)al.push(['vol','Séries acima da meta nesta semana: '+volTxt(r.vol.over)]);
     if(pains.length)al.push(['pain',`Relatou dor: ${pains.map(L=>L.fb.painNote||'sem detalhe').join('; ')}`]);
     if(finLate)al.push(['fin','Mensalidade vencida'])}
   if(st.dreq&&st.dreq.id&&!(S.reqDone&&S.reqDone[st.dreq.id]))al.unshift(['dreq',`Pediu alteração na alimentação em ${new Date(st.dreq.at).toLocaleDateString('pt-BR')}${st.dreq.msg?': '+st.dreq.msg:''}`,st.dreq.id]);
   if(st.req&&st.req.id&&!(S.reqDone&&S.reqDone[st.req.id]))al.unshift(['req',`Pediu plano novo em ${new Date(st.req.at).toLocaleDateString('pt-BR')}${st.req.msg?': '+st.req.msg:''}`,st.req.id]);
   r.alerts=al;return r}
-const AC_IC={idle:'💤',plan:'📋',eval:'📏',pain:'🩹',fin:'💰',req:'📝',dreq:'🍽'};
+const AC_IC={vol:'📊',idle:'💤',plan:'📋',eval:'📏',pain:'🩹',fin:'💰',req:'📝',dreq:'🍽'};
 function acCard(r){return`<div class="li tap" data-act="go" data-v="user" data-id="${r.u.id}"><div class="t"><b>${esc(r.u.name)}</b>${r.alerts.map(([k,t])=>`<span class="sm" style="display:block">${AC_IC[k]} ${esc(t)}</span>`).join('')}</div>${r.u.info&&r.u.info.phone?`<button class="btn smb" data-act="openWa" data-u="${esc(waURL(r.u.info.phone,`Olá, ${firstName(r.u.name)}! Tudo bem? Passando para saber como estão os treinos 💪`))}" aria-label="WhatsApp">💬</button>`:''}<span class="mu">›</span></div>`}
 VIEWS.acomp=function(){let h=hdr('Acompanhamento','',true,'<button class="btn smb" data-act="acReload">↻</button>');
   if(!ACOMP||(!ACOMP.loading&&!ACOMP.rows&&!ACOMP.err)){loadAcomp();return h+'<div class="empty">Carregando…</div>'}if(ACOMP.loading)return h+'<div class="empty">Carregando…</div>';if(ACOMP.err)return h+`<div class="card" style="color:var(--bad)">${esc(ACOMP.err)}</div>`;
