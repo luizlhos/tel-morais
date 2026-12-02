@@ -1,4 +1,4 @@
-const APP_VERSION='2.19.0';
+const APP_VERSION='2.20.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -1043,7 +1043,7 @@ VIEWS.ajustes=function(){const st=S.settings,p=myActive(),isM=ME.role==='master'
   if(isM&&V.own)h+=`<div class="card" style="border-left:4px solid var(--ac)"><div class="sm"><b>Você está no modo aluno.</b> Aqui aparece o seu próprio treino.</div><button class="btn block" data-act="ownOff" style="margin-top:8px">Voltar ao modo treinador</button></div>`;
   const lib=S.lib,act=planById(lib.activeId,lib),others=lib.plans.filter(x=>x!==act),fin=others.filter(x=>S.prog[x.id]&&S.prog[x.id].week>weeksOf(x)).length;
   {const av=window.AV&&AV.mine?AV.mine():null,q=av&&av.list&&av.list[0],ev=(anamOf(S.lib).evals||[]).slice().sort((x,y)=>(y.date||'').localeCompare(x.date||''))[0];
-    h+=`<div class="sec">Avaliação</div><div class="card alist">${aitem('go',isM?'Avaliações':'Minha avaliação',isM?'Suas medidas e as avaliações dos alunos':[ev?'Medição em '+isoToBR(ev.date):'Sem medição',q?'questionário respondido':'questionário pendente'].join(' · '),'data-v="avaliacao"')}</div>`}
+    h+=`<div class="sec">Avaliação</div><div class="card alist">${aitem('go',isM?'Avaliações':'Minha avaliação',isM?'Suas medidas e as avaliações dos alunos':[ev?'Medição em '+isoToBR(ev.date):'Sem medição',q?'questionário respondido':'questionário pendente'].join(' · '),'data-v="avaliacao"')}${isM?aitem('avLink','Link para novas avaliações','Copie ou envie para novos alunos'):''}</div>`}
   if(!coach)h+=`<div class="sec">Meu treino</div><div class="card alist">${aitem('go','Planos de treino',`${act?'1 em andamento':'nenhum em andamento'} · ${others.length-fin} próximo${others.length-fin===1?'':'s'} · ${fin} finalizado${fin===1?'':'s'}`,'data-v="planos"')}${p?aitem('go','Ajustar semana do plano',`${esc(p.name)} · semana ${Math.min(progOf(p).week,weeksOf(p))} de ${weeksOf(p)}`,'data-v="ajsemana"'):''}${aitem('go','Perfil corporal','Sexo, nascimento, altura e peso · usados nas calorias','data-v="meusdados"')}${metOn(S&&S.lib)||isM?aitem('go','Métodos de treino','Drop set, rest-pause, cluster e outros','data-v="metodos"'):''}</div>`;
   if(!isM)h+=myFinCard()+myInfoCard();
   {const tp=themePref();h+=`<div class="sec">Aparência e uso</div><div class="card"><b>Tema</b><div class="seg" style="margin-top:8px">${[['light','Claro'],['dark','Escuro'],['auto','Auto']].map(([k,l])=>`<button class="${tp===k?'on':''}" data-act="setTheme" data-t="${k}">${l}</button>`).join('')}</div><p class="mu xs" style="margin:6px 2px 0">Auto segue o modo claro/escuro do celular. Vale só para este aparelho. O ícone do app acompanha o tema escolhido quando o app é adicionado à tela de início.</p>
@@ -1459,7 +1459,7 @@ VIEWS.users=function(o){const bk=!(o&&o.tab);if(!USERS){loadUsers();return hdr('
   const isSt=k=>u=>uStatus(u)===k,CF={ativo:isSt('ativo'),pausado:isSt('pausado'),encerrado:isSt('encerrado'),venc:u=>!!(byId[u.id]&&byId[u.id].finLate),teste:u=>!!(byId[u.id]&&byId[u.id].trial),idle:u=>!!(byId[u.id]&&byId[u.id].alerts.some(a=>a[0]==='idle'))},
     cn=k=>['venc','teste','idle'].includes(k)&&!R?null:studs.filter(CF[k]).length,
     CH=[['','Todos',studs.length],['ativo','Ativos',cn('ativo')],['venc','Vencidos',cn('venc')],['teste','Teste grátis',cn('teste')],['idle','Sem treinar',cn('idle')],['pausado','Pausados',cn('pausado')],['encerrado','Encerrados',cn('encerrado')]];
-  h+=`<button class="btn pri block" data-act="newUser">+ Novo aluno</button>
+  h+=`<button class="btn pri block" data-act="newUser">+ Novo aluno</button><button class="btn block" data-act="avLink" style="margin-top:8px">🔗 Link para novas avaliações</button>
     <input id="uSearch" type="search" placeholder="🔎 Buscar por nome" autocomplete="off" value="${esc(UF.q)}" style="margin-top:12px">
     <div class="chips lg" role="group" aria-label="Filtrar alunos" style="margin-top:8px">${CH.map(([k,l,n])=>`<button class="chip${UF.c===k?' on':''}" aria-pressed="${UF.c===k}" data-act="uChip" data-c="${k}">${l}${n==null?'':' '+n}</button>`).join('')}</div>
     ${gs.length?`<div style="margin-top:2px">${sel('',[['','Todos os grupos'],...gs.map(g=>[g,g])],UF.g,'id="uGrp" aria-label="Grupo"')}</div>`:''}`;
@@ -1564,6 +1564,15 @@ function firstName(n){return String(n||'').trim().split(/\s+/)[0]||''}
 function uStatus(u){return!u.active&&!(u.info&&u.info.billing_blocked)?'encerrado':(u.info&&u.info.status)||'ativo'}
 function groupsOf(){const g=new Set();((USERS&&USERS.list)||[]).forEach(u=>{if(u.info&&u.info.goal_group)g.add(u.info.goal_group)});return[...g].sort((a,b)=>a.localeCompare(b,'pt-BR'))}
 function msgAccess(name,email,password){return`Olá, ${firstName(name)}! Seu acesso ao app Tel Morais está pronto 💪\n\nLink: ${appURL()}\nE-mail: ${email}${password?'\nSenha: '+password:''}\n\nNo celular, abra o link e toque em "Adicionar à Tela de Início" para instalar o app.`}
+const AV_LINK_HASH='#avaliacao-gratuita';
+function avLinkURL(){return appURL()+AV_LINK_HASH}
+function msgAvLink(){return`Oi! Para eu montar o seu treino, faça a sua avaliação gratuita pelo link abaixo. Leva uns 5 minutos:\n${avLinkURL()}\n\nNo final você recebe um código por e-mail para criar a sua senha e entrar no app.`}
+Object.assign(ACT,{
+  avLink:()=>modal('Link para novas avaliações',`<p class="sm">Envie este link para quem vai começar com você. Ao abrir, a pessoa faz a avaliação gratuita (4 etapas), recebe um código por e-mail e cria a senha. Depois ela aparece em <b>Alunos</b>.</p><div class="card" style="word-break:break-all;margin:10px 0"><b class="sm">${esc(avLinkURL())}</b></div><div class="grid2"><button class="btn pri block" data-act="avLinkCopy">Copiar link</button><button class="btn block" data-act="avLinkWa">WhatsApp</button></div>${navigator.share?'<button class="btn block" style="margin-top:8px" data-act="avLinkShare">Compartilhar…</button>':''}`,[{label:'Fechar'}]),
+  avLinkCopy:()=>copyTxt(avLinkURL(),'Link copiado'),
+  avLinkWa:()=>openWa(waURL('',msgAvLink())),
+  avLinkShare:()=>{try{navigator.share({title:'Avaliação gratuita',text:msgAvLink()}).catch(()=>{})}catch(e){copyTxt(avLinkURL(),'Link copiado')}},
+});
 function msgAnam(name){return`Olá, ${firstName(name)}! Para eu montar o seu treino, preciso que você responda a sua avaliação no app:\n${appURL()}#avaliacao\n\nEntre com seu e-mail e senha e toque em "Responder agora". Leva uns 10 minutos.`}
 function userRow(u){const st=uStatus(u),i=u.info||{},m=u.role==='master';
   const sub=[m?'master':'',i.goal_group,lbl(MODS,i.modality),`${u.workouts} treino(s)`,'último: '+(u.last_workout?dshort(String(u.last_workout)):'—'),'visto '+rel(u.last_seen_at)].filter(Boolean).map(esc).join(' · ');
@@ -2067,6 +2076,7 @@ document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;
   try{CUSTOM_CAT=JSON.parse(localStorage.getItem('telm.cat')||'[]')}catch(e){CUSTOM_CAT=[]}
   try{MEDIA=JSON.parse(localStorage.getItem('telm.media')||'{}')||{}}catch(e){MEDIA={}}
   sbInit();
+  if(/^#avaliacao-gratuita$/.test(location.hash)){history.replaceState(null,'',location.pathname+location.search);if(!ME&&window.AV)AV.state={mode:'form'};else if(ME&&ME.role!=='master')WANT_AV=true}
   if(ME){loadUser();if(S&&S.active){restoreTimer();setTimeout(()=>toast('Treino em andamento retomado 💪'),300)}}
   render();wake();
   if(SB){
