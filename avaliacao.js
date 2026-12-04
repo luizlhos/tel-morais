@@ -13,11 +13,13 @@
   /* ---------- configuração (ajuste aqui) ---------- */
   const CFG = {
     BRAND: 'Treino',                 // nome mostrado no formulário e no termo
-    CONTROLLER: 'Tel Morais',                // quem responde pelos dados (nome/empresa). Vazio = "o profissional responsável"
-    CONTACT: 'tel.henrique@hotmail.com',                   // e-mail/WhatsApp para pedidos de privacidade (LGPD). Mostrado no termo se preenchido
+    // LGPD: responsável pelos dados, encarregado e e-mail vêm da tabela app_settings (Ajustes › Privacidade (LGPD)).
+    CONTROLLER: '',                  // responsável pelos dados (nome/empresa). Vazio = "o profissional responsável"
+    DPO: '',                         // nome do encarregado de dados
+    CONTACT: '',                     // e-mail do encarregado, para pedidos de privacidade. Mostrado no termo se preenchido
     FN: 'public-intake',             // Edge Function pública
     BUCKET: 'assessment-photos',
-    CONSENT_VERSION: 'v1-2026-11',   // mude ao alterar o texto do termo
+    CONSENT_VERSION: 'v2-2026-12',   // mude ao alterar o texto do termo
     TURNSTILE_SITEKEY: '',           // opcional: chave do Cloudflare Turnstile (anti-robô). Vazio = desligado
   };
 
@@ -71,7 +73,7 @@
     { t: 'Alimentação', qs: [
       Q('diet_type', 'Como é a sua alimentação?', 'sel', { req: 1, opts: [['tudo', 'Como de tudo'], ['sem_carne_vermelha', 'Sem carne vermelha'], ['vegetariano', 'Vegetariano(a)'], ['vegano', 'Vegano(a)'], ['outra', 'Outra restrição (conte nas observações)']] }),
       Q('food_avoid', 'Alimentos que você não come ou não gosta (opcional)', 'area', { max: 300, ph: 'Ex.: fígado, beterraba, peixe…' }),
-      Q('food_likes', 'Alimentos que você gosta e quer no plano (opcional)', 'area', { max: 400, ph: 'Ex.: cuscuz, macaxeira, ovo, frutas…' }),
+      Q('food_likes', 'Alimentos que você prefere ou não abre mão (opcional)', 'area', { max: 400, ph: 'Ex.: cuscuz, macaxeira, ovo, frango, banana…', help: 'Os que você acha mais fáceis de comer no dia a dia. Eles entram primeiro no seu cardápio.' }),
       Q('meals', 'Quantas refeições você faz por dia?', 'sel', { req: 1, int: 1, opts: [1, 2, 3, 4, 5, 6, 7, 8].map(n => [String(n), n === 8 ? '8 ou mais' : String(n)]) }),
       Q('meal_times', 'Em quais horários você costuma comer? (opcional)', 'area', { max: 300, ph: 'Ex.: 8h café, 12h almoço, 16h lanche, 20h jantar' }),
       Q('hunger', 'Em que horário sente mais fome? (opcional)', 'sel', { opts: [['manha', 'Manhã'], ['tarde', 'Tarde'], ['noite', 'Noite'], ['madrugada', 'Madrugada'], ['igual', 'Igual o dia todo']] }),
@@ -249,11 +251,8 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
       }
       if (si < last) h += `<div class="av-nav">${si > 0 ? '<button class="btn" data-act="avStep" data-d="-1">Voltar</button>' : '<span></span>'}<button class="btn pri" data-act="avStep" data-d="1">Continuar</button></div>`;
     });
-    const who = CFG.CONTROLLER ? esc(CFG.CONTROLLER) : 'o profissional responsável pelo seu acompanhamento';
-    const consentTxt = mode === 'master'
-      ? 'Confirmo que o cliente foi informado e autorizou o registro destes dados pessoais, inclusive de saúde, para elaboração do plano alimentar e de treino.'
-      : `Declaro ter 18 anos ou mais e autorizo ${who} a tratar meus dados pessoais, inclusive <b>dados de saúde e fotos</b> (dados sensíveis), para elaborar meu plano alimentar e de treino. Os dados ficam acessíveis só a mim e ao profissional responsável. Posso revogar este consentimento e pedir a exclusão dos meus dados a qualquer momento${CFG.CONTACT ? ' pelo próprio app (Minha avaliação → Excluir) ou pelo e-mail ' + esc(CFG.CONTACT) : ' pelo próprio app (Minha avaliação → Excluir) ou falando com o profissional'}.`;
-    h += `<div class="av-sec">Consentimento</div><div class="av-q" id="avc_consent"><label class="av-opt ${D.consent ? 'on' : ''}" style="margin:0"><input type="checkbox" id="av_consent" ${D.consent ? 'checked' : ''}><span class="sm">${consentTxt}</span></label><div class="av-msg" id="avm_consent" hidden></div></div>`;
+    if (mode !== 'master') loadLgpd();
+    h += `<div class="av-sec">Consentimento</div><div class="av-q" id="avc_consent"><label class="av-opt ${D.consent ? 'on' : ''}" style="margin:0"><input type="checkbox" id="av_consent" ${D.consent ? 'checked' : ''}><span class="sm" id="av_consent_txt"${mode === 'master' ? ' data-master="1"' : ''}>${consentText(mode)}</span></label><div class="av-msg" id="avm_consent" hidden></div></div>`;
     if (mode === 'public') {
       h += `<input class="av-hp" id="av_hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">`;
       if (CFG.TURNSTILE_SITEKEY) h += `<div id="avCf" style="margin:12px 0"></div>`;
@@ -262,6 +261,27 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     h += `<div id="avErr" class="av-msg" hidden></div><div class="av-nav"><button class="btn" data-act="avStep" data-d="-1">Voltar</button><button class="btn pri" data-act="avSubmit" id="avBtn">${mode === 'public' ? 'Enviar avaliação' : 'Salvar avaliação'}</button></div>`;
     h += `<p class="mu xs" style="margin-top:10px">Esta avaliação não substitui avaliação médica. Use o resultado como ponto de partida.</p></div>`;
     return h;
+  }
+
+  /* ---------- LGPD: dados do responsável e do encarregado (tabela app_settings, leitura pública) ---------- */
+  function consentText(mode) {
+    if (mode === 'master') return 'Confirmo que o cliente foi informado e autorizou o registro destes dados pessoais, inclusive de saúde, para elaboração do plano alimentar e de treino.';
+    const who = CFG.CONTROLLER ? esc(CFG.CONTROLLER) : 'o profissional responsável pelo seu acompanhamento';
+    const dpo = CFG.DPO ? 'com o encarregado de dados, ' + esc(CFG.DPO) + (CFG.CONTACT ? ', pelo e-mail ' + esc(CFG.CONTACT) : '') : CFG.CONTACT ? 'pelo e-mail ' + esc(CFG.CONTACT) : 'falando com o profissional';
+    return `Declaro ter 18 anos ou mais e autorizo ${who} a tratar meus dados pessoais, inclusive <b>dados de saúde e fotos</b> (dados sensíveis), para elaborar meu plano alimentar e de treino. Os dados ficam acessíveis só a mim e ao profissional responsável. Posso revogar este consentimento e pedir a exclusão dos meus dados a qualquer momento pelo próprio app (Minha avaliação → Excluir) ou ${dpo}.`;
+  }
+  function applyLgpd(d) {
+    CFG.CONTROLLER = (d && d.controller_name) || ''; CFG.DPO = (d && d.dpo_name) || ''; CFG.CONTACT = (d && d.dpo_email) || '';
+    const el = document.getElementById('av_consent_txt'); if (el && !el.dataset.master) el.innerHTML = consentText('public');
+  }
+  function loadLgpd(force) {
+    const sb = typeof SB !== 'undefined' ? SB : null;
+    if ((AV.lgpd && !force) || !sb) return AV.lgpd || null;
+    AV.lgpd = { loading: true };
+    AV.lgpdP = Promise.resolve(sb.from('app_settings').select('controller_name,dpo_name,dpo_email').eq('id', 1).maybeSingle())
+      .then(({ data, error }) => { AV.lgpd = error ? { err: error.message } : (data || {}); if (!error) applyLgpd(data); })
+      .catch(e => { AV.lgpd = { err: String(e && e.message || e) }; });
+    return AV.lgpd;
   }
 
   function renumber() {
@@ -867,7 +887,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
   AV.mine = () => (ME && SB ? loadList('mine', ME.id) : null);
   AV.byUser = uid => (ME && SB && uid ? loadList('user', uid) : null);
   AV.CFG = CFG; AV.install = install; AV.takeover = takeover; AV.analyze = analyze; AV.SECTIONS = SECTIONS; AV.PARQ = PARQ; AV.collect = collect;
-  AV.photoStatus = photoStatus;
+  AV.photoStatus = photoStatus; AV.loadLgpd = loadLgpd; AV.applyLgpd = applyLgpd;
   if (typeof window !== 'undefined') window.AV = AV;
   if (typeof module !== 'undefined' && module.exports) module.exports = AV;
 })();
