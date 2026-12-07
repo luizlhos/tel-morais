@@ -1,4 +1,4 @@
-const APP_VERSION='2.21.0';
+const APP_VERSION='2.22.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -1420,7 +1420,7 @@ setInterval(()=>{if(!document.hidden&&!(S&&S.active))sync()},300e3);
 
 /* ---------- login ---------- */
 function viewLogin(){const last=localStorage.getItem('telm.lastEmail')||'';
-  return`<div class="login"><img class="tm-main" src="icons/logo-main.png" alt="Tel Morais · Consultoria On-line" width="320" height="279"><h1 class="sr">Tel Morais</h1><p class="mu">Entre com o usuário criado pelo administrador.</p>
+  return`<div class="login"><img class="tm-main" src="icons/logo-main-2.png" alt="Tel Morais · Consultoria On-line &amp; Personal Trainer" width="336" height="321"><h1 class="sr">Tel Morais</h1><p class="mu">Entre com o usuário criado pelo administrador.</p>
    <label class="f"><span>E-mail</span><input id="lgEmail" type="email" autocomplete="username" autocapitalize="off" value="${esc(last)}"></label>
    <label class="f"><span>Senha</span><input id="lgPass" type="password" autocomplete="current-password"></label>
    <div id="lgMsg" class="sm" style="color:var(--bad);min-height:20px"></div>
