@@ -1,4 +1,4 @@
-const APP_VERSION='2.23.0';
+const APP_VERSION='2.24.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -137,7 +137,7 @@ function defaultsFor(kind){switch(kind){
   case'time':return{sets:3,reps:'30–45',rir:'',rest:'60 s',restSec:60,inc:2.5};
   case'cardio':return{sets:1,reps:'',rir:'',rest:'',restSec:0,cardio:{min:30,km:null,zone:'Zona 2'}};
   case'wod':return{sets:1,reps:'',rir:'',rest:'',restSec:0,wod:{format:'AMRAP',cap:12,desc:''}};
-  default:return{sets:3,reps:'10–12',rir:'RIR 2',rest:'90 s',restSec:90,inc:2.5}}}
+  default:return{sets:3,reps:'8–12',rir:'RIR 2',rest:'90 s',restSec:90,inc:2.5}}}
 function makeItem(c,p){const d=defaultsFor(c.kind);const it=Object.assign({id:uid36('e'),cat:c.id,name:c.name,kind:c.kind,grp:c.grp||'',why:'',base:null},d);
   if(usesLoad(it))it.plan=Array(weeksOf(p)).fill(null);
   if(it.kind==='wod'){const n=c.name;if(/For Time|Fran|Grace|Helen|Murph|Karen|Diane|Annie|Isabel|Jackie|Chipper/i.test(n))it.wod.format='ForTime';if(/EMOM/.test(n))it.wod.format='EMOM';if(/RM|máxima/i.test(n))it.wod.format='MaxLoad';if(/Tabata/i.test(n)){it.wod.format='AMRAP';it.wod.cap=4}
@@ -656,7 +656,7 @@ VIEWS.exedit=function({id,pid}){const p=planById(pid),f=exIn(p,id);if(!f)return 
   return h};
 
 /* ---------- banco de exercícios (picker) ---------- */
-const PK={q:'',cat:'',grp:'',eq:''};
+const PK={q:'',cat:'',grp:'',eq:'',sel:[]};
 function pkBase(){return allCatalog().filter(c=>!PK.cat||(PK.cat==='Meus'?c.custom:c.cat===PK.cat))}
 function pkResults(){const q=norm(PK.q).split(/\s+/).filter(Boolean);return pkBase().filter(c=>(!PK.grp||c.grp===PK.grp)&&(!PK.eq||c.eq===PK.eq)&&q.every(t=>norm(c.name+' '+c.grp+' '+c.eq).includes(t)))}
 function lastUsed(cid){for(let i=S.logs.length-1;i>=0;i--){const L=S.logs[i];if(L.exercises.some(x=>x.cat===cid))return L.date}return null}
@@ -664,9 +664,9 @@ function agoTxt(d){if(!d)return'';const n=Math.round((Date.now()-pISO(d).getTime
 function pkList(prm){const r=pkResults();const a=`data-pid="${prm.pid}" data-sid="${prm.sid}" data-eid="${prm.eid||''}" data-mode="${prm.mode||''}" ${ua()}`;
   const p=planById(prm.pid),s=p&&sessIn(p,prm.sid),inS=new Set(s?s.exercises.map(e=>e.cat).filter(Boolean):[]);
   const fixed=prm.mode==='swap'||prm.mode==='insert';
-  const row=c=>{const u=fotoDe(c.id,0),has=!fixed&&inS.has(c.id),lu=lastUsed(c.id);
-    return`<div class="li3">${u?`<button class="thb" data-act="go" data-v="catex" data-cid="${esc(c.id)}" aria-label="Ver ${esc(c.name)}"><img class="thumb" src="${u}" alt="" loading="lazy" style="width:52px;height:52px"></button>`:`<span class="thumb ph" style="width:52px;height:52px">${KIND_ICON[c.kind]}</span>`}<span class="t"><b>${esc(c.name)}</b><span class="mu sm">${esc([c.grp,c.eq].filter(Boolean).join(' · '))}${lu?' · '+agoTxt(lu):''}${c.custom?' · ★ personalizado':''}</span></span>${has?`<span class="addb ok" aria-label="Já está no treino">✓</span>`:`<button class="addb" data-act="pick" data-cid="${esc(c.id)}" ${a} aria-label="${prm.mode==='swap'?'Trocar por':'Adicionar'} ${esc(c.name)}">${prm.mode==='swap'?'⇄':'+'}</button>`}</div>`};
-  return`<div class="mu sm b" style="margin:2px 2px 6px">${r.length} resultado${r.length===1?'':'s'}</div>`+(r.length?'':'<div class="empty">Nada encontrado.</div>')+(r.length?`<div class="card list">${r.slice(0,120).map(row).join('')}</div>`:'')+(r.length>120?`<div class="mu sm">+${r.length-120} resultados — refine a busca</div>`:'')}
+  let sel;const row=c=>{const u=fotoDe(c.id,0),has=!fixed&&inS.has(c.id),lu=lastUsed(c.id);
+    return`<div class="li3">${u?`<button class="thb" data-act="go" data-v="catex" data-cid="${esc(c.id)}" aria-label="Ver ${esc(c.name)}"><img class="thumb" src="${u}" alt="" loading="lazy" style="width:52px;height:52px"></button>`:`<span class="thumb ph" style="width:52px;height:52px">${KIND_ICON[c.kind]}</span>`}<span class="t"><b>${esc(c.name)}</b><span class="mu sm">${esc([c.grp,c.eq].filter(Boolean).join(' · '))}${lu?' · '+agoTxt(lu):''}${c.custom?' · ★ personalizado':''}</span></span>${has?`<span class="addb ok" aria-label="Já está no treino">✓</span>`:fixed?`<button class="addb" data-act="pick" data-cid="${esc(c.id)}" ${a} aria-label="${prm.mode==='swap'?'Trocar por':'Adicionar'} ${esc(c.name)}">${prm.mode==='swap'?'⇄':'+'}</button>`:(sel=PK.sel.includes(c.id),`<button class="addb${sel?' ok':''}" data-act="pkTog" data-cid="${esc(c.id)}" aria-pressed="${sel}" aria-label="${sel?'Desmarcar':'Selecionar'} ${esc(c.name)}">${sel?'✓':'+'}</button>`)}</div>`};
+  return`<div class="mu sm b" style="margin:2px 2px 6px">${r.length} resultado${r.length===1?'':'s'}</div>`+(r.length?'':'<div class="empty">Nada encontrado.</div>')+(r.length?`<div class="card list">${r.slice(0,120).map(row).join('')}</div>`:'')+(r.length>120?`<div class="mu sm">+${r.length-120} resultados — refine a busca</div>`:'')+(fixed?'':`<div style="height:72px"></div><div class="pkbar"><button class="btn pri block big" data-act="pkAdd" data-pid="${prm.pid}" data-sid="${prm.sid}" ${ua()} ${PK.sel.length?'':'disabled'}>Adicionar${PK.sel.length?' ('+PK.sel.length+')':''}</button></div>`)}
 VIEWS.picker=function(prm){const cats=['','Musculação','Cardio','Core','Crossfit'].concat(CUSTOM_CAT.length?['Meus']:[]);const base=pkBase();
   const grps=[...new Set(base.map(c=>c.grp).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'pt'));
   const eqs=[...new Set(base.filter(c=>!PK.grp||c.grp===PK.grp).map(c=>c.eq).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'pt'));
@@ -723,6 +723,8 @@ Object.assign(ACT,{
   addPh:d=>{const p=planOf(d);p.phases.push({name:'Nova fase',weeks:2,rir:'2',mode:'inc',step:1,hold:0,vol:1,color:PHASE_COLORS[p.phases.length%PHASE_COLORS.length][0],focus:''});fitPlans(p);psave();render()},
   delPh:d=>{const p=planOf(d);if(p.phases.length<2){toast('O plano precisa de pelo menos uma fase');return}const ph=p.phases[+d.k];confirmBox('Excluir fase',`Remover a fase <b>${esc(ph.name)}</b> (${ph.weeks} semanas)?`,'Excluir',()=>{p.phases.splice(+d.k,1);p.weekNotes=[];fitPlans(p);psave();render()},true)},
   movePh:d=>{const a=planOf(d).phases,i=+d.k,k=i+(+d.d);if(k<0||k>=a.length)return;[a[i],a[k]]=[a[k],a[i]];planOf(d).weekNotes=[];psave();render()},
+  pkTog:d=>{const i=PK.sel.indexOf(d.cid);if(i<0)PK.sel.push(d.cid);else PK.sel.splice(i,1);refreshPicker()},
+  pkAdd:d=>{const p=planOf(d),s=p&&sessIn(p,d.sid);if(!s||!PK.sel.length)return;const items=PK.sel.map(id=>allCatalog().find(x=>x.id===id)).filter(Boolean).map(c=>makeItem(c,p));items.forEach(it=>s.exercises.push(it));PK.sel=[];psave();V.stack.pop();render();toast(items.length===1?'Adicionado: '+items[0].name:items.length+' exercícios adicionados — ajuste séries e cargas')},
   pkCat:d=>{PK.cat=d.c;PK.grp='';PK.eq='';render()},
   pkSet:d=>{PK[d.k]=d.c;if(d.k==='grp')PK.eq='';render()},
   pick:d=>{const c=allCatalog().find(x=>x.id===d.cid);const p=planOf(d);if(!c||!p)return;
@@ -1973,7 +1975,7 @@ Object.assign(ACT,{
   avTab:d=>{AVT=d.t;render()},
   back:d=>{const t=topV();if(t&&t.view==='montar'&&WZ&&WZ.step>1){WZ.step--;WZ.preview=null;render();return}ACT._back(d)},
   _back:()=>{const t=V.stack.pop();if(t&&t.params&&t.params.uid&&!V.stack.some(x=>x.params&&x.params.uid)&&MANAGE&&MANAGE.dirty)saveManaged();render()},
-  go:d=>{if(d.v==='picker'){PK.q='';PK.cat=d.mode==='insert'?'Crossfit':'';PK.grp=''}go(d.v,{id:d.id,pid:d.pid,sid:d.sid,eid:d.eid,mode:d.mode,uid:d.uid||'',k:d.k})},
+  go:d=>{if(d.v==='picker'){PK.q='';PK.cat=d.mode==='insert'?'Crossfit':'';PK.grp='';PK.sel=[]}go(d.v,{id:d.id,pid:d.pid,sid:d.sid,eid:d.eid,mode:d.mode,uid:d.uid||'',k:d.k})},
   openLog:d=>go('log',{id:d.id}),
   startShort:d=>{SEMDAY=d.day!=null&&d.day!==''?+d.day:null;openShort(d.id)},
   start:d=>{SEMDAY=d.day!=null&&d.day!==''?+d.day:null;if(S.active){if(S.active.sessionId===d.id){V.tab='hoje';V.stack=[];render();return}const sd=SEMDAY;confirmBox('Treino em andamento',`Você tem <b>${esc(S.active.name)}</b> em andamento. Descartar e iniciar outro?`,'Descartar e iniciar',()=>{S.active=null;SEMDAY=sd;startWorkout(d.id)},true);return}startWorkout(d.id)},

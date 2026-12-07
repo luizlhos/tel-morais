@@ -379,3 +379,6 @@ div.f{display:block;margin:10px 0}div.f>span:first-child{display:block;font-size
 .vg>span:nth-child(n+2){text-align:center}
 .vg-in{display:grid;grid-template-columns:1fr 80px;gap:8px;align-items:center;padding:4px 0}
 .vg-in input{text-align:center}
+
+.pkbar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:29}
+.pkbar .btn[disabled]{opacity:.45}
