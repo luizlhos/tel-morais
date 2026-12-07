@@ -1,4 +1,4 @@
-const APP_VERSION='2.27.0';
+const APP_VERSION='2.27.1';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -366,9 +366,10 @@ function wkSimple(ax,e,i,f,p,w,ch,inCh){
   const link=f?`data-act="go" data-v="exercise" data-id="${e.id}" data-pid="${p.id}"`:'';
   return`<div class="card ex xc ${all?'exdone':''} ${inCh?'bs'+(ch.pos<ch.len?' bsn':'')+(ch.pos>1?' bsp':''):''}" id="ex${i}">${inCh?`<div class="bst">🔗 ${chainName(ch.len)} ${ch.pos}/${ch.len}${ch.pos<ch.len?' · sem descanso, siga para o próximo':' · descanse depois deste'}</div>`:''}
     <div class="xrow"><button class="xchk ${all?'on':''}" data-act="exCheck" data-i="${i}" aria-pressed="${all}" aria-label="${all?'Desmarcar':'Concluir'} ${esc(ax.name)}">${all?'✓':''}</button>
-    <div class="t"><b class="nm">${i+1}. ${esc(ax.name)}</b>${info?`<span class="mu sm">${info}</span>`:''}
+    <div class="t"><b class="nm">${i+1}. ${esc(ax.name)}</b>
       <div class="xk xs"><span>Séries</span><b class="xv">${serTxt}</b></div>
       <label class="xk"><span>${k==='bw'?'Lastro (kg)':k==='time'?'Carga (kg, opcional)':'Carga (kg)'}</span><input data-xkg="1" data-i="${i}" inputmode="decimal" value="${kg??''}" placeholder="kg" aria-label="Carga usada em ${esc(ax.name)}"></label>
+      ${info?`<span class="mu sm" style="margin-top:8px">${info}</span>`:''}
       ${f?`<button class="lnk" ${link}>Como fazer ›</button>`:''}</div>
     ${foto?`<button class="dthumb" ${link} aria-label="Ver como fazer: ${esc(ax.name)}"><img src="${foto}" alt="" loading="lazy"><span class="play" aria-hidden="true">▶</span></button>`:''}</div>
     ${lp?`<div class="last">Última vez (${dshort(lp.log.date)}): ${esc(exSummary(lp.ex))}</div>`:''}
