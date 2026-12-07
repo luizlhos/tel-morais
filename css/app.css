@@ -393,3 +393,6 @@ html[data-theme=light] .xchk.on{color:#fff}
 .xk span{font-size:14px;font-weight:600}
 .xk input{width:92px;min-height:40px;text-align:center}
 .card.xc.exdone{opacity:.8}
+.xk span{min-width:104px}
+.xk .xv{font-size:17px;font-weight:700;color:var(--tx)}
+.xk.xs{margin-top:8px}
