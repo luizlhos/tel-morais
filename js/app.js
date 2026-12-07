@@ -1,4 +1,4 @@
-const APP_VERSION='2.24.0';
+const APP_VERSION='2.25.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -523,7 +523,7 @@ function grdCopy(p,d){const g=gradeOf(p),src=g.map((sid,k)=>[k,sid]).filter(([k,
   modal('Copiar para '+DSEML[d],`<p class="sm mu" style="margin-top:0">Cria uma cópia separada: dá para mudar a de ${DSEML[d]} sem alterar a original.</p><div class="card" style="padding:4px 14px">${src.map(([k,sid])=>`<div class="li tap" data-act="grdCopyGo" data-from="${k}" data-to="${d}" data-pid="${p.id}" ${ua()}><span class="pill" style="min-width:44px;text-align:center">${DSEM[k]}</span><div class="t"><b>${esc(sessIn(p,sid).name)}</b></div><span class="mu">›</span></div>`).join('')}</div>`,[{label:'Cancelar',fn:render}])}
 VIEWS.plan=function({id}){const p=planById(id);if(!p)return hdr('Plano','',true)+'<div class="empty">Não encontrado</div>';
   const lib=LIB(),own=!U(),isAct=lib.activeId===p.id,N=weeksOf(p),w=own?progOf(p).week:0;
-  let h=hdr(p.name,p.tpl?`Modelo · ${tplLabel(p)}`:`${N} semanas · ${p.sessions.length} treinos/semana${isAct?' · <b class="ok">ativo</b>':''}`,true);
+  let h=hdr(p.name,p.tpl?`Modelo · ${tplLabel(p)}`:`${N} semanas · ${p.sessions.length} treinos/semana${isAct?' · <b class="ok">ativo</b>':''}`,true,saveBtn());
   const isTpl=!!CTX.tpl;if(isTpl)h+=`<div class="banner">🧩 <b>Modelo pronto.</b> As mudanças valem para os próximos planos criados a partir dele; planos já criados não mudam.${p.tpl&&p.tpl.custom?' <button class="btn ghost smb" data-act="tplReset" data-pid="'+p.id+'">Restaurar original</button>':''}</div>`;
   if(!isTpl)h+=`<div class="row wrap" style="margin-bottom:6px">${isAct?'':`<button class="btn pri smb" data-act="activatePlan" data-pid="${p.id}" ${ua()}>Tornar ativo</button>`}<button class="btn smb" data-act="dupPlan" data-pid="${p.id}" ${ua()}>Duplicar</button>${isPresc(p)?'<span class="pill" title="Só o seu treinador pode excluir">Prescrito pelo coach</span>':`<button class="btn smb" data-act="delPlan" data-pid="${p.id}" ${ua()} style="color:var(--bad)">Excluir</button>`}</div>`;
   h+=`<div class="card"><label class="f" style="margin-top:0"><span>Nome do plano</span><input data-plf="name" data-pid="${p.id}" value="${esc(p.name)}"></label>
@@ -540,7 +540,7 @@ VIEWS.plan=function({id}){const p=planById(id);if(!p)return hdr('Plano','',true)
   if(p.nutrition&&p.nutrition.length)h+=`<details><summary>🍽️ Nutrição & suplementação</summary>${p.nutrition.map(t=>`<p><b>${esc(t[0])}</b><br>${esc(t[1])}</p>`).join('')}</details>`;
   return h};
 VIEWS.phases=function({id}){const p=planById(id);if(!p)return hdr('Periodização','',true);const N=weeksOf(p);
-  let h=hdr('Periodização',`${esc(p.name)} · <b>${N} semanas</b>`,true);
+  let h=hdr('Periodização',`${esc(p.name)} · <b>${N} semanas</b>`,true,saveBtn());
   h+=`<div class="card"><div class="row"><select id="tplSel" class="sp">${Object.entries(PERIOD_TEMPLATES).map(([k,t])=>`<option value="${k}">${esc(t.name)}</option>`).join('')}</select><button class="btn smb" data-act="applyTpl" data-pid="${p.id}" ${ua()}>Aplicar</button></div><p class="mu xs" style="margin:6px 0 0">Aplicar um modelo substitui as fases abaixo (os treinos e exercícios continuam).</p></div>`;
   p.phases.forEach((ph,i)=>{const a=`data-pid="${p.id}" data-k="${i}"`;
     h+=`<div class="card phase pc-${esc(ph.color)}"><div class="row"><b class="sp">Fase ${i+1}</b><button class="ib" data-act="movePh" ${a} data-d="-1" ${i?'':'disabled style="opacity:.3"'}>↑</button><button class="ib" data-act="movePh" ${a} data-d="1" ${i<p.phases.length-1?'':'disabled style="opacity:.3"'}>↓</button><button class="ib" data-act="delPh" ${a} style="color:var(--bad)">✕</button></div>
@@ -574,7 +574,7 @@ const SE={open:''};
 const REST_OPTS=[[30,'30 s'],[45,'45 s'],[60,'1min'],[75,'1min15'],[90,'1min30'],[120,'2min'],[150,'2min30'],[180,'3min'],[240,'4min']];
 VIEWS.sessedit=function({id,pid}){const p=planById(pid),s=sessIn(p,id);if(!s)return hdr('Treino','',true)+'<div class="empty">Não encontrado</div>';
   const a=`data-sid="${s.id}" data-pid="${p.id}"`,w=U()?1:clampW(progOf(p).week,p),X=s.exercises;
-  let h=hdr('Editar '+(s.name||'treino'),'Salva automaticamente',true,`<button class="btn pri smb" data-act="back">Concluir</button>`);
+  let h=hdr('Editar '+(s.name||'treino'),'Salva automaticamente',true,`<span class="row" style="gap:6px">${saveBtn()}<button class="btn pri smb" data-act="back">Concluir</button></span>`);
   h+=`<label class="f" style="margin-top:0"><span>Nome do treino</span><input data-pf="name" ${a} value="${esc(s.name)}"></label>`;
   if(X.length)h+=`<p class="mu sm" style="margin:10px 2px 4px">Segure o ☰ e arraste para mudar a ordem. Toque no exercício para ajustar.</p>`;
   h+=`<div class="card list" id="selist" ${a}>${X.length?'':'<div class="li mu sm">Nenhum exercício ainda.</div>'}`;
@@ -631,7 +631,7 @@ VIEWS.exercise=function({id,pid}){const p=planById(pid),f=exIn(p,id);if(!f)retur
   return h};
 VIEWS.exedit=function({id,pid}){const p=planById(pid),f=exIn(p,id);if(!f)return hdr('Exercício','',true)+'<div class="empty">Não encontrado</div>';const e=f.e,w=U()?0:progOf(p).week,N=weeksOf(p);
   const a=`data-eid="${e.id}" data-pid="${p.id}"`;
-  let h=hdr('Editar: '+e.name,`${esc(f.s.name)} · ${KIND_ICON[e.kind]} ${esc(KIND_LABEL[e.kind])}`,true);
+  let h=hdr('Editar: '+e.name,`${esc(f.s.name)} · ${KIND_ICON[e.kind]} ${esc(KIND_LABEL[e.kind])}`,true,saveBtn());
   h+=`<div class="card"><label class="f" style="margin-top:0"><span>Nome</span><input data-ef="name" ${a} value="${esc(e.name)}"></label>
     <label class="f"><span>Tipo de registro</span>${sel('',Object.entries(KIND_LABEL),e.kind,`data-ef="kind" ${a}`)}</label>`;
   if(e.kind==='load'||e.kind==='bw'||e.kind==='time')h+=`<div class="grid3"><label class="f"><span>Séries</span><input data-ef="sets" ${a} inputmode="numeric" value="${e.sets}"></label><label class="f"><span>${e.kind==='time'?'Alvo (seg)':'Reps'}</span><input data-ef="reps" ${a} value="${esc(e.reps)}"></label><label class="f"><span>RIR</span><input data-ef="rir" ${a} value="${esc(e.rir||'')}"></label></div>
@@ -687,6 +687,7 @@ function refreshPicker(){const el=$('#pkList');if(el)el.innerHTML=pkList(JSON.pa
 /* ---------- salvar (minha conta ou de outro usuário) ---------- */
 function psave(){if(CTX.tpl){tplSave();return}if(CTX.lib&&MANAGE&&CTX.lib===MANAGE.lib){MANAGE.dirty=true;clearTimeout(mT);mT=setTimeout(saveManaged,700)}else save()}
 let mT=null;
+function saveBtn(){return`<button class="btn smb" data-act="saveBtn">Salvar</button>`}
 function planOf(d){return planById(d.pid)}
 function bestInRange(itemId,planId,e,p){const[lo]=range(e.reps);let best=null;S.logs.filter(L=>L.planId===planId).forEach(L=>{if(phaseAt(p,L.week).mode==='deload')return;const x=L.exercises.find(x=>x.exId===itemId);if(x)doneSets(x).forEach(s=>{if(s.reps>=lo&&s.kg!=null&&(best==null||s.kg>best))best=s.kg})});return best}
 
@@ -723,6 +724,9 @@ Object.assign(ACT,{
   addPh:d=>{const p=planOf(d);p.phases.push({name:'Nova fase',weeks:2,rir:'2',mode:'inc',step:1,hold:0,vol:1,color:PHASE_COLORS[p.phases.length%PHASE_COLORS.length][0],focus:''});fitPlans(p);psave();render()},
   delPh:d=>{const p=planOf(d);if(p.phases.length<2){toast('O plano precisa de pelo menos uma fase');return}const ph=p.phases[+d.k];confirmBox('Excluir fase',`Remover a fase <b>${esc(ph.name)}</b> (${ph.weeks} semanas)?`,'Excluir',()=>{p.phases.splice(+d.k,1);p.weekNotes=[];fitPlans(p);psave();render()},true)},
   movePh:d=>{const a=planOf(d).phases,i=+d.k,k=i+(+d.d);if(k<0||k>=a.length)return;[a[i],a[k]]=[a[k],a[i]];planOf(d).weekNotes=[];psave();render()},
+  saveBtn:()=>{if(CTX.tpl){tplSave();return}
+    if(CTX.lib&&MANAGE&&CTX.lib===MANAGE.lib){MANAGE.dirty=true;clearTimeout(mT);saveManaged();return}
+    saveNow(true);if(navigator.onLine){sync();toast('Salvo ✓')}else toast('Salvo no aparelho — sobe quando houver internet')},
   pkTog:d=>{const i=PK.sel.indexOf(d.cid);if(i<0)PK.sel.push(d.cid);else PK.sel.splice(i,1);refreshPicker()},
   pkAdd:d=>{const p=planOf(d),s=p&&sessIn(p,d.sid);if(!s||!PK.sel.length)return;const items=PK.sel.map(id=>allCatalog().find(x=>x.id===id)).filter(Boolean).map(c=>makeItem(c,p));items.forEach(it=>s.exercises.push(it));PK.sel=[];psave();V.stack.pop();render();toast(items.length===1?'Adicionado: '+items[0].name:items.length+' exercícios adicionados — ajuste séries e cargas')},
   pkCat:d=>{PK.cat=d.c;PK.grp='';PK.eq='';render()},
@@ -1039,7 +1043,7 @@ VIEWS.log=function({id}){const L=S.logs.find(l=>l.id===id);if(!L)return hdr('Reg
 function aitem(act,t,d,x){return`<button class="aitem" data-act="${act}" ${x||''}><span class="t"><b>${t}</b>${d?`<span class="mu sm">${d}</span>`:''}</span><span class="mu" aria-hidden="true">›</span></button>`}
 function initials(n){return String(n||'?').trim().split(/\s+/).filter(Boolean).map(x=>x[0]).slice(0,2).join('').toUpperCase()||'?'}
 VIEWS.ajustes=function(){const st=S.settings,p=myActive(),isM=ME.role==='master';
-  let h=`<div class="hd prof"><span class="av">${esc(initials(ME.name))}</span><div class="sp" style="min-width:0"><h1>${esc(ME.name||'Ajustes')}</h1><div class="mu sm">${isM?'Master · ':''}versão ${APP_VERSION}</div></div>${syncBadge()}</div>`;
+  let h=`<div class="hd prof"><span class="av">${esc(initials(ME.name))}</span><div class="sp" style="min-width:0"><h1>${esc(ME.name||'Ajustes')}</h1><div class="mu sm">${isM?'Master · ':''}versão ${APP_VERSION}</div></div><span class="row" style="gap:6px">${saveBtn()}${syncBadge()}</span></div>`;
   const coach=isM&&!V.own;
   if(coach)h+=`<div class="sec">Meu treino</div><div class="card"><b>Usar o app como aluno</b><p class="mu sm" style="margin:6px 0 10px">Abre Hoje, Treinos e Progresso do seu próprio treino. Para voltar, use "Voltar ao modo treinador" em Ajustes.</p><button class="btn pri block" data-act="ownOn">Abrir meu treino</button></div>`;
   if(isM&&V.own)h+=`<div class="card" style="border-left:4px solid var(--ac)"><div class="sm"><b>Você está no modo aluno.</b> Aqui aparece o seu próprio treino.</div><button class="btn block" data-act="ownOff" style="margin-top:8px">Voltar ao modo treinador</button></div>`;
@@ -1080,12 +1084,12 @@ VIEWS.meusdados=function(){let h=hdr('Perfil corporal','Usado nas calorias e na 
     <div class="sm" style="margin-top:10px">${r?`Metabolismo basal estimado: <b>${Math.round(r).toLocaleString('pt-BR')} kcal/dia</b>`:'<span class="mu">Preencha sexo, nascimento, altura e peso para calcular o metabolismo e o gasto dos treinos.</span>'}</div>
     <div class="mu xs" style="margin-top:6px">${ME.role==='master'?'Usado para estimar o gasto calórico dos treinos.':'Usado para estimar o gasto calórico dos treinos. Visível para você e para o administrador do app.'} O peso é salvo ao tocar em "Salvar" na janela de registro.</div></div>`}
   return h};
-VIEWS.treinoopts=function(){const st=S.settings;let h=hdr('Durante o treino','Salvo automaticamente ao tocar',true);
+VIEWS.treinoopts=function(){const st=S.settings;let h=hdr('Durante o treino','Salvo automaticamente ao tocar',true,saveBtn());
   h+=`<div class="card" style="padding:4px 14px"><div class="sw"><span>Som ao fim do descanso</span><input type="checkbox" data-sf="sound" ${st.sound?'checked':''}></div><div class="sw"><span>Aviso faltando 5 segundos</span><input type="checkbox" data-sf="warn5" ${st.warn5!==false?'checked':''}></div><div class="sw"><span>Manter tela ligada</span><input type="checkbox" data-sf="wake" ${st.wake?'checked':''}></div>
     <div class="sw"><span>Pausar o cronômetro do treino ao sair da tela<div class="mu xs">Pausa ao bloquear o celular <b>e</b> ao trocar de app (o iPhone não diferencia os dois). Você também pode pausar manualmente no ⏸.</div></span><input type="checkbox" data-sf="autoPause" ${st.autoPause?'checked':''}></div>
     <div style="padding:10px 0"><button class="btn block" data-act="testSound">🔊 Testar alertas sonoros</button><div class="mu xs" style="margin-top:6px">Se não ouvir: aumente o volume e confira se o iPhone não está no modo silencioso.</div></div></div>`;
   return h};
-VIEWS.ajsemana=function(){const p=myActive();let h=hdr('Ajustar semana','Só para corrigir',true);if(!p)return h+'<div class="empty">Sem plano ativo.</div>';
+VIEWS.ajsemana=function(){const p=myActive();let h=hdr('Ajustar semana','Só para corrigir',true,saveBtn());if(!p)return h+'<div class="empty">Sem plano ativo.</div>';
   if(p){const w=progOf(p).week,N=weeksOf(p);h+=`<div class="card"><div class="b">${esc(p.name)}</div><p class="sm mu">A semana avança sozinha quando você completa todos os treinos. Use os botões só para corrigir.</p>
     <div class="row"><button class="btn smb" data-act="shiftWeek" data-d="-1">◀ Voltar</button><div class="sp" style="text-align:center"><b>Semana ${Math.min(w,N+1)}</b><div class="mu xs">${w<=N?esc(phaseAt(p,w).name):'concluído'}</div></div><button class="btn smb" data-act="shiftWeek" data-d="1">Avançar ▶</button></div></div>`}
   return h};
