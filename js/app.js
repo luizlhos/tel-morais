@@ -1,4 +1,4 @@
-const APP_VERSION='2.27.2';
+const APP_VERSION='2.28.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -247,7 +247,8 @@ function allCatalog(){return CATALOG.concat(CUSTOM_CAT)}
 function hdr(t,sub,back,right){return`<div class="hd">${back?'<button class="bk" data-act="back" aria-label="Voltar">‹</button>':''}<div class="sp" style="min-width:0"><h1>${esc(t)}</h1>${sub?`<div class="mu sm">${sub}</div>`:''}</div>${right||''}</div>`}
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2800)}
 function modal(title,body,btns){const m=$('#modal');m.innerHTML=`<div class="mbox"><h2>${title}</h2><div class="mbody">${body}</div><div class="mbtns">${btns.map((b,k)=>`<button class="btn ${b.cls||''}" data-mb="${k}">${b.label}</button>`).join('')}</div></div>`;m.hidden=false;
-  m.onclick=ev=>{const k=ev.target.closest('[data-mb]');if(k){const b=btns[+k.dataset.mb];if(b.keep&&b.fn){b.fn();return}m.hidden=true;b.fn&&b.fn()}else if(ev.target===m)m.hidden=true}}
+  m.onclick=ev=>{const k=ev.target.closest('[data-mb]');if(k){const b=btns[+k.dataset.mb];if(b.keep&&b.fn){b.fn();return}m.hidden=true;stopMedia(m);b.fn&&b.fn()}else if(ev.target===m){m.hidden=true;stopMedia(m)}}}
+function stopMedia(el){el.querySelectorAll('iframe,video').forEach(x=>x.remove())} /* fechar a janela para o vídeo (o iframe escondido continuaria tocando) */
 /* ---------- demonstração do exercício (imagens em exercicios/, dados em exercicios.js) ---------- */
 const DEMO=()=>typeof EXDEMO!=='undefined'?EXDEMO:{};
 /* Tel: as demonstrações revisadas (EXDEMO + fotos em exercicios/) entram no lugar das da v4 (MIDIA) */
@@ -372,7 +373,7 @@ function wkSimple(ax,e,i,f,p,w,ch,inCh){
       <label class="xk"><span>${k==='bw'?'Lastro (kg)':k==='time'?'Carga (kg, opcional)':'Carga (kg)'}</span><input data-xkg="1" data-i="${i}" inputmode="decimal" value="${kg??''}" placeholder="kg" aria-label="Carga usada em ${esc(ax.name)}"></label>
       ${info?`<span class="mu sm" style="margin-top:8px">${info}</span>`:''}
       ${f?`<button class="lnk" ${link}>Como fazer ›</button>`:''}</div>
-    ${foto?`<button class="dthumb" ${link} aria-label="Ver como fazer: ${esc(ax.name)}"><img src="${foto}" alt="" loading="lazy"><span class="play" aria-hidden="true">▶</span></button>`:''}</div>
+    ${foto?`<button class="dthumb" data-act="exPrev" data-k="${esc(k2)}" data-nm="${esc(ax.name)}" aria-label="Ver como fazer: ${esc(ax.name)}"><img src="${foto}" alt="" loading="lazy"><span class="play" aria-hidden="true">▶</span></button>`:''}</div>
     ${lp?`<div class="last">Última vez (${dshort(lp.log.date)}): ${esc(exSummary(lp.ex))}</div>`:''}
     ${metOn(S.lib)&&e.met&&METODOS[e.met]?`<div class="met" data-act="go" data-v="metodos"><b>⚡ ${esc(METODOS[e.met].nm)}</b> <span class="mu xs">${esc(METODOS[e.met].al)}</span><div class="sm">${esc(METODOS[e.met].ex)}</div></div>`:''}${e.why?`<div class="why">${esc(e.why)}</div>`:''}${k==='load'&&p&&f&&planEmpty(e)?`<div class="mu xs" style="margin:4px 0 2px">Sem carga no plano: a carga que você usar hoje vira a base do plano ao finalizar.</div>`:''}</div>`}
 function restTxt(e){if(e.rest)return e.rest;const s=+e.restSec||0;if(!s)return'';const m=Math.floor(s/60),r=s%60;return m?(m+'min'+(r?String(r).padStart(2,'0'):'')):r+'s'}
@@ -392,7 +393,7 @@ function viewWorkout(){
     const right=k==='cardio'||k==='wod'||(k==='time'&&pl==null)?'':`<div class="kg">${k==='bw'?'Lastro':'Carga'}<b>${pl!=null?fkg(pl)+' kg':(k==='bw'?'corpo':'—')}</b></div>`;
     const link=f?`data-act="go" data-v="exercise" data-id="${e.id}" data-pid="${p.id}"`:'';
     h+=`<div class="card ex exon ${all?'exdone':''} ${inCh?'bs'+(ch.pos<ch.len?' bsn':'')+(ch.pos>1?' bsp':''):''}" id="ex${i}">${inCh?`<div class="bst">🔗 ${chainName(ch.len)} ${ch.pos}/${ch.len}${ch.pos<ch.len?' · sem descanso, siga para o próximo':' · descanse depois desta série'}</div>`:''}
-      <div class="exh2">${foto?`<button class="dthumb" ${link} aria-label="Ver como fazer: ${esc(ax.name)}"><img src="${foto}" alt="" loading="lazy"><span class="play" aria-hidden="true">▶</span></button>`:''}<div class="t"><b class="nm">${i+1}. ${esc(ax.name)}</b><span class="mu sm">${sub}</span>${f?`<button class="lnk" ${link}>Como fazer ›</button>`:''}</div>${right}</div>
+      <div class="exh2">${foto?`<button class="dthumb" data-act="exPrev" data-k="${esc(k2)}" data-nm="${esc(ax.name)}" aria-label="Ver como fazer: ${esc(ax.name)}"><img src="${foto}" alt="" loading="lazy"><span class="play" aria-hidden="true">▶</span></button>`:''}<div class="t"><b class="nm">${i+1}. ${esc(ax.name)}</b><span class="mu sm">${sub}</span>${f?`<button class="lnk" ${link}>Como fazer ›</button>`:''}</div>${right}</div>
       ${lp?`<div class="last">Última vez (${dshort(lp.log.date)}): ${esc(exSummary(lp.ex))}</div>`:''}
       ${metOn(S.lib)&&e.met&&METODOS[e.met]?`<div class="met" data-act="go" data-v="metodos"><b>⚡ ${esc(METODOS[e.met].nm)}</b> <span class="mu xs">${esc(METODOS[e.met].al)}</span><div class="sm">${esc(METODOS[e.met].ex)}</div></div>`:''}${e.why?`<div class="why">${esc(e.why)}</div>`:''}${k==='load'&&p&&f&&planEmpty(e)?`<div class="mu xs" style="margin:4px 0 2px">Sem carga no plano: a carga que você usar hoje vira a base do plano ao finalizar.</div>`:''}`;
     const sg=p&&suggest(ax,p,w);
@@ -597,11 +598,11 @@ VIEWS.sessedit=function({id,pid}){const p=planById(pid),s=sessIn(p,id);if(!s)ret
   const a=`data-sid="${s.id}" data-pid="${p.id}"`,w=U()?1:clampW(progOf(p).week,p),X=s.exercises;
   let h=hdr('Editar '+(s.name||'treino'),'Salva automaticamente',true,`<span class="row" style="gap:6px">${saveBtn()}<button class="btn pri smb" data-act="back">Concluir</button></span>`);
   h+=`<label class="f" style="margin-top:0"><span>Nome do treino</span><input data-pf="name" ${a} value="${esc(s.name)}"></label>`;
-  if(X.length)h+=`<p class="mu sm" style="margin:10px 2px 4px">Segure o ☰ e arraste para mudar a ordem. Toque no exercício para ajustar.</p>`;
+  if(X.length)h+=`<p class="mu sm" style="margin:10px 2px 4px">Segure o ☰ e arraste para mudar a ordem. Toque na foto para ver o exercício e no nome para ajustar.</p>`;
   h+=`<div class="card list" id="selist" ${a}>${X.length?'':'<div class="li mu sm">Nenhum exercício ainda.</div>'}`;
   X.forEach((e,i)=>{const ch=chainAt(X,i),open=SE.open===e.id,k=midiaKey(e),u=k&&fotoDe(k,0),ea=`data-eid="${e.id}" data-pid="${p.id}"`;
     if(i){const lk=X[i-1].link;h+=lk?`<div class="lk on">${chainLabel(chainAt(X,i-1).len).split(',')[0]} · <button class="lnkm" data-act="linkEx" ${a} data-i="${i-1}">separar</button></div>`:`<div class="lk"><button class="lnkm" data-act="linkEx" ${a} data-i="${i-1}">+ combinar exercício</button></div>`}
-    h+=`<div class="eitem ${open?'open':''} ${ch.len>1?'inch':''}" data-i="${i}"><div class="erow"><span class="drag" data-drag="${i}" role="button" aria-label="Arrastar ${esc(e.name)} para mudar a ordem" title="Arraste para mudar a ordem">☰</span><button class="li2" data-act="seOpen" data-eid="${e.id}" data-pid="${p.id}">${u?`<img class="thumb" src="${u}" alt="" loading="lazy" style="width:44px;height:44px">`:`<span class="thumb ph" style="width:44px;height:44px">${KIND_ICON[e.kind]||'🏋️'}</span>`}<span class="t"><b>${esc(e.name)}</b><span class="mu sm">${exTargetTxt(e,p,w)}</span></span><span class="mu">${open?'▴':'▾'}</span></button></div>`;
+    h+=`<div class="eitem ${open?'open':''} ${ch.len>1?'inch':''}" data-i="${i}"><div class="erow"><span class="drag" data-drag="${i}" role="button" aria-label="Arrastar ${esc(e.name)} para mudar a ordem" title="Arraste para mudar a ordem">☰</span>${pvBtn(k,e.name,u?`<img class="thumb" src="${u}" alt="" loading="lazy" style="width:44px;height:44px">`:`<span class="thumb ph" style="width:44px;height:44px">${KIND_ICON[e.kind]||'🏋️'}</span>`)}<button class="li2" data-act="seOpen" data-eid="${e.id}" data-pid="${p.id}"><span class="t"><b>${esc(e.name)}</b><span class="mu sm">${exTargetTxt(e,p,w)}</span></span><span class="mu">${open?'▴':'▾'}</span></button></div>`;
     if(open){
       if(e.kind==='load'||e.kind==='bw'||e.kind==='time'){const rs=+e.restSec||90;const opts=REST_OPTS.some(o=>o[0]===rs)?REST_OPTS:REST_OPTS.concat([[rs,restTxt({restSec:rs})]]);
         h+=`<div class="grid3"><div class="f"><span>Séries</span><div class="step"><button class="ib" data-act="seSets" ${ea} data-d="-1" aria-label="Menos séries">−</button><b>${e.sets||1}</b><button class="ib" data-act="seSets" ${ea} data-d="1" aria-label="Mais séries">+</button></div></div><label class="f"><span>${e.kind==='time'?'Segundos':'Repetições'}</span><input data-ef="reps" ${ea} value="${esc(e.reps||'')}" placeholder="ex: 8-12"></label><label class="f"><span>Descanso</span>${sel('',opts,rs,`data-ef="restSec" ${ea}`)}</label></div>`;
@@ -619,12 +620,31 @@ function midiaDetail(k,m){if(!m)return'';let h='';const vu=videoOf(k);
   if(vu){h+=`<div class="seg mtabs" role="tablist"><button class="${MT.t!=='fotos'||!m.f?'on':''}" data-act="mTab" data-t="video">Vídeo</button>${m.f?`<button class="${MT.t==='fotos'?'on':''}" data-act="mTab" data-t="fotos">Fotos</button>`:''}</div>`;if(MT.t!=='fotos'||!m.f)h+=videoHTML(vu)}
   if(m.f&&(!vu||MT.t==='fotos')){const n=Math.min(m.n||1,2);h+=`<div class="mfotos">${[0,1].slice(0,n).map(i=>`<figure><img src="${fotoDe(k,i)}" alt="${i?'Posição final':'Posição inicial'}" loading="lazy"><figcaption>${i?'2 · Fim':'1 · Início'}</figcaption></figure>`).join('')}</div>`}
   if(m.tel&&m.aprox&&(!vu||MT.t==='fotos'))h+='<p class="mu xs" style="margin:-4px 2px 10px">A imagem mostra uma variação próxima deste exercício.</p>';
+  return h+midiaInfo(k,m)}
+function midiaInfo(k,m){let h='';
   if(m.tm)h+=`<div class="card mus"><b>Músculos</b><div class="row sm"><i class="dot on"></i><span>${esc(m.tm.charAt(0).toUpperCase()+m.tm.slice(1))}</span></div></div>`;
   if((m.p&&m.p.length)||(m.s&&m.s.length))h+=`<div class="card mus"><b>Músculos</b>${m.p&&m.p.length?`<div class="row sm"><i class="dot on"></i><span><b>Principal:</b> ${m.p.map(esc).join(', ')}</span></div>`:''}${m.s&&m.s.length?`<div class="row sm"><i class="dot"></i><span><b>Ajudam:</b> ${m.s.map(esc).join(', ')}</span></div>`:''}</div>`;
   const mt=MEDIA[k]&&MEDIA[k].t?MEDIA[k].t.split(/\n+/).map(q=>q.trim()).filter(Boolean):null;const cc=mt||m.c;
   if(cc&&cc.length)h+=`<div class="card"><b>Como fazer</b>${mt?'<span class="mu xs"> · do seu treinador</span>':''}<ol class="mpassos">${cc.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`;
   if(!mt&&m.e&&m.e.length)h+=`<div class="card"><b>Evite</b><ul class="mpassos">${m.e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
   return h}
+/* prévia do exercício: abre por cima ao tocar na foto, sem sair da tela (lista de adicionar, editar treino, janela do exercício, execução) */
+function pvBtn(k,nm,inner,extra){return`<button class="thb" data-act="exPrev" data-k="${esc(k||'')}" data-nm="${esc(nm)}" ${extra||''} aria-label="Ver o exercício: ${esc(nm)}">${inner}${k&&videoOf(k)?'<span class="vb" aria-hidden="true">▶</span>':''}</button>`}
+function exPrevHTML(k,meta){const m=k&&MIDIA[k],vu=k&&videoOf(k);let h=meta?`<div class="mu sm" style="margin:-6px 0 10px">${esc(meta)}</div>`:'';
+  if(m&&m.f){const n=Math.min(m.n||1,2);h+=`<div class="mfotos">${[0,1].slice(0,n).map(i=>`<figure><img src="${fotoDe(k,i)}" alt="${i?'Posição final':'Posição inicial'}" loading="lazy"><figcaption>${i?'2 · Fim':'1 · Início'}</figcaption></figure>`).join('')}</div>`;
+    if(m.tel&&m.aprox)h+='<p class="mu xs" style="margin:-4px 2px 10px">A imagem mostra uma variação próxima deste exercício.</p>'}
+  if(vu)h+=`<div style="margin:2px 0 10px"><b class="sm">Vídeo do coach</b>${videoHTML(vu)}</div>`;
+  if(m)h+=midiaInfo(k,m);
+  if(!m&&!vu)h+='<div class="empty" style="padding:18px 0">Este exercício ainda não tem fotos nem vídeo.</div>';
+  if(m&&m.f&&!m.tel)h+=`<p class="mu xs" style="margin:2px 2px 0">${esc(MIDIA_CREDITO)}</p>`;
+  return h}
+ACT.exPrev=d=>{const k=d.k||'',c=k&&allCatalog().find(x=>x.id===k),meta=c?[c.grp,c.eq].filter(x=>x&&x!=='—').join(' · '):'';
+  const back=d.back==='se'?()=>seSheet(d.pid,d.eid):null;let btns,body=exPrevHTML(k,meta);
+  if(d.cid&&d.pk==='sel'){const on=PK.sel.includes(d.cid);if(on)body='<div class="ok sm b" style="margin:-6px 0 10px">✓ Selecionado para adicionar</div>'+body;
+    btns=[{label:'Fechar'},{label:on?'Desmarcar':'Selecionar',cls:on?'':'pri',fn:()=>ACT.pkTog({cid:d.cid})}]}
+  else if(d.cid&&d.pk==='fix')btns=[{label:'Fechar'},{label:d.mode==='insert'?'Inserir este':'Trocar por este',cls:'pri',fn:()=>ACT.pick(d)}];
+  else btns=[{label:'Fechar',cls:'pri',fn:back}];
+  modal(esc(d.nm||'Exercício'),body,btns)};
 VIEWS.catex=function({cid}){const c=allCatalog().find(x=>x.id===cid);if(!c)return hdr('Exercício','',true)+'<div class="empty">Não encontrado</div>';const m=MIDIA[cid];
   let h=hdr(c.name,esc([c.cat,c.grp,c.eq].filter(Boolean).join(' · ')),true);
   h+=m?midiaDetail(cid,m):'<div class="empty">Sem fotos ou instruções para este exercício.</div>';
@@ -686,8 +706,8 @@ function pkList(prm){const r=pkResults();const a=`data-pid="${prm.pid}" data-sid
   const p=planById(prm.pid),s=p&&sessIn(p,prm.sid),inS=new Set(s?s.exercises.map(e=>e.cat).filter(Boolean):[]);
   const fixed=prm.mode==='swap'||prm.mode==='insert';
   let sel;const row=c=>{const u=fotoDe(c.id,0),has=!fixed&&inS.has(c.id),lu=lastUsed(c.id);
-    return`<div class="li3">${u?`<button class="thb" data-act="go" data-v="catex" data-cid="${esc(c.id)}" aria-label="Ver ${esc(c.name)}"><img class="thumb" src="${u}" alt="" loading="lazy" style="width:52px;height:52px"></button>`:`<span class="thumb ph" style="width:52px;height:52px">${KIND_ICON[c.kind]}</span>`}<span class="t"><b>${esc(c.name)}</b><span class="mu sm">${esc([c.grp,c.eq].filter(Boolean).join(' · '))}${lu?' · '+agoTxt(lu):''}${c.custom?' · ★ personalizado':''}</span></span>${has?`<span class="addb ok" aria-label="Já está no treino">✓</span>`:fixed?`<button class="addb" data-act="pick" data-cid="${esc(c.id)}" ${a} aria-label="${prm.mode==='swap'?'Trocar por':'Adicionar'} ${esc(c.name)}">${prm.mode==='swap'?'⇄':'+'}</button>`:(sel=PK.sel.includes(c.id),`<button class="addb${sel?' ok':''}" data-act="pkTog" data-cid="${esc(c.id)}" aria-pressed="${sel}" aria-label="${sel?'Desmarcar':'Selecionar'} ${esc(c.name)}">${sel?'✓':'+'}</button>`)}</div>`};
-  return`<div class="mu sm b" style="margin:2px 2px 6px">${r.length} resultado${r.length===1?'':'s'}</div>`+(r.length?'':'<div class="empty">Nada encontrado.</div>')+(r.length?`<div class="card list">${r.slice(0,120).map(row).join('')}</div>`:'')+(r.length>120?`<div class="mu sm">+${r.length-120} resultados — refine a busca</div>`:'')+(fixed?'':`<div style="height:72px"></div><div class="pkbar"><button class="btn pri block big" data-act="pkAdd" data-pid="${prm.pid}" data-sid="${prm.sid}" ${ua()} ${PK.sel.length?'':'disabled'}>Adicionar${PK.sel.length?' ('+PK.sel.length+')':''}</button></div>`)}
+    return`<div class="li3">${pvBtn(c.id,c.name,u?`<img class="thumb" src="${u}" alt="" loading="lazy" style="width:52px;height:52px">`:`<span class="thumb ph" style="width:52px;height:52px">${KIND_ICON[c.kind]}</span>`,`data-cid="${esc(c.id)}" data-pk="${has?'':fixed?'fix':'sel'}" ${a}`)}<span class="t"><b>${esc(c.name)}</b><span class="mu sm">${esc([c.grp,c.eq].filter(Boolean).join(' · '))}${lu?' · '+agoTxt(lu):''}${c.custom?' · ★ personalizado':''}</span></span>${has?`<span class="addb ok" aria-label="Já está no treino">✓</span>`:fixed?`<button class="addb" data-act="pick" data-cid="${esc(c.id)}" ${a} aria-label="${prm.mode==='swap'?'Trocar por':'Adicionar'} ${esc(c.name)}">${prm.mode==='swap'?'⇄':'+'}</button>`:(sel=PK.sel.includes(c.id),`<button class="addb${sel?' ok':''}" data-act="pkTog" data-cid="${esc(c.id)}" aria-pressed="${sel}" aria-label="${sel?'Desmarcar':'Selecionar'} ${esc(c.name)}">${sel?'✓':'+'}</button>`)}</div>`};
+  return`<div class="mu sm b" style="margin:2px 2px 6px">${r.length} resultado${r.length===1?'':'s'}${r.length?'<span style="font-weight:400"> · toque na foto para ver o exercício</span>':''}</div>`+(r.length?'':'<div class="empty">Nada encontrado.</div>')+(r.length?`<div class="card list">${r.slice(0,120).map(row).join('')}</div>`:'')+(r.length>120?`<div class="mu sm">+${r.length-120} resultados — refine a busca</div>`:'')+(fixed?'':`<div style="height:72px"></div><div class="pkbar"><button class="btn pri block big" data-act="pkAdd" data-pid="${prm.pid}" data-sid="${prm.sid}" ${ua()} ${PK.sel.length?'':'disabled'}>Adicionar${PK.sel.length?' ('+PK.sel.length+')':''}</button></div>`)}
 VIEWS.picker=function(prm){const cats=['','Musculação','Cardio','Core','Crossfit'].concat(CUSTOM_CAT.length?['Meus']:[]);const base=pkBase();
   const grps=[...new Set(base.map(c=>c.grp).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'pt'));
   const eqs=[...new Set(base.filter(c=>!PK.grp||c.grp===PK.grp).map(c=>c.eq).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'pt'));

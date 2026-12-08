@@ -396,3 +396,4 @@ html[data-theme=light] .xchk.on{color:#fff}
 .xk span{min-width:104px}
 .xk .xv{font-size:17px;font-weight:700;color:var(--tx)}
 .xk.xs{margin-top:8px}
+.thb{position:relative}.thb .vb{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:9px;background:var(--ac);color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--s1)}
