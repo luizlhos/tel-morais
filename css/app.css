@@ -400,3 +400,7 @@ html[data-theme=light] .xchk.on{color:#fff}
 .avq{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.avq svg{flex:none;color:var(--ac2)}.avq .lnk{padding:4px 0 0;text-align:left}
 .avrem{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,var(--s1))}
 nav button.dot{position:relative}nav button.dot::after{content:'';position:absolute;top:6px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 2px var(--bg)}
+.imp-row{padding:10px 0;border-top:1px solid var(--s3)}.imp-row:first-child{border-top:none}.imp-raw{font-style:italic;color:var(--mu);font-size:14px;min-width:0;overflow-wrap:anywhere}
+.pill.imp-ok{background:var(--ac2);color:#0b1a33}.pill.imp-duv{background:var(--warn);color:#201800}.pill.imp-no{background:var(--bad);color:#fff}
+.imp-opts{margin-top:6px}.imp-opt{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:15px;cursor:pointer}.imp-opt input{width:auto;flex:none}
+.imp-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.imp-num label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mu)}.imp-num input{padding:8px 10px;font-size:15px}
