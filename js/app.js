@@ -1,4 +1,4 @@
-const APP_VERSION='2.29.1';
+const APP_VERSION='2.30.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -642,7 +642,7 @@ ACT.exPrev=d=>{const k=d.k||'',c=k&&allCatalog().find(x=>x.id===k),meta=c?[c.grp
   const back=d.back==='se'?()=>seSheet(d.pid,d.eid):null;let btns,body=exPrevHTML(k,meta);
   if(d.cid&&d.pk==='sel'){const on=PK.sel.includes(d.cid);if(on)body='<div class="ok sm b" style="margin:-6px 0 10px">✓ Selecionado para adicionar</div>'+body;
     btns=[{label:'Fechar'},{label:on?'Desmarcar':'Selecionar',cls:on?'':'pri',fn:()=>ACT.pkTog({cid:d.cid})}]}
-  else if(d.cid&&d.pk==='fix')btns=[{label:'Fechar'},{label:d.mode==='insert'?'Inserir este':'Trocar por este',cls:'pri',fn:()=>ACT.pick(d)}];
+  else if(d.cid&&d.pk==='fix')btns=[{label:'Fechar'},{label:d.mode==='insert'?'Inserir este':d.mode==='imp'?'Escolher este':'Trocar por este',cls:'pri',fn:()=>ACT.pick(d)}];
   else btns=[{label:'Fechar',cls:'pri',fn:back}];
   modal(esc(d.nm||'Exercício'),body,btns)};
 VIEWS.catex=function({cid}){const c=allCatalog().find(x=>x.id===cid);if(!c)return hdr('Exercício','',true)+'<div class="empty">Não encontrado</div>';const m=MIDIA[cid];
@@ -704,7 +704,7 @@ function lastUsed(cid){for(let i=S.logs.length-1;i>=0;i--){const L=S.logs[i];if(
 function agoTxt(d){if(!d)return'';const n=Math.round((Date.now()-pISO(d).getTime())/864e5);return n<=0?'usado hoje':n===1?'usado ontem':n<30?`usado há ${n} dias`:`usado em ${dshort(d)}`}
 function pkList(prm){const r=pkResults();const a=`data-pid="${prm.pid}" data-sid="${prm.sid}" data-eid="${prm.eid||''}" data-mode="${prm.mode||''}" ${ua()}`;
   const p=planById(prm.pid),s=p&&sessIn(p,prm.sid),inS=new Set(s?s.exercises.map(e=>e.cat).filter(Boolean):[]);
-  const fixed=prm.mode==='swap'||prm.mode==='insert';
+  const fixed=prm.mode==='swap'||prm.mode==='insert'||prm.mode==='imp';
   let sel;const row=c=>{const u=fotoDe(c.id,0),has=!fixed&&inS.has(c.id),lu=lastUsed(c.id);
     return`<div class="li3">${pvBtn(c.id,c.name,u?`<img class="thumb" src="${u}" alt="" loading="lazy" style="width:52px;height:52px">`:`<span class="thumb ph" style="width:52px;height:52px">${KIND_ICON[c.kind]}</span>`,`data-cid="${esc(c.id)}" data-pk="${has?'':fixed?'fix':'sel'}" ${a}`)}<span class="t"><b>${esc(c.name)}</b><span class="mu sm">${esc([c.grp,c.eq].filter(Boolean).join(' · '))}${lu?' · '+agoTxt(lu):''}${c.custom?' · ★ personalizado':''}</span></span>${has?`<span class="addb ok" aria-label="Já está no treino">✓</span>`:fixed?`<button class="addb" data-act="pick" data-cid="${esc(c.id)}" ${a} aria-label="${prm.mode==='swap'?'Trocar por':'Adicionar'} ${esc(c.name)}">${prm.mode==='swap'?'⇄':'+'}</button>`:(sel=PK.sel.includes(c.id),`<button class="addb${sel?' ok':''}" data-act="pkTog" data-cid="${esc(c.id)}" aria-pressed="${sel}" aria-label="${sel?'Desmarcar':'Selecionar'} ${esc(c.name)}">${sel?'✓':'+'}</button>`)}</div>`};
   return`<div class="mu sm b" style="margin:2px 2px 6px">${r.length} resultado${r.length===1?'':'s'}${r.length?'<span style="font-weight:400"> · toque na foto para ver o exercício</span>':''}</div>`+(r.length?'':'<div class="empty">Nada encontrado.</div>')+(r.length?`<div class="card list">${r.slice(0,120).map(row).join('')}</div>`:'')+(r.length>120?`<div class="mu sm">+${r.length-120} resultados — refine a busca</div>`:'')+(fixed?'':`<div style="height:72px"></div><div class="pkbar"><button class="btn pri block big" data-act="pkAdd" data-pid="${prm.pid}" data-sid="${prm.sid}" ${ua()} ${PK.sel.length?'':'disabled'}>Adicionar${PK.sel.length?' ('+PK.sel.length+')':''}</button></div>`)}
@@ -712,7 +712,7 @@ VIEWS.picker=function(prm){const cats=['','Musculação','Cardio','Core','Crossf
   const grps=[...new Set(base.map(c=>c.grp).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'pt'));
   const eqs=[...new Set(base.filter(c=>!PK.grp||c.grp===PK.grp).map(c=>c.eq).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'pt'));
   const p=planById(prm.pid),s=p&&sessIn(p,prm.sid),sw=prm.mode==='swap'&&p&&exIn(p,prm.eid);
-  const title=prm.mode==='insert'?'Inserir movimento':sw?'Trocar exercício':'Adicionar exercício';
+  const title=prm.mode==='insert'?'Inserir movimento':prm.mode==='imp'?'Escolher exercício':sw?'Trocar exercício':'Adicionar exercício';
   const sub=sw?'no lugar de '+esc(sw.e.name):s?'ao '+esc(s.name)+' · '+allCatalog().length+' exercícios':allCatalog().length+' exercícios';
   const chip=(act,k,v,l)=>`<button class="chip ${PK[k]===v?'on':''}" data-act="${act}" data-k="${k}" data-c="${esc(v)}">${esc(l)}</button>`;
   let h=hdr(title,sub,true);
