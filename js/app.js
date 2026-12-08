@@ -1,4 +1,4 @@
-const APP_VERSION='2.31.0';
+const APP_VERSION='2.31.1';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -1663,6 +1663,14 @@ function msgAnam(name){return`Olá, ${firstName(name)}! Para eu montar o seu tre
 function userRow(u){const st=uStatus(u),i=u.info||{},m=u.role==='master';
   const sub=[m?'master':'',i.goal_group,lbl(MODS,i.modality),`${u.workouts} treino(s)`,'último: '+(u.last_workout?dshort(String(u.last_workout)):'—'),'visto '+rel(u.last_seen_at)].filter(Boolean).map(esc).join(' · ');
   return`<div class="li tap" data-act="go" data-v="user" data-id="${u.id}"><span class="pill" style="min-width:12px;background:${m?'var(--ac)':STC[st]};padding:5px"></span><div class="t"><b>${esc(u.name)}</b><span class="mu sm">${sub}${!m&&st!=='ativo'?` · <span style="color:${st==='encerrado'?'var(--bad)':'var(--warn)'}">${lbl(STS,st).toLowerCase()}</span>`:''}${i.billing_blocked&&!u.active?' · <span style="color:var(--bad)">🔒 bloqueado (atraso)</span>':''}</span></div>${i.phone?`<button class="btn smb" data-act="openWa" data-u="${esc(waURL(i.phone))}" aria-label="WhatsApp de ${esc(u.name)}">💬</button>`:''}<span class="mu">›</span></div>`}
+/* campos vazios da ficha completados pelo questionário mais recente (só na tela; grava ao Salvar) */
+const CI_GOAL={emagrecimento:'Emagrecimento',hipertrofia:'Hipertrofia',recomposicao:'Recomposição',condicionamento:'Condicionamento',saude:'Saúde'};
+async function lastQ(uid){try{const c=window.AV&&AV.cache&&AV.cache.byUser[uid];if(c&&c.list)return c.list[0]||null;
+  const{data}=await SB.from('assessments').select('answers,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(1);return data&&data[0]||null}catch(e){return null}}
+function ciFromQ(info,Q){const out={info:Object.assign({},info),keys:[],at:''};
+  const a=Q&&Q.answers;if(!a)return out;const I=out.info,add=(k,v,l)=>{if(!I[k]&&v){I[k]=v;out.keys.push(l)}};
+  const ph=a.whatsapp?normPhone(a.whatsapp):null;add('phone',ph||null,'WhatsApp');add('birth_date',/^\d{4}-\d{2}-\d{2}$/.test(a.birth||'')?a.birth:null,'Nascimento');
+  add('gender',a.sex==='M'||a.sex==='F'?a.sex:null,'Gênero');add('goal_group',CI_GOAL[a.goal]||null,'Grupo');out.at=new Date(Q.created_at).toLocaleDateString('pt-BR');return out}
 /* formulário de dados do aluno (usado no "Novo aluno" e no "Editar") */
 function infoForm(i,withStatus){i=i||{};const gs=groupsOf();
   return`<div class="grid2"><label class="f"><span>WhatsApp (DDD + número)</span><input id="ciPhone" type="tel" inputmode="tel" maxlength="20" placeholder="(81) 99999-0000" value="${esc(i.phone?fmtPhone(i.phone):'')}"></label><label class="f"><span>Nascimento (DD/MM/AAAA)</span><input id="ciBirth" inputmode="numeric" data-mask="date" maxlength="10" value="${esc(isoToBR(i.birth_date))}"></label></div>
@@ -1721,8 +1729,8 @@ document.addEventListener('change',ev=>{const t=ev.target;if(t.id==='uGrp'){UF.g
 Object.assign(ACT,{
   reloadUsers:()=>{USERS=null;for(const k in UB)delete UB[k];for(const k in UH)delete UH[k];for(const k in NOTES)delete NOTES[k];render()},
   openWa:d=>openWa(d.u),
-  editInfo:d=>{const u=USERS.list.find(x=>x.id===d.id);if(!u)return;
-    modal('Dados de '+esc(firstName(u.name)),infoForm(Object.assign({status:uStatus(u)},u.info||{}),true),[{label:'Cancelar'},{label:'Salvar',cls:'pri',keep:true,fn:busy(async()=>{const o=readInfoForm();
+  editInfo:async d=>{const u=USERS.list.find(x=>x.id===d.id);if(!u)return;const F=ciFromQ(Object.assign({status:uStatus(u)},u.info||{}),await lastQ(u.id));
+    modal('Dados de '+esc(firstName(u.name)),(F.keys.length?`<div class="av-note" style="margin-top:0">📋 ${esc(F.keys.length<2?F.keys.join(''):F.keys.slice(0,-1).join(', ')+' e '+F.keys[F.keys.length-1])} ${F.keys.length===1?'veio':'vieram'} do questionário de ${esc(F.at)}. Confira e toque em Salvar.</div>`:'')+infoForm(F.info,true),[{label:'Cancelar'},{label:'Salvar',cls:'pri',keep:true,fn:busy(async()=>{const o=readInfoForm();
       const{error}=await SB.from('client_info').upsert(Object.assign({user_id:u.id,updated_by:ME.id,updated_at:new Date().toISOString()},o));if(error)throw new Error(friendlyErr(error));
       let note='';if(o.status==='encerrado'&&u.active){await adminCall({action:'set_active',user_id:u.id,active:false});note=' · acesso desativado'}
       else if(o.status!=='encerrado'&&!u.active){await adminCall({action:'set_active',user_id:u.id,active:true});note=' · acesso reativado'}
