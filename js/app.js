@@ -1,4 +1,4 @@
-const APP_VERSION='2.30.0';
+const APP_VERSION='2.31.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -1962,7 +1962,7 @@ async function loadAcomp2(){
 function r0trial(u,t){return u.active&&uStatus(u)==='ativo'&&t?t:null}
 function acRow(u,doc,logs,avDate,finLate,trial){const T=todayISO(),prog=doc&&doc.program,st=doc&&doc.state||{};
   const lib=prog&&Array.isArray(prog.plans)?prog:null,p=lib&&lib.plans.find(x=>x.id===lib.activeId)||null;
-  const perWeek=p&&p.sessions?p.sessions.length:0,N=p?weeksOf(p):0,w=p&&st.prog&&st.prog[p.id]?+st.prog[p.id].week||1:1;
+  const perWeek=p&&!isSem(p)&&p.freq?+p.freq:p&&p.sessions?p.sessions.length:0,N=p?weeksOf(p):0,w=p&&st.prog&&st.prog[p.id]?+st.prog[p.id].week||1:1;
   const ev=lib&&lib.anam&&lib.anam.evals||[];let lastAv=avDate||null;ev.forEach(x=>{if(x.date&&(!lastAv||x.date>lastAv))lastAv=x.date});
   const inDays=n=>logs.filter(L=>L.date&&dDiff(L.date,T)<n).length;
   const wk=[0,1,2,3].map(k=>logs.filter(L=>{const d=dDiff(L.date,T);return d>=k*7&&d<k*7+7}).length);
