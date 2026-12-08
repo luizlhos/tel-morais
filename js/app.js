@@ -1,4 +1,4 @@
-const APP_VERSION='2.32.0';
+const APP_VERSION='2.32.1';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -1675,20 +1675,19 @@ function ciFromQ(info,Q){const out={info:Object.assign({},info),keys:[],at:''};
 function infoForm(i,withStatus){i=i||{};const gs=groupsOf();
   return`<div class="grid2"><label class="f"><span>WhatsApp (DDD + número)</span><input id="ciPhone" type="tel" inputmode="tel" maxlength="20" placeholder="(81) 99999-0000" value="${esc(i.phone?fmtPhone(i.phone):'')}"></label><label class="f"><span>Nascimento (DD/MM/AAAA)</span><input id="ciBirth" inputmode="numeric" data-mask="date" maxlength="10" value="${esc(isoToBR(i.birth_date))}"></label></div>
   <div class="grid2"><label class="f"><span>Gênero</span>${sel('',GENDERS,i.gender||'','id="ciGender"')}</label><label class="f"><span>Modalidade</span>${sel('',MODS,i.modality||'','id="ciMod"')}</label></div>
-  <div class="grid2"><label class="f"><span>Grupo / objetivo</span><input id="ciGroup" maxlength="40" list="ciGroups" placeholder="ex: Hipertrofia" value="${esc(i.goal_group||'')}"><datalist id="ciGroups">${['Hipertrofia','Emagrecimento','Condicionamento','Saúde',...gs].filter((v,k,a)=>a.indexOf(v)===k).map(g=>`<option value="${esc(g)}">`).join('')}</datalist></label><label class="f"><span>Início (DD/MM/AAAA)</span><input id="ciStart" inputmode="numeric" data-mask="date" maxlength="10" value="${esc(isoToBR(i.start_date||(withStatus?'':iso(new Date()))))}"></label></div>
+  <div class="grid2"><label class="f"><span>Grupo / objetivo</span><input id="ciGroup" maxlength="40" list="ciGroups" placeholder="ex: Hipertrofia" value="${esc(i.goal_group||'')}"><datalist id="ciGroups">${['Hipertrofia','Emagrecimento','Condicionamento','Saúde',...gs].filter((v,k,a)=>a.indexOf(v)===k).map(g=>`<option value="${esc(g)}">`).join('')}</datalist></label><label class="f"><span>Cadastro</span><input id="ciStart" readonly tabindex="-1" aria-readonly="true" style="opacity:.6;pointer-events:none" value="${esc(i.start_date?isoToBR(i.start_date):(withStatus?'—':isoToBR(iso(new Date()))))}"></label></div>
   ${withStatus?`<label class="f"><span>Situação</span>${sel('',STS,i.status||'ativo','id="ciStatus"')}</label><p class="mu xs" style="margin:4px 2px 0"><b>Pausado</b>: mantém o acesso, mas fica fora dos alertas e da cobrança. <b>Encerrado</b>: desativa o acesso ao app; o histórico é mantido.</p>`:''}`}
 function readInfoForm(){const v=id=>{const e=$('#'+id);return e?e.value.trim():''};
   const phone=normPhone(v('ciPhone'));if(phone===false)throw new Error('WhatsApp inválido — use DDD + número, ex: (81) 99999-0000');
   const bd=v('ciBirth'),birth=bd?brToISO(bd):null;if(bd&&!birth)throw new Error('Data de nascimento inválida (DD/MM/AAAA)');if(birth&&birth>iso(new Date()))throw new Error('Data de nascimento no futuro');
-  const sd=v('ciStart'),start=sd?brToISO(sd):null;if(sd&&!start)throw new Error('Data de início inválida (DD/MM/AAAA)');
-  const o={phone,birth_date:birth,gender:v('ciGender')||null,goal_group:v('ciGroup').slice(0,40)||null,modality:v('ciMod')||null,start_date:start};
+  const o={phone,birth_date:birth,gender:v('ciGender')||null,goal_group:v('ciGroup').slice(0,40)||null,modality:v('ciMod')||null};
   if($('#ciStatus'))o.status=v('ciStatus');return o}
 /* cards da ficha do aluno (master) */
 function infoCard(u){const i=u.info,st=uStatus(u),r=(k,x)=>x?`<div class="row" style="margin-top:6px"><span class="sp">${k}</span><b>${x}</b></div>`:'';
   let h=`<h3>Dados do aluno</h3><div class="card">`;
   h+=`<div class="row"><span class="sp">Situação</span><b style="color:${st==='ativo'?'var(--ok)':st==='pausado'?'var(--warn)':'var(--bad)'}">${lbl(STS,st)}</b></div>`;
   if(i){const a=i.birth_date?ageAt(i.birth_date):null;
-    h+=r('WhatsApp',esc(fmtPhone(i.phone)))+r('Nascimento',i.birth_date?esc(isoToBR(i.birth_date))+(a!=null?` <span class="mu sm">(${a} anos)</span>`:''):'')+r('Gênero',esc(lbl(GENDERS,i.gender)))+r('Grupo',esc(i.goal_group||''))+r('Modalidade',esc(lbl(MODS,i.modality)))+r('Início',esc(isoToBR(i.start_date)))}
+    h+=r('WhatsApp',esc(fmtPhone(i.phone)))+r('Nascimento',i.birth_date?esc(isoToBR(i.birth_date))+(a!=null?` <span class="mu sm">(${a} anos)</span>`:''):'')+r('Gênero',esc(lbl(GENDERS,i.gender)))+r('Grupo',esc(i.goal_group||''))+r('Modalidade',esc(lbl(MODS,i.modality)))+r('Cadastro',esc(isoToBR(i.start_date)))}
   else h+=`<div class="mu sm" style="margin-top:6px">Cadastro ainda não preenchido.</div>`;
   h+=`<div style="height:10px"></div><button class="btn block" data-act="editInfo" data-id="${u.id}">✏️ ${i?'Editar dados':'Preencher dados'}</button>`;
   if(i&&i.phone)h+=`<div class="grid2" style="margin-top:8px"><button class="btn block" data-act="openWa" data-u="${esc(waURL(i.phone))}">💬 WhatsApp</button><button class="btn block" data-act="openWa" data-u="${esc(waURL(i.phone,msgAnam(u.name)))}">📋 Pedir avaliação</button></div><button class="btn block" style="margin-top:8px" data-act="openWa" data-u="${esc(waURL(i.phone,msgAccess(u.name,u.email)))}">🔗 Reenviar link do app</button>`;
@@ -1717,7 +1716,7 @@ function cadHook(){if(WANT_AV&&ME.role!=='master'){WANT_AV=false;V.tab='perfil';
     if(V.tab==='perfil'&&!V.stack.length)render()})}
 function myInfoCard(){const i=MYINFO&&MYINFO.uid===ME.id&&MYINFO.data;if(!i)return'';const C=(window.AV&&AV.CFG)||{};
   const r=(k,x)=>x?`<div class="row" style="margin-top:6px"><span class="sp">${k}</span><b>${x}</b></div>`:'';
-  return`<h3>Meu cadastro</h3><div class="card">${r('WhatsApp',esc(fmtPhone(i.phone)))+r('Nascimento',esc(isoToBR(i.birth_date)))+r('Gênero',esc(lbl(GENDERS,i.gender)))+r('Grupo',esc(i.goal_group||''))+r('Modalidade',esc(lbl(MODS,i.modality)))+r('Início',esc(isoToBR(i.start_date)))}
+  return`<h3>Meu cadastro</h3><div class="card">${r('WhatsApp',esc(fmtPhone(i.phone)))+r('Nascimento',esc(isoToBR(i.birth_date)))+r('Gênero',esc(lbl(GENDERS,i.gender)))+r('Grupo',esc(i.goal_group||''))+r('Modalidade',esc(lbl(MODS,i.modality)))+r('Cadastro',esc(isoToBR(i.start_date)))}
     <div class="mu xs" style="margin-top:8px">Dados cadastrados por ${esc(C.CONTROLLER||'seu treinador')} para contato e acompanhamento do seu treino. Para corrigir ou pedir a exclusão, fale com o seu treinador${C.CONTACT?' ou escreva para '+esc(C.CONTACT):''}.</div></div>`}
 if(/^#avaliacao$/.test(location.hash)){WANT_AV=true;history.replaceState(null,'',location.pathname+location.search)}
 document.addEventListener('input',ev=>{if(ev.target.id==='uSearch'){UF.q=ev.target.value;const q=normTxt(UF.q);document.querySelectorAll('#uList [data-v="user"]').forEach(r=>{const u=USERS.list.find(x=>x.id===r.dataset.id);r.hidden=!!q&&!(u&&normTxt(u.name).includes(q))})}});
