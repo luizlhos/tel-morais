@@ -19,7 +19,7 @@
     CONTACT: '',                     // e-mail do encarregado, para pedidos de privacidade. Mostrado no termo se preenchido
     FN: 'public-intake',             // Edge Function pública
     BUCKET: 'assessment-photos',
-    CONSENT_VERSION: 'v2-2026-12',   // mude ao alterar o texto do termo
+    CONSENT_VERSION: 'v3-2026-12',   // mude ao alterar o texto do termo
     TURNSTILE_SITEKEY: '',           // opcional: chave do Cloudflare Turnstile (anti-robô). Vazio = desligado
   };
 
@@ -108,6 +108,8 @@
     state: null,           // tela pública: {mode:'form'|'sent'|'activate', ...}
     draft: { name: '', email: '', a: {}, consent: false },
     cache: { mine: null, byUser: {}, all: null, det: {} },
+    pend: {},              // fotos escolhidas e ainda não salvas (só neste aparelho): {<id avaliação>: {front: {blob, url}}}
+    cmp: { ids: [], v: 'front' }, // comparar duas avaliações no histórico
     cf: '', cooldown: 0,
     QS, CFG,
   };
@@ -194,6 +196,13 @@
 .gp-ul{margin:0;padding:0;list-style:none}.gp-ul li{padding:5px 0 5px 24px;position:relative;font-size:14px;line-height:1.35}.gp-ul li:before{content:'✓';position:absolute;left:0;color:var(--ac);font-weight:700}
 .av-note{background:var(--s2);border-left:4px solid var(--ac);border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
 .av-top{display:flex;gap:10px;align-items:center;margin:8px 0 4px}
+.av-chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;vertical-align:middle;white-space:nowrap}.av-chip.warn{background:var(--warn);color:#201800}.av-chip.ac{background:var(--ac);color:#fff}.av-chip.ok{background:var(--ac2,var(--ac));color:#0b1a33}
+.av-ph .ph{position:relative}.av-st{position:absolute;left:6px;top:6px;z-index:1;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px}.av-st.lock{background:rgba(11,15,24,.85);color:var(--ac2,var(--ac))}.av-st.pend{background:var(--warn);color:#201800}
+.av-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.av-2 .btn{margin:0}.av-ph .av-2{gap:4px;margin-top:4px}.av-ph .av-2 .btn{margin:0;padding-left:4px;padding-right:4px}
+.av-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.av-step{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--s3)}.av-step:first-of-type{margin-top:8px}.av-step .n{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--s2);color:var(--mu)}.av-step.done .n{background:var(--ac2,var(--ac));color:#0b1a33}.av-step.now .n{background:var(--ac);color:#fff}.av-step.wait .n{color:var(--warn)}.av-step .lnk{padding:4px 0 0}
+.av-ck{width:28px;height:28px;flex:none;border-radius:8px;border:2px solid var(--s3);background:transparent;color:#fff;font-weight:700;cursor:pointer}.av-ck.on{background:var(--ac);border-color:var(--ac)}
+.av-cmpf{margin:0}.av-cmpf .ph{position:relative;aspect-ratio:3/4;border-radius:10px;background:var(--s2);display:flex;align-items:center;justify-content:center;overflow:hidden}.av-cmpf img{width:100%;height:100%;object-fit:cover}.av-cmpf svg{width:40%;opacity:.7}.av-cmpf figcaption{text-align:center;margin-top:4px}
 html[data-theme=light] .av-n{color:#fff}
 html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
 `;
@@ -268,7 +277,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     if (mode === 'master') return 'Confirmo que o cliente foi informado e autorizou o registro destes dados pessoais, inclusive de saúde, para elaboração do plano alimentar e de treino.';
     const who = CFG.CONTROLLER ? esc(CFG.CONTROLLER) : 'o profissional responsável pelo seu acompanhamento';
     const dpo = CFG.DPO ? 'com o encarregado de dados, ' + esc(CFG.DPO) + (CFG.CONTACT ? ', pelo e-mail ' + esc(CFG.CONTACT) : '') : CFG.CONTACT ? 'pelo e-mail ' + esc(CFG.CONTACT) : 'falando com o profissional';
-    return `Declaro ter 18 anos ou mais e autorizo ${who} a tratar meus dados pessoais, inclusive <b>dados de saúde e fotos</b> (dados sensíveis), para elaborar meu plano alimentar e de treino. Os dados ficam acessíveis só a mim e ao profissional responsável. Posso revogar este consentimento e pedir a exclusão dos meus dados a qualquer momento pelo próprio app (Minha avaliação → Excluir) ou ${dpo}.`;
+    return `Declaro ter 18 anos ou mais e autorizo ${who} a tratar meus dados pessoais, inclusive <b>dados de saúde e fotos</b> (dados sensíveis), para elaborar meu plano alimentar e de treino. Os dados ficam acessíveis só a mim e ao profissional responsável. Posso revogar este consentimento e pedir a exclusão dos meus dados a qualquer momento, pelo próprio app (Ajustes › Privacidade) ou ${dpo}.`;
   }
   function applyLgpd(d) {
     CFG.CONTROLLER = (d && d.controller_name) || ''; CFG.DPO = (d && d.dpo_name) || ''; CFG.CONTACT = (d && d.dpo_email) || '';
@@ -401,11 +410,18 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
       const uid = mode === 'master' ? ctx.uid : ME.id;
       const nm = (AV.draft.name || '').replace(/\s+/g, ' ').trim(), oldNm = mode === 'master' ? (ctx.name || '') : (ME.name || '');
       if (nm && nm !== oldNm && window.setProfileName) { try { await window.setProfileName(uid, nm); if (ctx) ctx.name = nm; } catch (e) { toast('Avaliação salva, mas o nome não foi alterado: ' + e.message); } }
+      if (mode === 'master' && ctx && ctx.edit) {
+        const { error: ue } = await SB.from('assessments').update({ weight_kg: out.weight, height_cm: out.height, bf_scale_pct: out.bf_scale ?? null, answers: out }).eq('id', ctx.edit);
+        if (ue) throw new Error(friendlyErr(ue));
+        clearDraft(); lastFormKey = null; delete AV.cache.det[ctx.edit]; AV.cache.mine = null; delete AV.cache.byUser[uid]; AV.cache.all = null;
+        toast('Respostas atualizadas'); V.stack.pop(); render(); return;
+      }
       const row = { user_id: uid, created_by: ME.id, source: mode === 'master' ? 'master' : 'self', weight_kg: out.weight, height_cm: out.height, bf_scale_pct: out.bf_scale ?? null, answers: out, consent_version: CFG.CONSENT_VERSION, consent_at: new Date().toISOString() };
+      if (mode === 'master') Object.assign(row, { status: 'analisada', sent_at: row.consent_at, reviewed_at: row.consent_at, reviewed_by: ME.id });
       const { data, error } = await SB.from('assessments').insert(row).select('id').single();
       if (error) throw new Error(friendlyErr(error));
       clearDraft(); AV.cache.mine = null; delete AV.cache.byUser[uid]; AV.cache.all = null;
-      toast('Avaliação salva');
+      toast(mode === 'master' ? 'Avaliação salva' : 'Questionário salvo. Agora as fotos e o envio ao coach.');
       V.stack.pop(); go('avdet', { id: data.id, uid });
     } catch (e) { msg.textContent = e.message || String(e); msg.hidden = false; }
     finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = label; } }
@@ -627,11 +643,101 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
   /* ---------- fotos ---------- */
   const VIEWS_PH = [['front', 'Frente'], ['back', 'Costas'], ['left', 'Lado esquerdo'], ['right', 'Lado direito']];
   const HINT_PH = { front: 'Braços relaxados ao lado do corpo', back: 'Postura ereta, braços relaxados', left: 'De perfil, corpo alinhado', right: 'Repita o padrão da foto anterior' };
-  function photosHtml(row, canEdit) {
-    const sx = (row.answers && row.answers.sex) || '';
-    const guide = canEdit ? `<button type="button" class="av-guide" data-act="avGuide" data-sex="${esc(sx)}"><span style="font-size:22px" aria-hidden="true">📷</span><span class="t"><b>Como tirar as fotos</b><span class="mu xs">Veja o passo a passo antes de enviar</span></span><span class="mu" aria-hidden="true">›</span></button>` : '';
-    return `<h3>Fotos</h3><div class="card">${guide}<div class="av-ph">${VIEWS_PH.map(([k, l]) => `<div class="slot"><div class="ph" id="avph_${k}">${fig(k)}</div><div class="sm" style="margin-top:6px"><b>${l}</b></div><div class="hint">${HINT_PH[k]}</div>${canEdit ? `<button class="btn smb" data-act="avPick" data-v="${k}" data-id="${row.id}" data-sex="${esc(sx)}">Enviar foto</button><input type="file" accept="image/*" id="avf_${k}" data-avph="${k}" data-id="${row.id}" data-uid="${row.user_id}" hidden>` : ''}</div>`).join('')}</div>
-      <p class="mu xs" style="margin-top:10px">Tire as 4 fotos no mesmo lugar, com boa luz, roupa justa e o corpo inteiro no quadro (celular em pé). As fotos são reduzidas e enviadas de forma privada; só você e o profissional responsável veem.</p></div>`;
+  const isCoach = () => !!(ME && ME.role === 'master');
+  const isStu = row => !!(ME && ME.role !== 'master' && row.user_id === ME.id);
+  /* fotos salvas de uma avaliação (lista + links temporários); cache em AV.cache.pf */
+  function pf(row) {
+    const c = AV.cache.pf || (AV.cache.pf = {});
+    if (c[row.id]) return c[row.id];
+    c[row.id] = { loading: true };
+    (async () => {
+      try {
+        const folder = `${row.user_id}/${row.id}`;
+        const { data: files, error } = await SB.storage.from(CFG.BUCKET).list(folder);
+        if (error) throw error;
+        const names = VIEWS_PH.map(([k]) => k).filter(k => (files || []).some(f => f.name === k + '.jpg'));
+        const urls = {};
+        if (names.length) {
+          const { data } = await SB.storage.from(CFG.BUCKET).createSignedUrls(names.map(k => `${folder}/${k}.jpg`), 900);
+          (data || []).forEach((d, i) => { if (d && d.signedUrl) urls[names[i]] = d.signedUrl; });
+        }
+        c[row.id] = { names, urls };
+      } catch (e) { c[row.id] = { err: friendlyErr(e) }; }
+      if (ME) render();
+    })();
+    return c[row.id];
+  }
+  function pfReset(aid) { if (AV.cache.pf) delete AV.cache.pf[aid]; if (AV.cache.ph) delete AV.cache.ph[aid]; }
+  function pendOf(aid) { return AV.pend[aid] || {}; }
+  function pendN(aid) { return Object.keys(AV.pend[aid] || {}).length; }
+  function nPh(row) { const P = AV.cache.pf && AV.cache.pf[row.id]; return P && P.names ? P.names.length : (row.photos_n != null ? row.photos_n : 0); }
+  const dtTxt = t => t ? new Date(t).toLocaleDateString('pt-BR') : '';
+  const dhTxt = t => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  const ST_TXT = { rascunho: ['Rascunho', 'warn'], enviada: ['Enviada', 'ac'], analisada: ['Analisada', 'ok'] };
+  function stChip(st) { const x = ST_TXT[st] || ST_TXT.rascunho; return `<span class="av-chip ${x[1]}">${x[0]}</span>`; }
+
+  function photosHtml(row) {
+    const coach = isCoach(), stu = isStu(row), edit = coach || stu;
+    const P = pf(row), pd = pendOf(row.id), sx = (row.answers && row.answers.sex) || '';
+    if (P.loading) return `<h3 id="avFotos">Fotos</h3><div class="card"><div class="empty">Carregando fotos…</div></div>`;
+    if (P.err) return `<h3 id="avFotos">Fotos</h3><div class="card"><p class="sm" style="margin:0 0 8px">Não foi possível carregar as fotos (${esc(P.err)}).</p><button class="btn block" data-act="avPhReload" data-id="${row.id}">Tentar de novo</button></div>`;
+    const saved = new Set(P.names), np = Object.keys(pd).length;
+    const guide = edit ? `<button type="button" class="av-guide" data-act="avGuide" data-sex="${esc(sx)}"><span style="font-size:22px" aria-hidden="true">📷</span><span class="t"><b>Como tirar as fotos</b><span class="mu xs">Veja o passo a passo antes de enviar</span></span><span class="mu" aria-hidden="true">›</span></button>` : '';
+    const a = `data-id="${row.id}" data-uid="${row.user_id}"`;
+    const slot = ([k, l]) => {
+      let img = fig(k), st = '', btns = '';
+      if (saved.has(k)) {
+        if (P.urls[k]) img = `<img alt="Foto salva: ${esc(l)}" src="${esc(P.urls[k])}">`;
+        st = '<span class="av-st lock">🔒 Salva</span>';
+        btns = coach ? `<button class="btn smb" data-act="avPhDel" ${a} data-v="${k}" style="color:var(--bad)">Remover</button>` : stu ? '<div class="hint" style="margin-top:6px">Só o coach remove</div>' : '';
+      } else if (stu && pd[k]) {
+        img = `<img alt="Foto não salva: ${esc(l)}" src="${pd[k].url}">`;
+        st = '<span class="av-st pend">Não salva</span>';
+        btns = `<button class="btn pri smb" data-act="avPhSave" ${a} data-v="${k}">Salvar esta</button><div class="av-2"><button class="btn smb" data-act="avPick" ${a} data-v="${k}" data-sex="${esc(sx)}">Trocar</button><button class="btn smb" data-act="avPhDrop" ${a} data-v="${k}" style="color:var(--bad)">Remover</button></div>`;
+      } else if (edit) {
+        btns = `<button class="btn smb" data-act="avPick" ${a} data-v="${k}" data-sex="${esc(sx)}">Enviar foto</button>${stu ? '<div class="hint" style="margin-top:4px">Pode ficar para depois</div>' : ''}`;
+      }
+      const input = edit && !saved.has(k) ? `<input type="file" accept="image/*" id="avf_${k}" data-avph="${k}" ${a} hidden>` : '';
+      return `<div class="slot"><div class="ph">${st}${img}</div><div class="sm" style="margin-top:6px"><b>${l}</b></div><div class="hint">${HINT_PH[k]}</div>${btns}${input}</div>`;
+    };
+    let h = `<h3 id="avFotos">Fotos <span class="mu sm" style="letter-spacing:0;text-transform:none;font-style:normal">· ${saved.size} de 4 salvas</span></h3><div class="card">${guide}<div class="av-ph">${VIEWS_PH.map(slot).join('')}</div>`;
+    if (stu) h += `<p class="mu xs" style="margin-top:10px">Salve uma foto de cada vez ou todas juntas. Depois de salva, só o coach pode remover. Foto não salva fica só neste aparelho e some se você fechar o app.</p>`;
+    else if (coach) h += `<p class="mu xs" style="margin-top:10px">Só você remove fotos salvas. Ao remover, a vaga reabre para o aluno enviar outra (é assim que se libera a troca de uma foto).</p>`;
+    if (stu && np) h += `<div class="av-2" style="margin-top:10px"><button class="btn" data-act="avPhCancel" ${a}>Cancelar</button><button class="btn pri" data-act="avPhSaveAll" ${a}>Salvar ${np === 1 ? 'a foto' : 'todas (' + np + ')'}</button></div>`;
+    return h + '</div>';
+  }
+
+  /* ---------- situação da avaliação: rascunho → enviada → analisada ---------- */
+  function stepHtml(n, t, sub, state, extra) {
+    const ic = { done: '✓', now: n, next: n, wait: '…' }[state];
+    return `<div class="av-step ${state}"><span class="n" aria-hidden="true">${ic}</span><div class="sp"><b>${t}</b>${sub ? `<div class="mu sm">${sub}</div>` : ''}${extra || ''}</div></div>`;
+  }
+  function statusHtml(row) {
+    const st = row.status || 'rascunho', n = nPh(row), miss = 4 - n, skip = !!row.photos_skip, a = `data-id="${row.id}" data-uid="${row.user_id}"`;
+    let h = `<div class="card av-stat"><div class="row" style="gap:8px"><b class="sp" style="font-size:17px">Avaliação de ${dtTxt(row.created_at)}</b>${stChip(st)}</div>`;
+    if (isStu(row)) {
+      const ph = n >= 4 ? '4 de 4 salvas' : skip ? `${n} de 4 salvas · o coach dispensou as que faltam` : st === 'rascunho' ? `${n} de 4 salvas · as outras podem ir depois` : `${n} de 4 salvas · falta${miss === 1 ? '' : 'm'} ${miss}, em aberto`;
+      h += stepHtml(1, 'Questionário', 'Respondido em ' + dtTxt(row.created_at), 'done', `<button class="lnk" data-act="avGoResp">Ver respostas ›</button>`);
+      h += stepHtml(2, 'Fotos', ph, n >= 4 || skip ? 'done' : st === 'rascunho' ? 'now' : 'wait', n < 4 && !skip ? `<button class="btn smb" data-act="avGoFotos" style="margin-top:6px">${st === 'rascunho' ? 'Adicionar fotos' : 'Enviar as que faltam'}</button>` : '');
+      h += st === 'rascunho'
+        ? stepHtml(3, 'Enviar para avaliação', 'O coach recebe um aviso no Painel. Pode enviar com as fotos que tiver.', 'now', `<button class="btn pri block" data-act="avSend" ${a} style="margin-top:8px">Enviar para avaliação</button>`)
+        : stepHtml(3, 'Enviada para o coach', dhTxt(row.sent_at), 'done');
+      h += st === 'analisada' ? stepHtml(4, 'Analisada pelo coach', row.reviewed_at ? 'Em ' + dtTxt(row.reviewed_at) : '', 'done') : stepHtml(4, 'Analisada pelo coach', st === 'enviada' ? 'Aguardando. Você vê aqui quando ele marcar.' : 'Depois do envio', st === 'enviada' ? 'wait' : 'next');
+      if (row.req_open) h += `<div class="av-note" style="margin-top:10px">📝 <b>Pedido de alteração enviado</b> em ${dtTxt(row.req_at)}<div class="mu xs" style="margin-top:2px">"${esc(row.req_msg || '')}"</div></div>`;
+      else if (row.req_done_at) h += `<div class="mu xs" style="margin-top:8px">✓ Seu último pedido de alteração foi resolvido em ${dtTxt(row.req_done_at)}.</div>`;
+      if (st !== 'rascunho') h += `<p class="mu xs" style="margin:10px 0 0">🔒 Respostas e fotos salvas ficam travadas. Para corrigir algo, peça ao coach ou faça uma nova avaliação.</p>`;
+      h += `<div class="av-2" style="margin-top:10px"><button class="btn" data-act="avReq" ${a} ${row.req_open ? 'disabled' : ''}>Pedir alteração</button><button class="btn" data-act="avNew">+ Nova avaliação</button></div>`;
+      return h + '</div>';
+    }
+    // coach
+    h += `<div class="mu sm">${st === 'rascunho' ? 'O aluno ainda não enviou (rascunho).' : 'Enviada em ' + dhTxt(row.sent_at)}${st === 'analisada' && row.reviewed_at ? ' · analisada em ' + dtTxt(row.reviewed_at) : ''} · fotos ${n} de 4</div>`;
+    if (st === 'enviada') h += `<button class="btn pri block" data-act="avReview" ${a} style="margin-top:10px">✓ Marcar como analisada</button><div class="mu xs" style="margin-top:4px">O aluno vê "Analisada pelo coach" com a data.</div>`;
+    if (row.photos_new) h += `<div class="av-note" style="margin-top:10px">📷 <b>Fotos novas</b> depois do envio${row.photos_at ? ' (' + dhTxt(row.photos_at) + ')' : ''}.<div style="margin-top:6px"><button class="btn smb" data-act="avSeen" ${a}>Já vi as fotos</button></div></div>`;
+    if (row.req_open) h += `<div class="av-note" style="margin-top:10px;border-left-color:var(--warn)">📝 <b>Pedido de alteração</b> em ${dhTxt(row.req_at)}<div class="sm" style="margin-top:4px">"${esc(row.req_msg || '')}"</div><div class="mu xs" style="margin-top:6px">Para liberar a troca de uma foto, toque em Remover nela. Para corrigir uma resposta, use "Editar respostas".</div><div class="av-2" style="margin-top:8px"><button class="btn smb" data-act="avReqWa" ${a}>Responder no WhatsApp</button><button class="btn smb pri" data-act="avReqDone" ${a}>Pedido resolvido</button></div></div>`;
+    if (n < 4) h += skip
+      ? `<div class="mu sm" style="margin-top:10px">Fotos que faltam dispensadas. <button class="lnk" data-act="avSkip" ${a} data-v="0">Voltar a pedir</button></div>`
+      : `<div class="sm" style="margin-top:10px;color:var(--warn)">📷 ${miss === 1 ? 'Falta 1 foto' : 'Faltam ' + miss + ' fotos'} · o aluno vê um lembrete.</div><button class="btn smb" data-act="avSkip" ${a} data-v="1" style="margin-top:6px">Dispensar fotos que faltam</button>`;
+    return h + '</div>';
   }
 
   /* ---------- guia: como tirar as fotos ---------- */
@@ -678,19 +784,6 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     return ph[row.id];
   }
 
-  async function loadPhotos(row) {
-    try {
-      const folder = `${row.user_id}/${row.id}`;
-      const { data: files } = await SB.storage.from(CFG.BUCKET).list(folder);
-      for (const [k] of VIEWS_PH) {
-        const f = (files || []).find(x => x.name === k + '.jpg'); if (!f) continue;
-        const { data } = await SB.storage.from(CFG.BUCKET).createSignedUrl(`${folder}/${k}.jpg`, 300);
-        const box = document.getElementById('avph_' + k);
-        if (data && box && data.signedUrl) { box.innerHTML = `<img alt="${esc(k)}" src="${esc(data.signedUrl)}">`; }
-      }
-    } catch (e) { /* sem fotos */ }
-  }
-
   async function shrink(file) {
     const url = URL.createObjectURL(file);
     try {
@@ -702,27 +795,62 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     } finally { URL.revokeObjectURL(url); }
   }
 
-  async function uploadPhoto(input) {
+  /* aluno: a foto escolhida fica pendente (só no aparelho) até "Salvar"; coach: envia na hora */
+  async function pickPhoto(input) {
     const f = input.files && input.files[0]; if (!f) return;
-    if (!/^image\//.test(f.type)) { toast('Escolha uma imagem'); return; }
-    if (f.size > 25e6) { toast('Imagem muito grande'); return; }
-    const k = input.dataset.avph;
+    const k = input.dataset.avph, aid = input.dataset.id, uid = input.dataset.uid;
     try {
-      toast('Enviando foto…');
+      if (!/^image\//.test(f.type)) { toast('Escolha uma imagem'); return; }
+      if (f.size > 25e6) { toast('Imagem muito grande'); return; }
       const blob = await shrink(f);
       if (!blob || blob.size > 3e6) { toast('Foto muito grande'); return; }
-      const path = `${input.dataset.uid}/${input.dataset.id}/${k}.jpg`;
-      const { error } = await SB.storage.from(CFG.BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: true });
-      if (error) throw error;
-      toast('Foto enviada ✔'); if (AV.cache.ph) delete AV.cache.ph[input.dataset.id];
-      const { data } = await SB.storage.from(CFG.BUCKET).createSignedUrl(path, 300);
-      const box = document.getElementById('avph_' + k); if (data && box) box.innerHTML = `<img alt="${esc(k)}" src="${esc(data.signedUrl)}">`;
-    } catch (e) { toast('Erro ao enviar: ' + friendlyErr(e)); }
+      if (isCoach()) {
+        toast('Enviando foto…');
+        const { error } = await SB.storage.from(CFG.BUCKET).upload(`${uid}/${aid}/${k}.jpg`, blob, { contentType: 'image/jpeg', upsert: true });
+        if (error) throw error;
+        pfReset(aid); refreshRow(aid); toast('Foto enviada ✔'); render(); return;
+      }
+      const P = AV.pend[aid] || (AV.pend[aid] = {});
+      if (P[k]) URL.revokeObjectURL(P[k].url);
+      P[k] = { blob, url: URL.createObjectURL(blob) };
+      render(); toast('Foto escolhida. Toque em Salvar para enviar.');
+    } catch (e) { toast('Erro: ' + friendlyErr(e)); }
     finally { input.value = ''; }
+  }
+  function dropPending(aid, k) { const P = AV.pend[aid]; if (!P) return; const ks = k ? [k] : Object.keys(P); ks.forEach(x => { if (P[x]) { URL.revokeObjectURL(P[x].url); delete P[x]; } }); if (!Object.keys(P).length) delete AV.pend[aid]; }
+  function savePhotos(aid, uid, keys) {
+    const P = AV.pend[aid] || {}; keys = keys.filter(k => P[k]); const n = keys.length; if (!n) return;
+    const nm = n === 1 ? (VIEWS_PH.find(x => x[0] === keys[0]) || [0, 'foto'])[1].toLowerCase() : n + ' fotos';
+    confirmBox(n === 1 ? 'Salvar foto' : 'Salvar fotos', `<p>Salvar ${n === 1 ? 'a foto ' : 'as '}<b>${esc(nm)}</b>?</p><p class="mu sm">Depois de salva${n === 1 ? '' : 's'}, só o coach pode remover.</p>`, 'Salvar', async () => {
+      toast('Salvando…'); let ok = 0; const fail = [];
+      for (const k of keys) {
+        const p = P[k]; if (!p) continue;
+        const { error } = await SB.storage.from(CFG.BUCKET).upload(`${uid}/${aid}/${k}.jpg`, p.blob, { contentType: 'image/jpeg', upsert: false });
+        if (error && !/exist|duplicate/i.test(error.message || '')) fail.push(friendlyErr(error));
+        else { dropPending(aid, k); ok++; }
+      }
+      if (ok) { try { await SB.rpc('assessment_photos_saved', { p_id: aid }); } catch (e) { /* a foto já está salva; o aviso ao coach fica para a próxima */ } }
+      pfReset(aid); refreshRow(aid);
+      toast(fail.length ? 'Não salvou: ' + fail[0] : ok === 1 ? 'Foto salva ✔' : ok + ' fotos salvas ✔'); render();
+    });
+  }
+  /* recarrega uma avaliação (situação, fotos) e limpa as listas */
+  function refreshRow(id) {
+    AV.cache.mine = null; AV.cache.byUser = {}; AV.cache.all = null;
+    SB.from('assessments').select(COLS).eq('id', id).maybeSingle().then(({ data }) => { if (data) AV.cache.det[id] = data; if (ME) render(); });
+  }
+  async function coachUpd(d, patch, msg) {
+    try {
+      const { data, error } = await SB.from('assessments').update(patch).eq('id', d.id).select(COLS).single();
+      if (error) throw error;
+      AV.cache.det[d.id] = data; AV.cache.mine = null; AV.cache.byUser = {}; AV.cache.all = null;
+      try { if (typeof ACOMP !== 'undefined') ACOMP = null; } catch (e) { /* painel recarrega depois */ }
+      if (msg) toast(msg); render();
+    } catch (e) { toast('Não salvou: ' + friendlyErr(e)); }
   }
 
   /* ---------- dados (logado) ---------- */
-  const COLS = 'id,user_id,created_by,source,weight_kg,height_cm,bf_scale_pct,answers,consent_version,consent_at,created_at';
+  const COLS = 'id,user_id,created_by,source,weight_kg,height_cm,bf_scale_pct,answers,consent_version,consent_at,created_at,status,sent_at,reviewed_at,photos_at,photos_new,photos_skip,req_msg,req_at,req_done_at,req_open,photos_n';
   function loadList(key, uid, then) {
     const c = key === 'mine' ? AV.cache.mine : AV.cache.byUser[uid];
     if (c) return c;
@@ -738,47 +866,74 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
   }
 
   /* ---------- telas LOGADAS ---------- */
-  function listCard(row, uid) {
+  function listCard(row) {
     const a = row.answers || {}, alert = (a.parq || []).some(x => x === true);
-    return `<div class="li tap row" data-act="avOpenDet" data-id="${row.id}" data-uid="${row.user_id}" style="padding:10px 0;border-top:1px solid var(--s3)"><span class="sp"><b>${esc(new Date(row.created_at).toLocaleDateString('pt-BR'))}</b>${alert ? ' <span class="pill" style="background:var(--warn);color:#201800">PAR-Q</span>' : ''}<div class="mu xs">${[row.weight_kg && f1(row.weight_kg) + ' kg', row.bf_scale_pct != null && f1(row.bf_scale_pct) + '% (balança)', row.source === 'master' ? 'pelo administrador' : row.source === 'public' ? 'formulário público' : null].filter(Boolean).join(' · ') || '—'}</div></span><span class="mu">›</span></div>`;
+    return `<div class="li tap row" data-act="avOpenDet" data-id="${row.id}" data-uid="${row.user_id}" style="padding:10px 0;border-top:1px solid var(--s3)"><span class="sp"><b>${esc(new Date(row.created_at).toLocaleDateString('pt-BR'))}</b> ${stChip(row.status)}${alert ? ' <span class="pill" style="background:var(--warn);color:#201800">PAR-Q</span>' : ''}<div class="mu xs">${[row.weight_kg && f1(row.weight_kg) + ' kg', 'fotos ' + (row.photos_n || 0) + ' de 4', row.bf_scale_pct != null && f1(row.bf_scale_pct) + '% (balança)', row.source === 'master' ? 'pelo coach' : row.source === 'public' ? 'formulário público' : null].filter(Boolean).join(' · ') || '—'}</div></span><span class="mu">›</span></div>`;
+  }
+
+  function detBody(row) {
+    const coach = isCoach(), mine = row.user_id === ME.id;
+    let h = statusHtml(row);
+    if (coach && !mine) h += `<button class="btn block" data-act="wzForClient" data-uid="${row.user_id}" data-aid="${row.id}" style="margin:2px 0 10px">🏋️ Nova rotina para este aluno</button>`;
+    h += photosHtml(row) + resultHtml(row) + `<div id="avResp"></div>` + answersHtml(row);
+    h += `<p class="mu xs">Consentimento registrado em ${esc(new Date(row.consent_at).toLocaleString('pt-BR'))} (termo ${esc(row.consent_version)}).</p>`;
+    h += `<button class="btn block" data-act="avHist" data-uid="${row.user_id}" style="margin-top:8px">Histórico e comparar</button>`;
+    if (coach) h += `<div class="av-2" style="margin-top:8px"><button class="btn" data-act="avEdit" data-id="${row.id}" data-uid="${row.user_id}">Editar respostas</button><button class="btn" data-act="avDelOne" data-id="${row.id}" style="color:var(--bad)">Excluir avaliação</button></div>`;
+    return h;
   }
 
   function viewMine(p) {
     const c = loadList('mine', ME.id);
-    let h = p.embed ? '' : hdr('Minha avaliação', 'Suas respostas e análise', !p.welcome ? true : false);
-    if (p.welcome) h += `<div class="av-note">Senha criada! Esta é a sua análise. Abaixo você pode enviar as 4 fotos.</div>`;
+    let h = p.embed ? '' : hdr('Minha avaliação', 'Suas respostas, fotos e análise', !p.welcome);
+    if (p.welcome) h += `<div class="av-note">Senha criada! Esta é a sua análise. Abaixo você envia as 4 fotos e manda tudo para o seu coach.</div>`;
     if (c.loading) return h + '<div class="empty">Carregando…</div>';
     if (c.err) return h + `<div class="card">Erro: ${esc(c.err)}</div>`;
     if (!c.list.length) return h + `<div class="card"><div class="mu sm">Você ainda não respondeu o questionário de saúde, dieta e treino. Leva uns 5 minutos.</div><div style="height:10px"></div><button class="btn pri block" data-act="avNew">Responder questionário</button></div>`;
-    const L = c.list[0];
-    h += `<h3>Última · ${esc(new Date(L.created_at).toLocaleDateString('pt-BR'))}</h3>` + resultHtml(L) + photosHtml(L, true);
-    setTimeout(() => loadPhotos(L), 0);
-    h += `<h3>Histórico</h3><div class="card" style="padding:0 14px">${c.list.map(r => listCard(r)).join('')}</div>`;
-    h += `<div style="height:8px"></div><button class="btn pri block" data-act="avNew">+ Nova avaliação</button><div style="height:8px"></div><button class="btn block" data-act="avOpenDet" data-id="${L.id}" data-uid="${L.user_id}">Ver minhas respostas</button>`;
-    h += `<div style="height:8px"></div><button class="btn block" data-act="avDelAll" style="color:var(--bad)">Excluir meus dados de avaliação</button>`;
-    return h;
+    const L = AV.cache.det[c.list[0].id] || c.list[0];
+    return h + detBody(L);
   }
 
-  function viewDet({ id, uid }) {
+  function viewDet({ id }) {
     const row = AV.cache.det[id];
     if (!row) { SB.from('assessments').select(COLS).eq('id', id).maybeSingle().then(({ data }) => { if (data) { AV.cache.det[id] = data; render(); } else { toast('Avaliação não encontrada'); } }); return hdr('Avaliação', '', true) + '<div class="empty">Carregando…</div>'; }
-    const mine = row.user_id === ME.id, isM = ME.role === 'master';
-    let h = hdr('Avaliação', esc(new Date(row.created_at).toLocaleDateString('pt-BR')) + (isM && !mine ? ' · ' + esc((USERS && USERS.list && (USERS.list.find(u => u.id === row.user_id) || {}).name) || 'cliente') : ''), true);
-    if (isM && !mine) h += `<button class="btn pri block" data-act="wzForClient" data-uid="${row.user_id}" data-aid="${row.id}" style="margin-bottom:10px">🏋️ Nova rotina para este aluno</button>`;
-    h += resultHtml(row) + photosHtml(row, mine || isM) + answersHtml(row);
-    h += `<p class="mu xs">Consentimento registrado em ${esc(new Date(row.consent_at).toLocaleString('pt-BR'))} (termo ${esc(row.consent_version)}).</p>`;
-    h += `<div style="height:8px"></div><button class="btn block" data-act="avDelOne" data-id="${row.id}" style="color:var(--bad)">Excluir esta avaliação</button>`;
-    setTimeout(() => loadPhotos(row), 0);
+    const coach = isCoach(), mine = row.user_id === ME.id;
+    const who = coach && !mine ? ' · ' + esc((USERS && USERS.list && (USERS.list.find(u => u.id === row.user_id) || {}).name) || 'aluno') : '';
+    return hdr(mine && !coach ? 'Minha avaliação' : 'Avaliação', esc(new Date(row.created_at).toLocaleDateString('pt-BR')) + who, true) + detBody(row);
+  }
+
+  /* histórico com fotos e comparação de duas datas */
+  function viewHist({ uid }) {
+    const mine = uid === ME.id, c = loadList(mine ? 'mine' : 'user', uid);
+    let h = hdr('Histórico', mine ? 'Suas avaliações com fotos' : esc(((USERS && USERS.list && USERS.list.find(u => u.id === uid)) || {}).name || ''), true);
+    if (c.loading) return h + '<div class="empty">Carregando…</div>';
+    if (c.err) return h + `<div class="card">Erro: ${esc(c.err)}</div>`;
+    if (!c.list.length) return h + '<div class="empty">Nenhuma avaliação ainda.</div>';
+    const C = AV.cmp; if (C.uid !== uid) { C.uid = uid; C.ids = c.list.slice(0, 2).map(r => r.id).reverse(); }
+    C.ids = C.ids.filter(id => c.list.some(r => r.id === id));
+    const sel = C.ids.map(id => c.list.find(r => r.id === id)).sort((a, b) => a.created_at.localeCompare(b.created_at));
+    if (sel.length === 2) {
+      const [A, B] = sel, pa = pf(A), pb = pf(B), k = C.v;
+      const pic = (r, P, lbl) => `<figure class="av-cmpf"><div class="ph">${P.urls && P.urls[k] ? `<img alt="${esc(lbl)}" src="${esc(P.urls[k])}">` : P.loading ? '<span class="mu xs">Carregando…</span>' : `${fig(k)}<span class="mu xs" style="position:absolute;bottom:6px">sem esta foto</span>`}</div><figcaption class="sm"><b>${dtTxt(r.created_at)}</b> <span class="mu">· ${lbl}</span></figcaption></figure>`;
+      const d = (x, y, u) => x != null && y != null && x !== '' && y !== '' ? ((+y - +x) > 0 ? '+' : (+y - +x) < 0 ? '−' : '') + f1(Math.abs(+y - +x)) + ' ' + u : '—';
+      const wk = Math.round((new Date(B.created_at) - new Date(A.created_at)) / 6048e5);
+      h += `<div class="card"><div class="seg" style="margin-bottom:10px">${VIEWS_PH.map(([v, l]) => `<button class="${k === v ? 'on' : ''}" data-act="avCmpV" data-v="${v}">${l.replace('Lado ', '')}</button>`).join('')}</div>
+        <div class="av-2">${pic(A, pa, 'antes')}${pic(B, pb, 'depois')}</div>
+        <div class="av-3" style="margin-top:10px;text-align:center"><div><div class="mu xs">Peso</div><b>${d(A.weight_kg, B.weight_kg, 'kg')}</b></div><div><div class="mu xs">Cintura</div><b>${d((A.answers || {}).waist, (B.answers || {}).waist, 'cm')}</b></div><div><div class="mu xs">Intervalo</div><b>${wk} sem.</b></div></div></div>`;
+    }
+    h += `<p class="mu xs" style="margin:6px 2px">${c.list.length > 1 ? 'Marque duas datas para comparar. Toque na data para abrir a avaliação.' : 'Com duas avaliações, você compara as fotos lado a lado.'}</p>`;
+    h += `<div class="card" style="padding:0 14px">${c.list.map(r => { const on = C.ids.includes(r.id); return `<div class="row" style="padding:10px 0;border-top:1px solid var(--s3);gap:10px">${c.list.length > 1 ? `<button class="av-ck ${on ? 'on' : ''}" data-act="avCmpTog" data-id="${r.id}" aria-pressed="${on}" aria-label="${on ? 'Tirar da comparação' : 'Comparar'} ${dtTxt(r.created_at)}">${on ? '✓' : ''}</button>` : ''}<div class="sp tap" data-act="avOpenDet" data-id="${r.id}" data-uid="${r.user_id}"><b>${dtTxt(r.created_at)}</b> ${stChip(r.status)}<div class="mu xs">${[r.weight_kg && f1(r.weight_kg) + ' kg', 'fotos ' + (r.photos_n || 0) + ' de 4'].filter(Boolean).join(' · ')}</div></div><span class="mu">›</span></div>`; }).join('')}</div>`;
     return h;
   }
 
-  function viewForm({ mode, uid, name }) {
-    if (clearIfNew(mode + uid)) {
+  function viewForm({ mode, uid, name, edit }) {
+    if (clearIfNew(mode + uid + (edit || ''))) {
       const D = AV.draft;
       if (mode === 'master') D.name = name || '';
       else if (window.bodyFromAvPrefill) { const P = window.bodyFromAvPrefill(); D.name = P.name; ['sex', 'birth', 'height', 'weight'].forEach(k => { if (P[k]) D.a[k] = P[k]; }); }
+      const row = edit && AV.cache.det[edit];
+      if (row) { D.a = JSON.parse(JSON.stringify(row.answers || {})); D.consent = true; }
     }
-    return hdr(mode === 'master' ? 'Nova avaliação' : 'Nova avaliação', mode === 'master' ? 'para ' + esc(name || 'cliente') : '', true) +
+    return hdr(edit ? 'Editar respostas' : 'Nova avaliação', mode === 'master' ? 'para ' + esc(name || 'aluno') : '', true) +
       `<div id="avForm">${formHtml(mode, { uid })}</div>`;
   }
   let lastFormKey = null;
@@ -791,7 +946,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     if (c.loading) return h + '<div class="empty">Carregando…</div>';
     if (c.err) return h + `<div class="card">Erro: ${esc(c.err)}</div>`;
     if (!c.list.length) return h + '<div class="empty">Nenhuma avaliação deste cliente.</div>';
-    return h + `<h3>Mais recente</h3>${resultHtml(c.list[0])}<h3>Histórico</h3><div class="card" style="padding:0 14px">${c.list.map(r => listCard(r)).join('')}</div>`;
+    return h + `<h3>Avaliações</h3><div class="card" style="padding:0 14px">${c.list.map(r => listCard(r)).join('')}</div><button class="btn block" data-act="avHist" data-uid="${uid}" style="margin-top:8px">Comparar fotos</button><h3>Mais recente</h3>${resultHtml(c.list[0])}`;
   }
 
   function viewAll(p) {
@@ -799,7 +954,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     const c = AV.cache.all;
     if (!c) {
       AV.cache.all = { loading: true };
-      SB.from('assessments').select('id,user_id,created_at,source,weight_kg,bf_scale_pct,parq:answers->parq,goal:answers->>goal,profiles!assessments_user_id_fkey(name,email)').order('created_at', { ascending: false }).limit(100)
+      SB.from('assessments').select('id,user_id,created_at,source,status,weight_kg,bf_scale_pct,parq:answers->parq,goal:answers->>goal,profiles!assessments_user_id_fkey(name,email)').order('created_at', { ascending: false }).limit(100)
         .then(({ data, error }) => { AV.cache.all = error ? { err: friendlyErr(error) } : { list: data || [] }; render(); });
       return h + '<div class="empty">Carregando…</div>';
     }
@@ -808,7 +963,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     if (!c.list.length) return h + '<div class="empty">Nenhuma avaliação recebida ainda.</div>';
     return h + `<div class="card" style="padding:0 14px">${c.list.map(r => {
       const alert = Array.isArray(r.parq) && r.parq.some(x => x === true);
-      return `<div class="li tap row" data-act="avOpenDet" data-id="${r.id}" data-uid="${r.user_id}" style="padding:10px 0;border-top:1px solid var(--s3)"><span class="sp"><b>${esc((r.profiles && r.profiles.name) || '—')}</b>${alert ? ' <span class="pill" style="background:var(--warn);color:#201800">PAR-Q</span>' : ''}<div class="mu xs">${esc(new Date(r.created_at).toLocaleDateString('pt-BR'))} · ${esc(optLabel(QMAP.goal, r.goal) || '—')}${r.weight_kg ? ' · ' + f1(r.weight_kg) + ' kg' : ''}${r.bf_scale_pct != null ? ' · ' + f1(r.bf_scale_pct) + '% (balança)' : ''}${r.source === 'public' ? ' · público' : ''}</div></span><span class="mu">›</span></div>`;
+      return `<div class="li tap row" data-act="avOpenDet" data-id="${r.id}" data-uid="${r.user_id}" style="padding:10px 0;border-top:1px solid var(--s3)"><span class="sp"><b>${esc((r.profiles && r.profiles.name) || '—')}</b> ${stChip(r.status)}${alert ? ' <span class="pill" style="background:var(--warn);color:#201800">PAR-Q</span>' : ''}<div class="mu xs">${esc(new Date(r.created_at).toLocaleDateString('pt-BR'))} · ${esc(optLabel(QMAP.goal, r.goal) || '—')}${r.weight_kg ? ' · ' + f1(r.weight_kg) + ' kg' : ''}${r.bf_scale_pct != null ? ' · ' + f1(r.bf_scale_pct) + '% (balança)' : ''}${r.source === 'public' ? ' · público' : ''}</div></span><span class="mu">›</span></div>`;
     }).join('')}</div>`;
   }
 
@@ -829,6 +984,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     VIEWS.avform = viewForm;
     VIEWS.avuser = viewUser;
     VIEWS.avall = viewAll;
+    VIEWS.avhist = viewHist;
     Object.assign(ACT, {
       avStep: async d => {
         readDraft(); const dir = +d.d, st = AV.step || 0;
@@ -847,7 +1003,42 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
       avNew: () => go('avform', { mode: 'self' }),
       avNewFor: d => go('avform', { mode: 'master', uid: d.uid, name: d.name }),
       avOpenDet: d => go('avdet', { id: d.id, uid: d.uid }),
-      avPick: d => { const pick = () => { const el = document.getElementById('avf_' + d.v); if (el) el.click(); }; if (guideSeen()) pick(); else openGuide(d.sex, pick); },
+      avPick: d => { const pick = () => { const el = document.getElementById('avf_' + d.v); if (el) el.click(); }; if (guideSeen() || isCoach()) pick(); else openGuide(d.sex, pick); },
+      avPhReload: d => { pfReset(d.id); render(); },
+      avPhDrop: d => { dropPending(d.id, d.v); render(); },
+      avPhCancel: d => confirmBox('Descartar fotos', `<p>Descartar ${pendN(d.id) === 1 ? 'a foto que não foi salva' : 'as ' + pendN(d.id) + ' fotos que não foram salvas'}?</p>`, 'Descartar', () => { dropPending(d.id); render(); }, true),
+      avPhSave: d => savePhotos(d.id, d.uid, [d.v]),
+      avPhSaveAll: d => savePhotos(d.id, d.uid, Object.keys(pendOf(d.id))),
+      avPhDel: d => confirmBox('Remover foto', `<p>Remover a foto <b>${esc((VIEWS_PH.find(x => x[0] === d.v) || [0, ''])[1].toLowerCase())}</b>? A vaga reabre para o aluno enviar outra.</p>`, 'Remover', async () => {
+        const { error } = await SB.storage.from(CFG.BUCKET).remove([`${d.uid}/${d.id}/${d.v}.jpg`]);
+        if (error) { toast('Não removeu: ' + friendlyErr(error)); return; }
+        pfReset(d.id); refreshRow(d.id); toast('Foto removida');
+      }, true),
+      avSend: d => {
+        const row = AV.cache.det[d.id]; if (!row) return; const n = nPh(row), np = pendN(d.id);
+        const go2 = async () => { try { const { error } = await SB.rpc('assessment_send', { p_id: d.id }); if (error) throw error; refreshRow(d.id); toast('Enviada ao coach ✔'); } catch (e) { toast('Não enviou: ' + friendlyErr(e)); } };
+        const warn = np ? `<p class="sm" style="color:var(--warn)">Você tem ${np === 1 ? '1 foto que não foi salva' : np + ' fotos que não foram salvas'}. Salve antes, se quiser mandá-las agora.</p>` : '';
+        if (n < 4) confirmBox(`Enviar com ${n} de 4 fotos?`, `<p>As fotos que faltam ficam em aberto. Você recebe um lembrete em Hoje até enviar.</p>${warn}`, 'Enviar assim', go2);
+        else confirmBox('Enviar para avaliação', `<p>Enviar o questionário e as 4 fotos para o seu coach? Depois do envio, as respostas ficam travadas.</p>${warn}`, 'Enviar', go2);
+      },
+      avReq: d => {
+        modal('Pedir alteração ao coach', `<p class="sm" style="margin-top:0">O pedido aparece para o seu coach no Painel do app.</p><label class="f"><span>O que você precisa mudar?</span><textarea id="avReqMsg" rows="3" maxlength="500" placeholder="Ex.: a foto de costas ficou escura, posso mandar outra?"></textarea></label>`,
+          [{ label: 'Cancelar' }, { label: 'Enviar pedido', cls: 'pri', keep: true, fn: async () => {
+            const m = (($('#avReqMsg') || {}).value || '').trim(); if (!m) { toast('Escreva o que precisa mudar'); return; }
+            try { const { error } = await SB.rpc('assessment_request', { p_id: d.id, p_msg: m }); if (error) throw error; $('#modal').hidden = true; refreshRow(d.id); toast('Pedido enviado ao coach ✔'); } catch (e) { toast('Não enviou: ' + friendlyErr(e)); }
+          } }]);
+      },
+      avReview: d => coachUpd(d, { status: 'analisada', reviewed_at: new Date().toISOString(), reviewed_by: ME.id, photos_new: false }, 'Marcada como analisada ✔'),
+      avSeen: d => coachUpd(d, { photos_new: false }, 'Ok'),
+      avSkip: d => coachUpd(d, { photos_skip: d.v === '1' }, d.v === '1' ? 'Fotos que faltam dispensadas' : 'Lembrete de fotos ligado de novo'),
+      avReqDone: d => coachUpd(d, { req_done_at: new Date().toISOString() }, 'Pedido resolvido ✔'),
+      avReqWa: d => { const u = USERS && USERS.list && USERS.list.find(x => x.id === d.uid), ph = u && u.info && u.info.phone; if (!ph) { toast('Aluno sem WhatsApp cadastrado'); return; } const row = AV.cache.det[d.id]; window.open(`https://wa.me/${ph}?text=${encodeURIComponent(`Olá, ${(u.name || '').split(' ')[0]}! Vi seu pedido sobre a avaliação${row && row.req_msg ? ' ("' + row.req_msg + '")' : ''}.`)}`, '_blank', 'noopener'); },
+      avEdit: d => { const u = USERS && USERS.list && USERS.list.find(x => x.id === d.uid); go('avform', { mode: 'master', uid: d.uid, name: u ? u.name : '', edit: d.id }); },
+      avGoFotos: () => { const el = document.getElementById('avFotos'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+      avGoResp: () => { const el = document.getElementById('avResp'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+      avHist: d => { AV.cmp.uid = null; go('avhist', { uid: d.uid }); },
+      avCmpV: d => { AV.cmp.v = d.v; render(); },
+      avCmpTog: d => { const C = AV.cmp, i = C.ids.indexOf(d.id); if (i >= 0) C.ids.splice(i, 1); else { C.ids.push(d.id); if (C.ids.length > 2) C.ids.shift(); } render(); },
       avGuide: d => openGuide(d.sex),
       avGuideSx: d => { const b = document.getElementById('gpBody'); if (b) b.innerHTML = guideInner(d.s); document.querySelectorAll('#gpTabs button').forEach(x => { const on = x.dataset.s === d.s; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); },
       avOpenUser: d => { const u = USERS && USERS.list && USERS.list.find(x => x.id === d.id); go('avuser', { uid: d.id, name: u ? u.name : '' }); },
@@ -855,15 +1046,12 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
       avDelOne: d => confirmBox('Excluir avaliação', '<p>Esta avaliação e as fotos dela serão apagadas <b>permanentemente</b>.</p>', 'Excluir', async () => {
         try { const row = AV.cache.det[d.id]; await deleteAssessment(row); AV.cache = { mine: null, byUser: {}, all: null, det: {} }; toast('Excluída'); V.stack.pop(); render(); } catch (e) { toast(e.message); }
       }, true),
-      avDelAll: () => confirmBox('Excluir meus dados', '<p>Todas as suas avaliações e fotos serão apagadas <b>permanentemente</b>. Sua conta e seus treinos continuam.</p>', 'Excluir tudo', async () => {
-        try { const l = (AV.cache.mine && AV.cache.mine.list) || []; for (const r of l) await deleteAssessment(r); AV.cache = { mine: null, byUser: {}, all: null, det: {} }; toast('Dados excluídos'); render(); } catch (e) { toast(e.message); }
-      }, true),
     });
     // eventos do formulário (delegados)
     document.addEventListener('input', ev => { if (ev.target.closest && ev.target.closest('#avForm')) readDraft(); });
     document.addEventListener('change', ev => {
       const t = ev.target;
-      if (t.dataset && t.dataset.avph) { uploadPhoto(t); return; }
+      if (t.dataset && t.dataset.avph) { pickPhoto(t); return; }
       if (!(t.closest && t.closest('#avForm'))) return;
       readDraft();
       if (t.type === 'radio' || t.type === 'checkbox') {
@@ -887,7 +1075,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
   AV.mine = () => (ME && SB ? loadList('mine', ME.id) : null);
   AV.byUser = uid => (ME && SB && uid ? loadList('user', uid) : null);
   AV.CFG = CFG; AV.install = install; AV.takeover = takeover; AV.analyze = analyze; AV.SECTIONS = SECTIONS; AV.PARQ = PARQ; AV.collect = collect;
-  AV.photoStatus = photoStatus; AV.loadLgpd = loadLgpd; AV.applyLgpd = applyLgpd;
+  AV.photoStatus = photoStatus; AV.stChip = stChip; AV.pendN = pendN; AV.loadLgpd = loadLgpd; AV.applyLgpd = applyLgpd;
   if (typeof window !== 'undefined') window.AV = AV;
   if (typeof module !== 'undefined' && module.exports) module.exports = AV;
 })();

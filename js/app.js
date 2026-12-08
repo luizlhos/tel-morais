@@ -1,4 +1,4 @@
-const APP_VERSION='2.28.0';
+const APP_VERSION='2.29.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -285,7 +285,7 @@ function render(){const pv=window.AV&&AV.takeover();if(pv){$('#app').innerHTML=p
   if(bootWait()){document.body.classList.add('nologin');$('#app').innerHTML=viewLoading();return}
   {const M=ME.role==='master',coach=M&&!V.own;if(M){if(coach){if(['hoje','alim','progresso'].includes(V.tab))V.tab='painel'}else if(['painel','alunos','financeiro'].includes(V.tab))V.tab='hoje'}document.body.classList.toggle('coach',coach);document.body.classList.toggle('own',M&&!!V.own)}
   setCtx();const t=topV();let h;try{h=t?VIEWS[t.view](t.params):VIEWS[V.tab]()}catch(e){console.error(e);h=`<div class="card">Erro: ${esc(e.message)}</div>`}
-  $('#app').innerHTML=h;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===V.tab))}
+  $('#app').innerHTML=h;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===V.tab));{const b=document.querySelector('nav button.st[data-t="perfil"]');if(b){let on=false;try{on=!!avPendQ()}catch(e){}b.classList.toggle('dot',on)}}}
 const VIEWS={},ACT={};
 if(window.AV)AV.install({VIEWS,ACT});
 
@@ -326,7 +326,7 @@ VIEWS.hoje=function(){
   if(S.active)return viewWorkout();
   const p=myActive();
   let h=hdr(ME&&ME.name?'Olá, '+ME.name.split(' ')[0]:'Hoje',esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))),false,`<div class="row" style="gap:6px">${syncBadge()}<button class="ib" data-act="go" data-v="ajuda" aria-label="Ajuda">?</button></div>`);
-  h+=finBanner()+acBanner()+dietBanner();
+  h+=finBanner()+avRemind()+acBanner()+dietBanner();
   if(p&&ME.role!=='master'&&typeof rotPhase==='function'){const ph0=rotPhase(p);
     if(ph0==='antes')return h+`<div class="card hero"><div class="eyb">SUA ROTINA</div><h2>${esc(p.name)}</h2><p class="mu sm">Começa em <b>${esc(dbr(p.start))}</b> (${DSEML[dIdx(pISO(p.start))]}). Até lá, descanse ou faça o seu cardio.</p>${p.notes?`<div class="rf-notes"><b>Orientações do coach:</b> ${esc(p.notes)}</div>`:''}<button class="btn block" style="margin-top:10px" data-act="go" data-v="session" data-id="${p.sessions[0]?p.sessions[0].id:''}" data-pid="${p.id}" ${p.sessions[0]?'':'disabled'}>Ver os treinos</button></div>`;
     if(ph0==='depois'&&p.expire!==false)return h+`<div class="card hero"><h2>Sua rotina terminou</h2><p class="mu sm"><b>${esc(p.name)}</b> foi até ${esc(dbr(p.end))}. Seu coach já foi avisado e vai montar a próxima.</p>${S.req&&!S.req.done?'<div class="mu sm">📝 Pedido de rotina nova enviado.</div>':'<button class="btn pri block" data-act="reqPlan">📝 Pedir a próxima rotina</button>'}</div>`}
@@ -1097,6 +1097,7 @@ VIEWS.ajustes=function(){const st=S.settings,p=myActive(),isM=ME.role==='master'
     <div class="sw" style="border-top:1px solid var(--s3);margin-top:12px;padding-top:12px"><span>Mostrar opções avançadas<div class="mu xs">Fases, repetições de sobra (RIR) e progressão de carga sempre abertas.</div></span><input type="checkbox" data-sf="adv" ${st.adv?'checked':''}></div></div>
     ${coach?'':`<div class="card alist">${aitem('go','Durante o treino','Som do descanso, aviso de 5 s, tela ligada e pausa automática','data-v="treinoopts"')}</div>`}`}
   if(coach)h+=`<div class="sec">Treinador</div><div class="card alist">${aitem('openManual','Manual do treinador','PDF com todas as funcionalidades do app')}${aitem('go','Privacidade (LGPD)','Responsável pelos dados e encarregado','data-v="lgpdcfg"')}</div>`;
+  if(!isM)h+=`<div class="sec">Privacidade</div><div class="card alist">${aitem('preqNew','Pedir exclusão dos meus dados',S.preq?'Pedido enviado em '+new Date(S.preq.at).toLocaleDateString('pt-BR'):'Avaliações, fotos e dados pessoais (LGPD)')}</div>`;
   h+=`<div class="sec">Dados e ajuda</div><div class="card alist">${isM?aitem('go','Backup: exportar ou importar',st.lastBackup?'Último: '+new Date(st.lastBackup).toLocaleDateString('pt-BR'):'Cópia extra dos seus dados','data-v="backup"'):''}${aitem('go','Ajuda e significado dos termos','','data-v="ajuda"')}${aitem('go','Créditos das fotos e textos','','data-v="creditos"')}</div>`;
   h+=`<div class="card"><div class="mu sm">${esc(ME.email||'')}</div><div class="sm" style="margin:6px 0 10px">${syncText()}</div><button class="btn block" data-act="syncNow">Sincronizar agora</button><div style="height:8px"></div><button class="btn block" data-act="logout" style="color:var(--bad)">Sair da conta</button></div>`;
   return h};
@@ -1213,6 +1214,13 @@ VIEWS.montar=function(prm){const uid=prm.uid||'';if(!WZ||WZ.uid!==uid||WZ.aid!==
     ${cur?`<p class="mu sm">O plano atual <b>${esc(cur.name)}</b> vai para <b>Próximos</b> e fica guardado.</p>`:''}
     <button class="btn pri block" data-act="wzCreate" data-then="hoje">${uid?'Salvar e ativar para o cliente':'Começar a usar'}</button><div style="height:8px"></div><button class="btn block" data-act="wzCreate" data-then="edit">${uid?'Salvar e ajustar exercícios':'Trocar algum exercício'}</button>`}
   return h};
+/* lembrete da avaliação (aluno): rascunho não enviado ou fotos faltando depois do envio */
+function avPendQ(){if(!ME||ME.role==='master'||!window.AV||!AV.mine)return null;const m=AV.mine(),Q=m&&m.list&&m.list[0];if(!Q)return null;
+  return Q.status==='rascunho'||((Q.photos_n||0)<4&&!Q.photos_skip)?Q:null}
+function avRemind(){const Q=avPendQ();if(!Q)return'';const n=Q.photos_n||0,np=AV.pendN?AV.pendN(Q.id):0,ras=Q.status==='rascunho';
+  const t=ras?'Sua avaliação ainda não foi enviada':`Falta${4-n>1?'m':''} ${4-n} foto${4-n>1?'s':''}`;
+  const sub=ras?`Questionário respondido · fotos ${n} de 4${np?` · ${np} não salva${np>1?'s':''}`:''}. Envie ao coach quando quiser, mesmo sem todas as fotos.`:`Sua avaliação de ${new Date(Q.created_at).toLocaleDateString('pt-BR')} já foi enviada ao coach. Mande as que faltam quando puder.`;
+  return`<div class="card avrem"><div class="xs b" style="color:var(--warn);letter-spacing:.06em">PENDÊNCIA NA SUA AVALIAÇÃO</div><b style="font-size:17px">${t}</b><div class="mu sm" style="margin-top:2px">${sub}</div><button class="btn pri block" data-act="avOpenDet" data-id="${Q.id}" data-uid="${Q.user_id}" style="margin-top:10px">${ras?'Continuar':'📷 Enviar as fotos'}</button></div>`}
 function firstSteps(){const m=window.AV&&AV.mine?AV.mine():null,d1=!!(m&&m.list&&m.list.length);
   const it=(n,t,d,st,btn)=>`<div class="fs-i ${st}"><span class="fs-n">${st==='done'?'✓':n}</span><div class="sp"><b>${t}</b><div class="mu sm">${d}</div>${btn||''}</div></div>`;
   return`<div class="card"><div class="row"><b class="sp">Seus primeiros passos</b><span class="ac sm b">${d1?1:0} de 3</span></div>
@@ -1254,13 +1262,14 @@ VIEWS.avaliacao=function(){const isM=ME.role==='master';
       <div class="avt">${avTile('Peso',R.kg?fz(R.kg)+' kg':'—',RP?avDelta(R.kg,RP.kg,true,' kg'):'')}${avTile('% de gordura',R.bf?fz(R.bf.v)+' %':'—',RP&&RP.bf&&R.bf?avDelta(R.bf.v,RP.bf.v,true):'')}${avTile('Massa magra',R.lean!=null?fz(R.lean)+' kg':'—',RP&&RP.lean!=null&&R.lean!=null?avDelta(R.lean,RP.lean,false,' kg'):'')}${avTile('Cintura',W?fz(W)+' cm':'—',W&&WP?avDelta(W,WP,true,' cm'):'')}</div>
       <button class="lnk" data-act="anOpen">Ver avaliação completa ›</button></div>`}
   else if(Q||isM)h+=`<div class="card"><div class="av-eyb" style="margin:0 0 4px">Avaliação física</div><p class="mu sm" style="margin:0">${isM?'Nenhuma medição ainda.':'Seu treinador registra aqui as medidas, dobras cutâneas e bioimpedância.'}</p>${isM?'<button class="btn block" data-act="anOpen" style="margin-top:10px">+ Registrar medição</button>':''}</div>`;
-  if(m&&!m.loading){const qd=Q?new Date(Q.created_at).toLocaleDateString('pt-BR').slice(0,5):'';const qa=Q?`data-act="avOpenDet" data-id="${Q.id}" data-uid="${Q.user_id}"`:'data-act="avNew"';
-    h+=`<div class="grid2"><button class="card avc" ${qa}>${IC_Q}<b>Questionário</b><span class="mu xs">${Q?'Respondido em '+qd:'Ainda não respondido'}</span><span class="lnk">${Q?'Ver respostas ›':'Responder ›'}</span></button><button class="card avc" ${Q?qa:'data-act="avNew"'}>${IC_F}<b>Fotos</b><span class="mu xs">${Q?'Frente, costas e lados':'Enviadas após o questionário'}</span><span class="lnk">${Q?'Ver ou enviar ›':'Começar ›'}</span></button></div>`}
+  if(m&&!m.loading){if(Q){const n=Q.photos_n||0,np=AV.pendN?AV.pendN(Q.id):0;
+      h+=`<button class="card avq" data-act="avOpenDet" data-id="${Q.id}" data-uid="${Q.user_id}"><div class="row" style="gap:8px">${IC_Q}<b class="sp">Avaliação de ${new Date(Q.created_at).toLocaleDateString('pt-BR')}</b>${AV.stChip?AV.stChip(Q.status):''}</div><span class="mu sm">Questionário respondido · fotos ${n} de 4${np?` · <b style="color:var(--warn)">${np} não salva${np>1?'s':''}</b>`:''}</span><span class="lnk">${Q.status==='rascunho'?'Continuar: fotos e envio ao coach ›':'Abrir minha avaliação ›'}</span></button>
+      <button class="btn block" data-act="avHist" data-uid="${ME.id}">Histórico e comparar</button>`}
+    else h+=`<button class="card avq" data-act="avNew"><div class="row" style="gap:8px">${IC_Q}<b class="sp">Questionário e fotos</b></div><span class="mu sm">Ainda não respondido</span><span class="lnk">Começar ›</span></button>`}
   else if(m&&m.loading)h+='<div class="empty">Carregando…</div>';
   if(L||Q){const base=L?L.date:Q.created_at.slice(0,10),nx=addDays(base,56);
     h+=`<div class="card"><div class="row"><div class="sp"><b>Próxima avaliação</b><div class="mu sm">${nx<iso(new Date())?'<span style="color:var(--warn)">Já passou do prazo</span> · ':'Sugerida para '+isoToBR(nx).slice(0,5)+' · '}a cada 8 semanas</div></div><button class="btn smb" data-act="avNew">Atualizar dados</button></div></div>`}
   if(ev.length)h+=`<h3>Histórico</h3><div class="card" style="padding:4px 14px">${ev.slice(0,3).map(x=>{const r=evalCalc(x,k);return`<div class="row tap" data-act="anOpen" style="padding:9px 0;border-top:1px solid var(--s3)"><span class="sp">${isoToBR(x.date)}</span><span class="mu sm">${[r.kg?fz(r.kg)+' kg':null,r.bf?fz(r.bf.v)+' %':null].filter(Boolean).join(' · ')||'—'}</span></div>`}).join('')}</div>`;
-  if(Q)h+=`<button class="btn ghost block" data-act="avDelAll" style="color:var(--bad);margin-top:8px">Excluir meus dados de avaliação</button>`;
   return h};
 let AVT='mine';
 VIEWS.weights=function(){const B=bodyOf(),w=weightsSorted(B).reverse();let h=hdr('Peso corporal',w.length+' registro(s)',true);
@@ -1390,7 +1399,7 @@ VIEWS.ajuda=function(){
 
 /* ================= NUVEM: login, sincronização e painel master ================= */
 function hsh(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return h.toString(36)+':'+str.length}
-function stateDoc(){return{v:3,prog:S.prog,settings:S.settings,active:S.active||null,body:S.body||null,req:S.req||null,dreq:S.dreq||null,reqDone:S.reqDone||null}}
+function stateDoc(){return{v:3,prog:S.prog,settings:S.settings,active:S.active||null,body:S.body||null,req:S.req||null,dreq:S.dreq||null,preq:S.preq||null,reqDone:S.reqDone||null}}
 function baseHashes(){const y=S._sync;y.progH=hsh(JSON.stringify(S.lib));y.stateH=hsh(JSON.stringify(stateDoc()))}
 function detect(){const y=S._sync;const ph=hsh(JSON.stringify(S.lib));if(ph!==y.progH){y.progH=ph;y.progEd=Date.now();y.progDirty=true}
   const sh=hsh(JSON.stringify(stateDoc()));if(sh!==y.stateH){y.stateH=sh;y.stateEd=Date.now();y.stateDirty=true}}
@@ -1436,7 +1445,7 @@ async function sync(manual){
     const{data:doc,error:de}=await SB.from('user_docs').select('program,program_edited,state,state_edited').eq('user_id',uid).maybeSingle();if(de)throw de;
     if(doc){
       if(+doc.program_edited>y.progEd&&!y.progDirty){const lib=libFrom(doc.program);if(lib){S.lib=lib;migrate();y.progEd=+doc.program_edited;y.progH=hsh(JSON.stringify(S.lib));changed=true}}
-      if(+doc.state_edited>y.stateEd&&!y.stateDirty&&doc.state&&doc.state.prog){const st=doc.state;S.prog=st.prog||S.prog;if(st.body)S.body=st.body;if('req' in st)S.req=st.req;if('dreq' in st)S.dreq=st.dreq;if(st.reqDone)S.reqDone=st.reqDone;S.settings=Object.assign(S.settings,st.settings||{});const ra=st.active;if(ra&&ra.id&&!S.logs.some(L=>L.id===ra.id)&&(!S.active||S.active.id===ra.id)){const was=!!S.active;S.active=ra;restoreTimer();if(!was)RESUMED=true}migrate();y.stateEd=+doc.state_edited;y.stateH=hsh(JSON.stringify(stateDoc()));changed=true}
+      if(+doc.state_edited>y.stateEd&&!y.stateDirty&&doc.state&&doc.state.prog){const st=doc.state;S.prog=st.prog||S.prog;if(st.body)S.body=st.body;if('req' in st)S.req=st.req;if('dreq' in st)S.dreq=st.dreq;if('preq' in st)S.preq=st.preq;if(st.reqDone)S.reqDone=st.reqDone;S.settings=Object.assign(S.settings,st.settings||{});const ra=st.active;if(ra&&ra.id&&!S.logs.some(L=>L.id===ra.id)&&(!S.active||S.active.id===ra.id)){const was=!!S.active;S.active=ra;restoreTimer();if(!was)RESUMED=true}migrate();y.stateEd=+doc.state_edited;y.stateH=hsh(JSON.stringify(stateDoc()));changed=true}
     }
     PULLED=true;
     // baixa treinos novos/alterados
@@ -1547,7 +1556,7 @@ function userBody(u){const UBd=UB[u.id];return UBd&&!UBd.loading?`<h3>Perfil cor
 function userAccess(u){return`<div class="card"><div class="row"><span class="sp">Acesso ao app</span><b style="color:${u.active?'var(--ok)':'var(--bad)'}">${u.active?'Liberado':'Desativado'}</b></div><div class="row" style="margin-top:6px"><span class="sp">Planos</span><b>${u.has_program?'sim':'nenhum ainda'}</b></div><div class="row" style="margin-top:6px"><span class="sp">Criado em</span><span>${new Date(u.created_at).toLocaleDateString('pt-BR')}</span></div></div>`}
 function userFooter(u,me){return`<div class="row wrap" style="margin-top:8px"><button class="btn smb sp" data-act="renameUser" data-id="${u.id}">Alterar nome</button>${me?'':`<button class="btn smb sp" data-act="pwUser" data-id="${u.id}">Redefinir senha</button><button class="btn smb sp" data-act="toggleUser" data-id="${u.id}" style="color:${u.active?'var(--bad)':'var(--ok)'}">${u.active?'Desativar':'Reativar'}</button>`}</div>`}
 function joinPt(L){L=L.map(x=>x.toLowerCase());return L.length<2?L.join(''):L.slice(0,-1).join(', ')+' e '+L[L.length-1]}
-function msgFotos(name,missing){const w=missing&&missing.length&&missing.length<4?joinPt(missing):'frente, costas e os dois lados';return`Olá, ${firstName(name)}! Para eu acompanhar sua evolução, preciso das suas fotos (${w}).\n\nNo app, abra Ajustes › Minha avaliação, toque em "Como tirar as fotos" e depois em "Enviar foto":\n${appURL()}\n\nQualquer dúvida, é só chamar!`}
+function msgFotos(name,missing){const w=missing&&missing.length&&missing.length<4?joinPt(missing):'frente, costas e os dois lados';return`Olá, ${firstName(name)}! Para eu acompanhar sua evolução, preciso das suas fotos (${w}).\n\nNo app, abra Ajustes › Minha avaliação, toque em "Como tirar as fotos", depois em "Enviar foto" e em "Salvar":\n${appURL()}\n\nQualquer dúvida, é só chamar!`}
 /* aviso de fotos da última avaliação: linha de status + botão "Pedir fotos" (WhatsApp) quando faltam */
 function photoNotice(u,btn){let ph=null;try{ph=typeof AV!=='undefined'&&AV.photoStatus?AV.photoStatus(u.id):null}catch(e){}if(!ph||!ph.aid)return'';
   const ok=ph.n===4,txt=ok?'Fotos 4/4 ✓':ph.n===0?'Nenhuma foto enviada ainda':`Fotos ${ph.n}/4 · faltam ${joinPt(ph.missing)}`;
@@ -1573,7 +1582,9 @@ function userAlim(u){if(!DLIST&&navigator.onLine)loadDList();const dr=DLIST&&DLI
   let h=`<h3>Plano alimentar</h3><div class="card"><div class="row"><span class="sp">Situação</span><b style="color:${dr?DST[dr.st][1]:'inherit'}">${dr?DST[dr.st][0]:(DLIST&&DLIST.err?'Indisponível agora':'Carregando…')}</b></div>${dr&&dr.kcal?`<div class="row" style="margin-top:6px"><span class="sp">Meta diária</span><b>${dr.kcal.toLocaleString('pt-BR')} kcal</b></div>`:''}`;
   if(dr&&dr.rq)h+=`<div class="sm" style="margin-top:10px;border-radius:12px;border:1px solid var(--warn);padding:10px 12px">🍽 Pedido de alteração em ${new Date(dr.rq.at).toLocaleDateString('pt-BR')}${dr.rq.msg?': '+esc(dr.rq.msg):''}</div><button class="btn block" style="margin-top:8px" data-act="reqDone" data-id="${dr.rq.id}">Pedido atendido</button>`;
   return h+`<button class="btn pri block" style="margin-top:10px" data-act="dietOpenUser" data-id="${u.id}">${dr&&dr.st!=='sem'?'Abrir plano alimentar':'Montar plano alimentar'}</button></div>`}
-function userAv(u){const pn=photoNotice(u,true);return(pn?`<div class="card" style="margin-bottom:10px">${pn}</div>`:'')+`<div class="ubig" style="margin-top:0"><button class="btn" data-act="avOpenUser" data-id="${u.id}">Questionário</button><button class="btn" data-act="anOpenUser" data-id="${u.id}">Avaliação física</button></div>`+userBody(u)}
+function userAv(u){const pn=photoNotice(u,true),c=window.AV&&AV.byUser?AV.byUser(u.id):null,Q=c&&c.list&&c.list[0];
+  const qc=Q?`<button class="card avq" data-act="avOpenDet" data-id="${Q.id}" data-uid="${Q.user_id}" style="margin-bottom:10px"><div class="row" style="gap:8px"><b class="sp">Última avaliação · ${new Date(Q.created_at).toLocaleDateString('pt-BR')}</b>${AV.stChip?AV.stChip(Q.status):''}</div><span class="mu sm">Fotos ${Q.photos_n||0} de 4${Q.req_open?' · <b style="color:var(--warn)">pedido de alteração</b>':''}${Q.photos_new?' · fotos novas':''}</span><span class="lnk">Abrir avaliação ›</span></button>`:'';
+  return qc+(pn&&!Q?`<div class="card" style="margin-bottom:10px">${pn}</div>`:'')+`<div class="ubig" style="margin-top:0"><button class="btn" data-act="avOpenUser" data-id="${u.id}">Questionário</button><button class="btn" data-act="anOpenUser" data-id="${u.id}">Avaliação física</button></div>`+userBody(u)}
 VIEWS.user=function({id}){const u=USERS&&USERS.list&&USERS.list.find(x=>x.id===id);if(!u){loadUsers();return hdr('Usuário','',true)+'<div class="empty">Carregando…</div>'}
   const me=u.id===ME.id;
   let h=`<div class="hd prof"><button class="bk" data-act="back" aria-label="Voltar">‹</button><span class="av">${esc(initials(u.name))}</span><div class="sp" style="min-width:0"><h1>${esc(u.name)}</h1><div class="mu sm">${esc(u.email)} · <b style="color:${u.active?'var(--ok)':'var(--bad)'}">${u.active?'ativo':'desativado'}</b></div></div></div>`;
@@ -1935,14 +1946,15 @@ async function loadAcomp(){if(!navigator.onLine){ACOMP={err:'Sem internet',at:Da
 async function loadAcomp2(){
   if(!USERS||!USERS.list)await loadUsers();
   const from=iso(new Date(Date.now()-35*864e5));
-  const[d,l,a,f,sb,fst]=await Promise.all([SB.from('user_docs').select('user_id,program,state'),SB.from('workout_logs').select('user_id,date,data').eq('deleted',false).gte('date',from).order('date',{ascending:false}),SB.from('assessments').select('user_id,created_at'),SB.from('fin_invoices').select('user_id,due_date').eq('status','aberta').lt('due_date',todayISO()),SB.from('fin_subscriptions').select('user_id,end_date').eq('active',true),finSettings()]);
+  const[d,l,a,f,sb,fst]=await Promise.all([SB.from('user_docs').select('user_id,program,state'),SB.from('workout_logs').select('user_id,date,data').eq('deleted',false).gte('date',from).order('date',{ascending:false}),SB.from('assessments').select('id,user_id,created_at,status,sent_at,photos_new,photos_at,req_open,req_msg,req_at'),SB.from('fin_invoices').select('user_id,due_date').eq('status','aberta').lt('due_date',todayISO()),SB.from('fin_subscriptions').select('user_id,end_date').eq('active',true),finSettings()]);
   const e=d.error||l.error;if(e){ACOMP={err:friendlyErr(e),at:Date.now()};return}
   const docs={};(d.data||[]).forEach(x=>docs[x.user_id]=x);const logs={};(l.data||[]).forEach(x=>(logs[x.user_id]=logs[x.user_id]||[]).push(x.data||{date:x.date}));
   const av={};(a.data||[]).forEach(x=>{const t=String(x.created_at).slice(0,10);if(!av[x.user_id]||av[x.user_id]<t)av[x.user_id]=t});
   const late=new Set((f.data||[]).map(x=>x.user_id)),subs=new Set(((sb&&sb.data)||[]).map(x=>x.user_id)),subEnd={};((sb&&sb.data)||[]).forEach(x=>{if(x.end_date)subEnd[x.user_id]=x.end_date});const td=fst&&fst.trial_days,T0=todayISO();
   const trialOf=u=>{if(!td||subs.has(u.id)||sb&&sb.error)return null;const end=(u.info&&u.info.trial_until)||addDays(String(u.created_at).slice(0,10),td-1),left=dDiff(T0,end)+1;return left>=1?left:null};
   ACOMP={at:Date.now(),rows:(USERS.list||[]).filter(u=>u.role!=='master').map(u=>Object.assign(acRow(u,docs[u.id],logs[u.id]||[],av[u.id],late.has(u.id),trialOf(u)),{subEnd:subEnd[u.id]||null,subLeft:subEnd[u.id]?dDiff(T0,subEnd[u.id]):null}))};
-  const t=topV();if(!t&&(V.tab==='hoje'||V.tab==='painel'||V.tab==='alunos')||t&&(t.view==='acomp'||t.view==='user'))render()}
+  {const um={};(USERS.list||[]).forEach(u=>um[u.id]=u);ACOMP.avq=(a.data||[]).filter(x=>x.status==='enviada'||(x.photos_new&&x.status!=='rascunho')||x.req_open).map(x=>Object.assign({},x,{u:um[x.user_id]})).filter(x=>x.u&&x.u.role!=='master')}
+  const t=topV();if(!t&&(V.tab==='hoje'||V.tab==='painel'||V.tab==='alunos')||t&&(t.view==='acomp'||t.view==='user'||t.view==='avfila'))render()}
 function r0trial(u,t){return u.active&&uStatus(u)==='ativo'&&t?t:null}
 function acRow(u,doc,logs,avDate,finLate,trial){const T=todayISO(),prog=doc&&doc.program,st=doc&&doc.state||{};
   const lib=prog&&Array.isArray(prog.plans)?prog:null,p=lib&&lib.plans.find(x=>x.id===lib.activeId)||null;
@@ -1967,9 +1979,10 @@ function acRow(u,doc,logs,avDate,finLate,trial){const T=todayISO(),prog=doc&&doc
     if(pains.length)al.push(['pain',`Relatou dor: ${pains.map(L=>L.fb.painNote||'sem detalhe').join('; ')}`]);
     if(finLate)al.push(['fin','Mensalidade vencida'])}
   if(st.dreq&&st.dreq.id&&!(S.reqDone&&S.reqDone[st.dreq.id]))al.unshift(['dreq',`Pediu alteração na alimentação em ${new Date(st.dreq.at).toLocaleDateString('pt-BR')}${st.dreq.msg?': '+st.dreq.msg:''}`,st.dreq.id]);
+  if(st.preq&&st.preq.id&&!(S.reqDone&&S.reqDone[st.preq.id]))al.unshift(['preq',`Pediu exclusão dos dados (LGPD) em ${new Date(st.preq.at).toLocaleDateString('pt-BR')}${st.preq.msg?': '+st.preq.msg:''}`,st.preq.id]);
   if(st.req&&st.req.id&&!(S.reqDone&&S.reqDone[st.req.id]))al.unshift(['req',`Pediu plano novo em ${new Date(st.req.at).toLocaleDateString('pt-BR')}${st.req.msg?': '+st.req.msg:''}`,st.req.id]);
   r.alerts=al;return r}
-const AC_IC={vol:'📊',idle:'💤',plan:'📋',eval:'📏',pain:'🩹',fin:'💰',req:'📝',dreq:'🍽'};
+const AC_IC={vol:'📊',idle:'💤',plan:'📋',eval:'📏',pain:'🩹',fin:'💰',req:'📝',dreq:'🍽',preq:'🔒'};
 function acCard(r){return`<div class="li tap" data-act="go" data-v="user" data-id="${r.u.id}"><div class="t"><b>${esc(r.u.name)}</b>${r.alerts.map(([k,t])=>`<span class="sm" style="display:block">${AC_IC[k]} ${esc(t)}</span>`).join('')}</div>${r.u.info&&r.u.info.phone?`<button class="btn smb" data-act="openWa" data-u="${esc(waURL(r.u.info.phone,`Olá, ${firstName(r.u.name)}! Tudo bem? Passando para saber como estão os treinos 💪`))}" aria-label="WhatsApp">💬</button>`:''}<span class="mu">›</span></div>`}
 VIEWS.acomp=function(){let h=hdr('Acompanhamento','',true,'<button class="btn smb" data-act="acReload">↻</button>');
   if(!ACOMP||(!ACOMP.loading&&!ACOMP.rows&&!ACOMP.err)){loadAcomp();return h+'<div class="empty">Carregando…</div>'}if(ACOMP.loading)return h+'<div class="empty">Carregando…</div>';if(ACOMP.err)return h+`<div class="card" style="color:var(--bad)">${esc(ACOMP.err)}</div>`;
@@ -1985,7 +1998,7 @@ function freqBadge(f){if(f==null)return'<span class="mu sm">—</span>';const c=
 function acUserCard(u){if(!ACOMP||(!ACOMP.rows&&!ACOMP.loading&&!ACOMP.err)||Date.now()-ACOMP.at>6e5&&!ACOMP.loading){loadAcomp();return''}
   const r=ACOMP.rows&&ACOMP.rows.find(x=>x.u.id===u.id);if(!r)return'';
   const mx=Math.max(r.perWeek||0,...r.wk,1),lbs=['esta sem.','1 sem.','2 sem.','3 sem.'];
-  let h=`<h3>Acompanhamento</h3><div class="card">${r.alerts.length?r.alerts.map(([k,t,id])=>`<div class="sm" style="margin-bottom:4px">${AC_IC[k]} ${esc(t)}</div>${k==='req'?`<div class="row" style="gap:8px;margin:6px 0 8px"><button class="btn smb sp" data-act="manageProg" data-id="${u.id}">Ver / montar planos</button><button class="btn smb sp" data-act="reqDone" data-id="${id}">Pedido atendido</button></div>`:k==='dreq'?`<div class="row" style="gap:8px;margin:6px 0 8px"><button class="btn smb sp" data-act="dietOpenUser" data-id="${u.id}">Plano alimentar</button><button class="btn smb sp" data-act="reqDone" data-id="${id}">Pedido atendido</button></div>`:''}`).join('')+'<div style="height:6px"></div>':''}
+  let h=`<h3>Acompanhamento</h3><div class="card">${r.alerts.length?r.alerts.map(([k,t,id])=>`<div class="sm" style="margin-bottom:4px">${AC_IC[k]} ${esc(t)}</div>${k==='req'?`<div class="row" style="gap:8px;margin:6px 0 8px"><button class="btn smb sp" data-act="manageProg" data-id="${u.id}">Ver / montar planos</button><button class="btn smb sp" data-act="reqDone" data-id="${id}">Pedido atendido</button></div>`:k==='dreq'?`<div class="row" style="gap:8px;margin:6px 0 8px"><button class="btn smb sp" data-act="dietOpenUser" data-id="${u.id}">Plano alimentar</button><button class="btn smb sp" data-act="reqDone" data-id="${id}">Pedido atendido</button></div>`:k==='preq'?`<div class="mu xs" style="margin:2px 0 4px">Exclua as avaliações do aluno (Questionário › Excluir avaliação) e, se for o caso, desative ou exclua a conta. Depois marque como atendido.</div><div class="row" style="gap:8px;margin:6px 0 8px"><button class="btn smb sp" data-act="avOpenUser" data-id="${u.id}">Avaliações</button><button class="btn smb sp" data-act="reqDone" data-id="${id}">Pedido atendido</button></div>`:''}`).join('')+'<div style="height:6px"></div>':''}
     <div class="row" style="align-items:flex-end;gap:10px;height:90px">${r.wk.slice().reverse().map((n,k)=>`<div class="sp" style="text-align:center"><div class="xs mu">${n}${r.perWeek?'/'+r.perWeek:''}</div><div style="height:${Math.max(4,Math.round(n/mx*56))}px;background:${r.perWeek&&n>=r.perWeek?'var(--ok)':'var(--ac)'};border-radius:6px;margin:4px 6px 0"></div><div class="xs mu" style="margin-top:4px">${lbs[3-k]}</div></div>`).join('')}</div>
     <div class="row" style="margin-top:10px"><span class="sp sm">Frequência (4 sem.)</span>${freqBadge(r.freq)}</div>
     ${r.p?`<div class="row" style="margin-top:6px"><span class="sp sm">Plano</span><span class="sm">${esc(r.p.name)} · semana ${Math.min(r.w,r.N)} de ${r.N}</span></div>`:''}
@@ -2390,6 +2403,10 @@ Object.assign(ACT,{
   dreqNew:d=>{if(!MYBILL)loadMyBill();const r=d.k&&myDiet()?myDiet().refeicoes.find(x=>x.k===d.k):null;
     modal(myDiet()?'Pedir alteração ao coach':'Pedir plano alimentar',`<p class="sm" style="margin-top:0">O pedido aparece para o seu coach no app${coachWa()?' e abre uma conversa com ele no WhatsApp':''}.</p><label class="f"><span>O que você gostaria de mudar?</span><textarea id="dreqMsg" rows="3" maxlength="300" placeholder="Ex.: não gosto de tilápia, prefiro jantar mais cedo"></textarea></label>`,
       [{label:'Cancelar'},{label:'Enviar pedido',cls:'pri',fn:()=>{let msg=($('#dreqMsg')&&$('#dreqMsg').value||'').trim().slice(0,300);if(r)msg=(r.n+': '+msg).slice(0,300);S.dreq={id:uid36('d'),at:Date.now(),msg};save();render();toast('Pedido enviado ao coach');const u=dietWa(msg);if(u)window.open(u,'_blank','noopener')}}])},
+  preqNew:()=>{try{if(AV.loadLgpd)AV.loadLgpd()}catch(e){}const C=(window.AV&&AV.CFG)||{};
+    const who=C.DPO?`Encarregado de dados: ${esc(C.DPO)}${C.CONTACT?' ('+esc(C.CONTACT)+')':''}.`:C.CONTACT?`Contato do encarregado: ${esc(C.CONTACT)}.`:'';
+    if(S.preq)return modal('Pedido de exclusão',`<p style="margin-top:0">Pedido enviado em ${new Date(S.preq.at).toLocaleDateString('pt-BR')}.${S.preq.msg?`<br><span class="mu sm">"${esc(S.preq.msg)}"</span>`:''}</p><p class="mu sm">O coach, responsável pelos dados, vai tratar o pedido. ${who}</p>`,[{label:'Cancelar pedido',fn:()=>{S.preq=null;save();render();toast('Pedido cancelado')}},{label:'Fechar',cls:'pri'}]);
+    modal('Pedir exclusão dos meus dados',`<p class="sm" style="margin-top:0">Pela LGPD, você pode pedir a exclusão das suas avaliações, fotos e dados pessoais. O pedido vai para o coach, responsável pelos dados, que faz a exclusão. ${who}</p><label class="f"><span>Observação (opcional)</span><textarea id="preqMsg" rows="3" maxlength="300" placeholder="Ex.: quero excluir só as fotos"></textarea></label>`,[{label:'Cancelar'},{label:'Enviar pedido',cls:'pri',fn:()=>{const msg=(($('#preqMsg')||{}).value||'').trim().slice(0,300);S.preq={id:uid36('x'),at:Date.now(),msg};save();render();toast('Pedido enviado ao coach ✔')}}])},
   dreqCancel:()=>confirmBox('Cancelar pedido','Cancelar o pedido de alteração no plano alimentar?','Cancelar pedido',()=>{S.dreq=null;save();render()},true)
 });
 
@@ -2417,6 +2434,12 @@ document.addEventListener('input',ev=>{if(ev.target.dataset.dlq){DLQ=ev.target.v
 
 /* ===== modo treinador: Painel (tela inicial do master) ===== */
 function painelRow(n,t,sub,act,attrs,tone){return`<div class="li tap" data-act="${act}" ${attrs}><span class="pcnt ${tone}">${n}</span><div class="t"><b>${esc(t)}</b><span class="mu sm">${esc(sub)}</span></div><span class="mu">›</span></div>`}
+VIEWS.avfila=function(){let h=hdr('Avaliações','Para analisar e pedidos dos alunos',true);
+  if(!ACOMP||(!ACOMP.loading&&!ACOMP.rows&&!ACOMP.err)){loadAcomp();return h+'<div class="empty">Carregando…</div>'}if(ACOMP.loading)return h+'<div class="empty">Carregando…</div>';if(ACOMP.err)return h+`<div class="card">${esc(ACOMP.err)}</div>`;
+  const AQ=ACOMP.avq||[],dt=t=>t?new Date(t).toLocaleDateString('pt-BR'):'';
+  const sec=(t,L,sub)=>L.length?`<h3>${t}</h3><div class="card" style="padding:4px 14px">${L.map(x=>`<div class="li tap" data-act="avOpenDet" data-id="${x.id}" data-uid="${x.user_id}"><div class="t"><b>${esc(x.u.name)}</b><span class="mu sm">${esc(sub(x))}</span></div><span class="mu">›</span></div>`).join('')}</div>`:'';
+  h+=sec('Para analisar',AQ.filter(x=>x.status==='enviada'),x=>'Enviada em '+dt(x.sent_at||x.created_at))+sec('Fotos novas',AQ.filter(x=>x.photos_new&&x.status!=='rascunho'),x=>'Fotos salvas em '+dt(x.photos_at))+sec('Pedidos de alteração',AQ.filter(x=>x.req_open),x=>dt(x.req_at)+': "'+String(x.req_msg||'').slice(0,80)+'"');
+  return h+(AQ.length?'':'<div class="empty">Nada pendente por aqui 👏</div>')};
 VIEWS.painel=function(){
   const dt=(t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));
   let h=hdr(ME&&ME.name?'Olá, '+ME.name.split(' ')[0]:'Painel',esc(dt),false,`<div class="row" style="gap:6px">${syncBadge()}<button class="ib" data-act="painelReload" aria-label="Atualizar">↻</button><button class="ib" data-act="go" data-v="ajuda" aria-label="Ajuda">?</button></div>`);
@@ -2434,6 +2457,13 @@ VIEWS.painel=function(){
   else if(soon)rows.push(painelRow(soon,soon===1?'Mensalidade a vencer':'Mensalidades a vencer',`Nos próximos ${ahead} dias`,'tab','data-t="financeiro"','warn'));
   {const fe=R.filter(r=>r.subLeft!=null&&r.subLeft<=7);if(fe.length){const gone=fe.filter(r=>r.subLeft<0).length;rows.push(painelRow(fe.length,fe.length===1?'Plano chegando ao fim':'Planos chegando ao fim',gone?`${gone} já ${gone===1?'terminou':'terminaram'} · renovar ou encerrar`:'Nos próximos 7 dias · renovar ou encerrar','go','data-v="planosfim"','warn'))}}
   {const re=R.filter(r=>r.p&&r.p.rot&&r.p.end&&dDiff(T,r.p.end)<=7);if(re.length){const gone=re.filter(r=>dDiff(T,r.p.end)<0).length;rows.push(painelRow(re.length,re.length===1?'Rotina de treino chegando ao fim':'Rotinas de treino chegando ao fim',gone?`${gone} já ${gone===1?'venceu':'venceram'} · montar a próxima`:'Nos próximos 7 dias · montar a próxima','go','data-v="rotfim"','warn'))}}
+  {const AQ=ACOMP.avq||[],env=AQ.filter(x=>x.status==='enviada'),nov=AQ.filter(x=>x.photos_new&&x.status!=='rascunho'),rq=AQ.filter(x=>x.req_open),preqN=all.filter(r=>has(r,'preq')).length;
+    const nm=L=>L.slice(0,3).map(x=>firstName(x.u.name)).join(', ')+(L.length>3?` e mais ${L.length-3}`:'');
+    const one=(L,t,sub)=>rows.push(L.length===1?painelRow(1,t,sub,'avOpenDet',`data-id="${L[0].id}" data-uid="${L[0].user_id}"`,'ac'):painelRow(L.length,t,sub,'go','data-v="avfila"','ac'));
+    if(env.length)one(env,env.length===1?'Avaliação para analisar':'Avaliações para analisar',nm(env));
+    if(nov.length)one(nov,'Fotos novas em avaliação enviada',nm(nov));
+    if(rq.length)one(rq,rq.length===1?'Pedido de alteração na avaliação':'Pedidos de alteração na avaliação',rq.length===1?`${firstName(rq[0].u.name)}: "${String(rq[0].req_msg||'').slice(0,50)}"`:nm(rq));
+    if(preqN)rows.push(painelRow(preqN,'Pedidos de exclusão de dados (LGPD)','Ver no acompanhamento','go','data-v="acomp"','warn'))}
   if(reqN)rows.push(painelRow(reqN,'Pedidos de plano de treino','Aguardando você montar','tab','data-t="treinos"','ac'));
   if(dreqN)rows.push(painelRow(dreqN,'Pedidos de alteração na dieta','Abrir os planos alimentares','go','data-v="dietmaster"','ac'));
   if(othN)rows.push(painelRow(othN,'Plano no fim, avaliação ou dor','Ver o acompanhamento completo','go','data-v="acomp"','warn'));
