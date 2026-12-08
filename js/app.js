@@ -1,4 +1,4 @@
-const APP_VERSION='2.29.0';
+const APP_VERSION='2.29.1';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -1512,6 +1512,10 @@ async function offerLegacy(){let L;try{L=JSON.parse(localStorage.getItem('telm.v
       const pid=takeProg?lp.id:null,pname=takeProg?lp.name:'Programa anterior';
       (L.logs||[]).forEach(x=>{if(!S.logs.some(y=>y.id===x.id)){x.planId=x.planId||pid||'legacy';x.planName=x.planName||pname;(x.exercises||[]).forEach(e=>{e.kind=e.kind||'load'});S.logs.push(x);markLog(x.id)}});sortLogs();
       drop();commit();sync();render();toast('Dados enviados para sua conta');res()}}]))}
+/* conta do aparelho diferente da sessão (ex.: trocou de conta sem sair): usa a conta da sessão */
+async function fixMe(uid){try{const{data:p}=await SB.from('profiles').select('id,name,email,role,active').eq('id',uid).maybeSingle();
+  if(!p||!p.active){logoutNow();toast('Entre novamente');return}
+  ME=p;localStorage.setItem('telm.me',JSON.stringify(ME));loadUser();V.tab='hoje';V.own=false;V.stack=[];if(window.AV)AV.cache={mine:null,byUser:{},all:null,det:{}};MANAGE=null;USERS=null;ACOMP=null;render();sync()}catch(e){console.warn('fixMe',e)}}
 function logoutNow(){const id=ME&&ME.id;if(SB)SB.auth.signOut({scope:'local'}).catch(()=>{});if(id&&!pending())localStorage.removeItem(userKey(id));
   localStorage.removeItem('telm.me');ME=null;KEY=null;S=null;MANAGE=null;USERS=null;T=null;PULLED=false;DAUTO=0;V.tab='hoje';V.own=false;V.stack=[];render()}
 
@@ -2172,7 +2176,7 @@ async function boot(){
   try{render()}catch(e){console.warn('1º render',e);setTimeout(render,0)}wake();
   if(SB){
     SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&ME&&navigator.onLine){toast('Sessão encerrada — entre novamente');const keep=pending();ME=null;KEY=null;S=null;localStorage.removeItem('telm.me');render();if(keep)toast('Seus dados pendentes continuam guardados')}});
-    try{const{data}=await SB.auth.getSession();if(ME&&!data.session&&navigator.onLine){ME=null;KEY=null;S=null;localStorage.removeItem('telm.me');render();toast('Entre novamente')}else if(ME)sync()}catch(e){}
+    try{const{data}=await SB.auth.getSession();if(ME&&!data.session&&navigator.onLine){ME=null;KEY=null;S=null;localStorage.removeItem('telm.me');render();toast('Entre novamente')}else if(ME&&data.session&&data.session.user&&data.session.user.id!==ME.id)await fixMe(data.session.user.id);else if(ME)sync()}catch(e){}
   }
 }
 // o boot espera todos os scripts (rotina.js, series.js e as telas definidas no fim deste arquivo) para não desenhar uma tela que ainda não existe

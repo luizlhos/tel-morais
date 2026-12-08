@@ -160,8 +160,8 @@
 .av-exists{border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent);border-radius:var(--r,14px);padding:12px 14px;margin:10px 0}.av-exists .btn{margin:0}
 .av-eyb{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--ac2,var(--ac));text-transform:uppercase;margin-bottom:8px}
 .av-sum{border-top:1px solid var(--s3)}.av-sum:first-child{border-top:none}.av-sum summary{display:flex;align-items:center;gap:10px;padding:12px 0;cursor:pointer;list-style:none}.av-sum summary::-webkit-details-marker{display:none}.av-sum summary>span{flex:1;min-width:0;display:flex;flex-direction:column}.av-sum summary small{color:var(--mu);font-size:13px}.av-sum summary i{color:var(--mu);font-style:normal;transition:transform .15s}.av-sum[open] summary i{transform:rotate(90deg)}
-.av-prog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:4px 0 6px}.av-prog i{height:5px;border-radius:3px;background:var(--s3)}.av-prog i.on{background:var(--ac)}
-.av-progl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;font-size:11px;color:var(--mu)}.av-progl .on{color:var(--ac2,var(--ac));font-weight:700}
+.av-prog{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:4px 0 6px}.av-prog i{height:5px;border-radius:3px;background:var(--s3)}.av-prog i.on{background:var(--ac)}
+.av-progl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;font-size:11px;color:var(--mu)}.av-progl .on{color:var(--ac2,var(--ac));font-weight:700}
 .av-nav{display:grid;grid-template-columns:110px 1fr;gap:10px;margin-top:14px}.av-nav .btn{margin:0}
 .av-more{border:1px dashed var(--s3);border-radius:var(--r,14px);padding:12px 14px;margin:10px 0}.av-more summary{cursor:pointer;list-style:none}.av-more summary::-webkit-details-marker{display:none}.av-more summary small{display:block;color:var(--mu);font-size:13px;margin-top:2px}.av-more[open] summary{margin-bottom:4px}
 .av-sec{margin:24px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);font-weight:600}
@@ -200,7 +200,7 @@
 .av-ph .ph{position:relative}.av-st{position:absolute;left:6px;top:6px;z-index:1;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px}.av-st.lock{background:rgba(11,15,24,.85);color:var(--ac2,var(--ac))}.av-st.pend{background:var(--warn);color:#201800}
 .av-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.av-2 .btn{margin:0}.av-ph .av-2{gap:4px;margin-top:4px}.av-ph .av-2 .btn{margin:0;padding-left:4px;padding-right:4px}
 .av-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.av-step{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--s3)}.av-step:first-of-type{margin-top:8px}.av-step .n{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--s2);color:var(--mu)}.av-step.done .n{background:var(--ac2,var(--ac));color:#0b1a33}.av-step.now .n{background:var(--ac);color:#fff}.av-step.wait .n{color:var(--warn)}.av-step .lnk{padding:4px 0 0}
+.av-stp{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--s3)}.av-stp:first-of-type{margin-top:8px}.av-stp .n{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--s2);color:var(--mu)}.av-stp.done .n{background:var(--ac2,var(--ac));color:#0b1a33}.av-stp.now .n{background:var(--ac);color:#fff}.av-stp.wait .n{color:var(--warn)}.av-stp .lnk{padding:4px 0 0}
 .av-ck{width:28px;height:28px;flex:none;border-radius:8px;border:2px solid var(--s3);background:transparent;color:#fff;font-weight:700;cursor:pointer}.av-ck.on{background:var(--ac);border-color:var(--ac)}
 .av-cmpf{margin:0}.av-cmpf .ph{position:relative;aspect-ratio:3/4;border-radius:10px;background:var(--s2);display:flex;align-items:center;justify-content:center;overflow:hidden}.av-cmpf img{width:100%;height:100%;object-fit:cover}.av-cmpf svg{width:40%;opacity:.7}.av-cmpf figcaption{text-align:center;margin-top:4px}
 html[data-theme=light] .av-n{color:#fff}
@@ -643,8 +643,9 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
   /* ---------- fotos ---------- */
   const VIEWS_PH = [['front', 'Frente'], ['back', 'Costas'], ['left', 'Lado esquerdo'], ['right', 'Lado direito']];
   const HINT_PH = { front: 'Braços relaxados ao lado do corpo', back: 'Postura ereta, braços relaxados', left: 'De perfil, corpo alinhado', right: 'Repita o padrão da foto anterior' };
-  const isCoach = () => !!(ME && ME.role === 'master');
-  const isStu = row => !!(ME && ME.role !== 'master' && row.user_id === ME.id);
+  const isMaster = () => !!(ME && ME.role === 'master');
+  const isStu = row => !!(ME && row && row.user_id === ME.id);            // a própria avaliação: fluxo do aluno
+  const isCoachOf = row => isMaster() && !isStu(row);                    // master vendo a avaliação de um aluno
   /* fotos salvas de uma avaliação (lista + links temporários); cache em AV.cache.pf */
   function pf(row) {
     const c = AV.cache.pf || (AV.cache.pf = {});
@@ -677,7 +678,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
   function stChip(st) { const x = ST_TXT[st] || ST_TXT.rascunho; return `<span class="av-chip ${x[1]}">${x[0]}</span>`; }
 
   function photosHtml(row) {
-    const coach = isCoach(), stu = isStu(row), edit = coach || stu;
+    const coach = isCoachOf(row), stu = isStu(row), edit = coach || stu;
     const P = pf(row), pd = pendOf(row.id), sx = (row.answers && row.answers.sex) || '';
     if (P.loading) return `<h3 id="avFotos">Fotos</h3><div class="card"><div class="empty">Carregando fotos…</div></div>`;
     if (P.err) return `<h3 id="avFotos">Fotos</h3><div class="card"><p class="sm" style="margin:0 0 8px">Não foi possível carregar as fotos (${esc(P.err)}).</p><button class="btn block" data-act="avPhReload" data-id="${row.id}">Tentar de novo</button></div>`;
@@ -710,7 +711,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
   /* ---------- situação da avaliação: rascunho → enviada → analisada ---------- */
   function stepHtml(n, t, sub, state, extra) {
     const ic = { done: '✓', now: n, next: n, wait: '…' }[state];
-    return `<div class="av-step ${state}"><span class="n" aria-hidden="true">${ic}</span><div class="sp"><b>${t}</b>${sub ? `<div class="mu sm">${sub}</div>` : ''}${extra || ''}</div></div>`;
+    return `<div class="av-stp ${state}"><span class="n" aria-hidden="true">${ic}</span><div class="sp"><b>${t}</b>${sub ? `<div class="mu sm">${sub}</div>` : ''}${extra || ''}</div></div>`;
   }
   function statusHtml(row) {
     const st = row.status || 'rascunho', n = nPh(row), miss = 4 - n, skip = !!row.photos_skip, a = `data-id="${row.id}" data-uid="${row.user_id}"`;
@@ -736,7 +737,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     if (row.req_open) h += `<div class="av-note" style="margin-top:10px;border-left-color:var(--warn)">📝 <b>Pedido de alteração</b> em ${dhTxt(row.req_at)}<div class="sm" style="margin-top:4px">"${esc(row.req_msg || '')}"</div><div class="mu xs" style="margin-top:6px">Para liberar a troca de uma foto, toque em Remover nela. Para corrigir uma resposta, use "Editar respostas".</div><div class="av-2" style="margin-top:8px"><button class="btn smb" data-act="avReqWa" ${a}>Responder no WhatsApp</button><button class="btn smb pri" data-act="avReqDone" ${a}>Pedido resolvido</button></div></div>`;
     if (n < 4) h += skip
       ? `<div class="mu sm" style="margin-top:10px">Fotos que faltam dispensadas. <button class="lnk" data-act="avSkip" ${a} data-v="0">Voltar a pedir</button></div>`
-      : `<div class="sm" style="margin-top:10px;color:var(--warn)">📷 ${miss === 1 ? 'Falta 1 foto' : 'Faltam ' + miss + ' fotos'} · o aluno vê um lembrete.</div><button class="btn smb" data-act="avSkip" ${a} data-v="1" style="margin-top:6px">Dispensar fotos que faltam</button>`;
+      : `<div class="sm" style="margin-top:10px;color:var(--warn)">📷 ${miss === 1 ? 'Falta 1 foto' : 'Faltam ' + miss + ' fotos'}</div><button class="btn smb" data-act="avSkip" ${a} data-v="1" style="margin-top:6px">Dispensar fotos que faltam</button>`;
     return h + '</div>';
   }
 
@@ -804,7 +805,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
       if (f.size > 25e6) { toast('Imagem muito grande'); return; }
       const blob = await shrink(f);
       if (!blob || blob.size > 3e6) { toast('Foto muito grande'); return; }
-      if (isCoach()) {
+      if (isMaster() && uid !== ME.id) {
         toast('Enviando foto…');
         const { error } = await SB.storage.from(CFG.BUCKET).upload(`${uid}/${aid}/${k}.jpg`, blob, { contentType: 'image/jpeg', upsert: true });
         if (error) throw error;
@@ -872,7 +873,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
   }
 
   function detBody(row) {
-    const coach = isCoach(), mine = row.user_id === ME.id;
+    const coach = isMaster(), mine = row.user_id === ME.id;
     let h = statusHtml(row);
     if (coach && !mine) h += `<button class="btn block" data-act="wzForClient" data-uid="${row.user_id}" data-aid="${row.id}" style="margin:2px 0 10px">🏋️ Nova rotina para este aluno</button>`;
     h += photosHtml(row) + resultHtml(row) + `<div id="avResp"></div>` + answersHtml(row);
@@ -896,9 +897,9 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
   function viewDet({ id }) {
     const row = AV.cache.det[id];
     if (!row) { SB.from('assessments').select(COLS).eq('id', id).maybeSingle().then(({ data }) => { if (data) { AV.cache.det[id] = data; render(); } else { toast('Avaliação não encontrada'); } }); return hdr('Avaliação', '', true) + '<div class="empty">Carregando…</div>'; }
-    const coach = isCoach(), mine = row.user_id === ME.id;
+    const coach = isMaster(), mine = row.user_id === ME.id;
     const who = coach && !mine ? ' · ' + esc((USERS && USERS.list && (USERS.list.find(u => u.id === row.user_id) || {}).name) || 'aluno') : '';
-    return hdr(mine && !coach ? 'Minha avaliação' : 'Avaliação', esc(new Date(row.created_at).toLocaleDateString('pt-BR')) + who, true) + detBody(row);
+    return hdr(mine ? 'Minha avaliação' : 'Avaliação', esc(new Date(row.created_at).toLocaleDateString('pt-BR')) + who, true) + detBody(row);
   }
 
   /* histórico com fotos e comparação de duas datas */
@@ -1003,7 +1004,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
       avNew: () => go('avform', { mode: 'self' }),
       avNewFor: d => go('avform', { mode: 'master', uid: d.uid, name: d.name }),
       avOpenDet: d => go('avdet', { id: d.id, uid: d.uid }),
-      avPick: d => { const pick = () => { const el = document.getElementById('avf_' + d.v); if (el) el.click(); }; if (guideSeen() || isCoach()) pick(); else openGuide(d.sex, pick); },
+      avPick: d => { const pick = () => { const el = document.getElementById('avf_' + d.v); if (el) el.click(); }; if (guideSeen() || isMaster()) pick(); else openGuide(d.sex, pick); },
       avPhReload: d => { pfReset(d.id); render(); },
       avPhDrop: d => { dropPending(d.id, d.v); render(); },
       avPhCancel: d => confirmBox('Descartar fotos', `<p>Descartar ${pendN(d.id) === 1 ? 'a foto que não foi salva' : 'as ' + pendN(d.id) + ' fotos que não foram salvas'}?</p>`, 'Descartar', () => { dropPending(d.id); render(); }, true),
