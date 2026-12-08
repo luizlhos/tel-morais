@@ -1,4 +1,4 @@
-const APP_VERSION='2.27.1';
+const APP_VERSION='2.27.2';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -281,6 +281,7 @@ function go(view,params){V.stack.push({view,params:params||{}});render();scrollT
 function topV(){return V.stack[V.stack.length-1]}
 function setCtx(){const t=topV(),u=t&&t.params&&t.params.uid;if(u==='__tpl'&&ME&&ME.role==='master'){tplPlans();CTX={lib:TPL.lib,uid:u,tpl:true};return}CTX=(u&&MANAGE&&MANAGE.uid===u)?{lib:MANAGE.lib,uid:u}:{lib:null,uid:''}}
 function render(){const pv=window.AV&&AV.takeover();if(pv){$('#app').innerHTML=pv;return}if(ME&&SB&&ME.active!==false){try{bodyFromAv()}catch(e){}try{cadHook()}catch(e){}try{finHook()}catch(e){}}document.body.classList.toggle('nologin',!ME||ME.active===false);if(!ME){$('#app').innerHTML=viewLogin();return}if(ME.active===false){$('#app').innerHTML=viewDisabled();return}
+  if(bootWait()){document.body.classList.add('nologin');$('#app').innerHTML=viewLoading();return}
   {const M=ME.role==='master',coach=M&&!V.own;if(M){if(coach){if(['hoje','alim','progresso'].includes(V.tab))V.tab='painel'}else if(['painel','alunos','financeiro'].includes(V.tab))V.tab='hoje'}document.body.classList.toggle('coach',coach);document.body.classList.toggle('own',M&&!!V.own)}
   setCtx();const t=topV();let h;try{h=t?VIEWS[t.view](t.params):VIEWS[V.tab]()}catch(e){console.error(e);h=`<div class="card">Erro: ${esc(e.message)}</div>`}
   $('#app').innerHTML=h;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===V.tab))}
@@ -312,7 +313,7 @@ function semCard(p,o,eyb){const s=o.s,fotos=s.exercises.map(e=>{const k=midiaKey
     <button class="btn pri block big" data-act="start" data-id="${s.id}" data-day="${o.d}" style="margin-top:10px">▶ Começar treino</button>${curtoOn(S.lib)?`<button class="btn block" data-act="startShort" data-id="${s.id}" data-day="${o.d}" style="margin-top:8px">⏱ Tenho pouco tempo</button>`:''}<button class="lnk" data-act="go" data-v="session" data-id="${s.id}" data-pid="${p.id}" style="align-self:center">Ver exercícios antes</button></div></div>`}
 function hojeSemana(p){const W=semWeek(p),T=W.days[W.t],nx=W.days.find(o=>o.st==='next');let h='';
   W.days.filter(o=>o.st==='late').forEach(o=>{h+=`<div class="card late"><b>Treino de ${DSEML[o.d]} ficou para trás</b><div class="mu sm">${esc(o.s.name)} · dá para fazer ou pular até domingo. Depois fica como perdido.</div><div class="row" style="gap:8px;margin-top:10px"><button class="btn pri smb sp" data-act="start" data-id="${o.sid}" data-day="${o.d}">Fazer o de ${DSEM[o.d]}</button><button class="btn smb sp" data-act="semSkip" data-day="${o.d}">Pular</button></div></div>`});
-  if(T.st==='today'){h+=semCard(p,T,'TREINO DE HOJE · '+DSEML[T.d].toUpperCase());if(!S.logs.length)h+=`<div class="banner">👟 <b>Primeiro treino?</b> Toque em <b>Começar treino</b>. O app mostra cada exercício com foto, você marca as séries e ele conta o descanso.</div>`}
+  if(T.st==='today'){h+=semCard(p,T,'TREINO DE HOJE · '+DSEML[T.d].toUpperCase());if(!S.logs.length)h+=`<div class="banner">👟 <b>Primeiro treino?</b> Toque em <b>Começar treino</b>. O app mostra cada exercício com foto; você anota a carga e marca o ✓ ao terminar.</div>`}
   else if(T.st==='done'||T.st==='skip')h+=`<div class="card hero"><h2>${T.st==='done'?'Treino de hoje feito ✓':'Treino de hoje pulado'}</h2><p class="mu sm">${esc(T.s.name)}${nx?` · próximo: <b>${DSEML[nx.d]}</b> (${esc(nx.s.name)})`:' · não há mais treinos nesta semana'}.</p>${T.st==='skip'?`<button class="btn block" data-act="start" data-id="${T.sid}" data-day="${T.d}">Fazer mesmo assim</button>`:''}</div>`;
   else h+=`<div class="card hero"><h2>Hoje é dia de descanso</h2><p class="mu sm">${nx?`Próximo treino: <b>${DSEML[nx.d]}</b> · ${esc(nx.s.name)}`:'Não há mais treinos nesta semana.'}</p>${nx?`<button class="btn block" data-act="start" data-id="${nx.sid}" data-day="${nx.d}">Adiantar o de ${DSEM[nx.d]}</button>`:''}</div>`;
   const sch=W.days.filter(o=>o.sid),nd=sch.filter(o=>o.st==='done').length,LB={rest:'descanso',done:'feito ✓',skip:'pulado',late:'atrasado',today:'hoje',next:''};
@@ -338,7 +339,7 @@ VIEWS.hoje=function(){
   if(nx){const fotos=nx.exercises.map(e=>{const k=midiaKey(e);return k&&fotoDe(k,0)}).filter(Boolean).slice(0,3);
     h+=`<div class="card today">${fotos.length?`<div class="tstrip" style="grid-template-columns:repeat(${fotos.length},minmax(0,1fr))">${fotos.map(u=>`<img src="${u}" alt="" loading="lazy">`).join('')}</div>`:''}<div class="tbody"><div class="eyb">${S.logs.some(L=>L.date===iso(new Date()))?'PRÓXIMO TREINO':'TREINO DE HOJE'}</div><div class="tname">${LETRA(p.sessions.indexOf(nx))} · ${esc(nx.name)}</div><div class="mu sm">${nx.exercises.length} exercício${nx.exercises.length===1?'':'s'}${nx.duration?' · '+esc(nx.duration):''}${nx.groups?' · '+esc(nx.groups):''}</div>
       <button class="btn pri block big" data-act="start" data-id="${nx.id}" style="margin-top:10px">▶ Começar treino</button>${curtoOn(S.lib)?`<button class="btn block" data-act="startShort" data-id="${nx.id}" style="margin-top:8px">⏱ Tenho pouco tempo</button>`:''}<button class="lnk" data-act="go" data-v="session" data-id="${nx.id}" data-pid="${p.id}" style="align-self:center">Ver exercícios antes</button></div></div>`;
-    if(!S.logs.length)h+=`<div class="banner">👟 <b>Primeiro treino?</b> Toque em <b>Começar treino</b>. O app mostra cada exercício com foto, você marca as séries e ele conta o descanso.</div>`}
+    if(!S.logs.length)h+=`<div class="banner">👟 <b>Primeiro treino?</b> Toque em <b>Começar treino</b>. O app mostra cada exercício com foto; você anota a carga e marca o ✓ ao terminar.</div>`}
   else h+=`<div class="card hero"><h2>Semana ${w} completa 🎉</h2><p class="mu sm">Todos os treinos da semana foram feitos. A próxima semana começa no próximo treino.</p></div>`;
   h+=`<div class="card"><div class="row"><b class="sp">Esta semana</b><span class="mu sm">${done.size} de ${p.sessions.length} feito${done.size===1?'':'s'}</span></div>
     <div class="wkt" style="grid-template-columns:repeat(${Math.min(p.sessions.length,6)},minmax(0,1fr))">${p.sessions.map((x,i)=>{const st=done.has(x.id)?'done':(nx&&x.id===nx.id?'now':'');return`<button class="${st}" data-act="go" data-v="session" data-id="${x.id}" data-pid="${p.id}" aria-label="${esc(x.name)}"><b>${LETRA(i)}</b><span>${st==='done'?'feito ✓':st==='now'?'hoje':'depois'}</span></button>`}).join('')}</div>
@@ -1195,9 +1196,9 @@ VIEWS.montar=function(prm){const uid=prm.uid||'';if(!WZ||WZ.uid!==uid||WZ.aid!==
 function firstSteps(){const m=window.AV&&AV.mine?AV.mine():null,d1=!!(m&&m.list&&m.list.length);
   const it=(n,t,d,st,btn)=>`<div class="fs-i ${st}"><span class="fs-n">${st==='done'?'✓':n}</span><div class="sp"><b>${t}</b><div class="mu sm">${d}</div>${btn||''}</div></div>`;
   return`<div class="card"><div class="row"><b class="sp">Seus primeiros passos</b><span class="ac sm b">${d1?1:0} de 3</span></div>
-    ${it(1,'Responder a avaliação',d1?'Pronto! O resultado fica na aba Avaliação.':'Saúde, hábitos e objetivo. Leva uns 5 minutos.',d1?'done':'now',d1?'':'<button class="btn block" data-act="avNew" style="margin-top:8px">Responder agora</button>')}
+    ${it(1,'Responder a avaliação',d1?'Pronto! O resultado fica em Ajustes › Avaliação.':'Saúde, hábitos e objetivo. Leva uns 5 minutos.',d1?'done':'now',d1?'':'<button class="btn block" data-act="avNew" style="margin-top:8px">Responder agora</button>')}
     ${it(2,'Montar meu treino','3 perguntas rápidas: objetivo, dias por semana e onde você treina.',d1?'now':'next','<button class="btn pri block" data-act="go" data-v="montar" style="margin-top:8px">Montar meu treino</button>')}
-    ${it(3,'Fazer o primeiro treino','O app mostra cada exercício, as séries e conta o descanso para você.','next')}</div>
+    ${it(3,'Fazer o primeiro treino','O app mostra cada exercício e as séries; você anota a carga e marca o ✓.','next')}</div>
     ${ME.role!=='master'?'<div class="banner">ℹ️ Prefere que seu treinador monte? Ele monta pela conta dele e o treino aparece aqui sozinho.</div>':''}`}
 async function loadManage(uid,name){const{data,error}=await SB.from('user_docs').select('program').eq('user_id',uid).maybeSingle();if(error)throw new Error(friendlyErr(error));MANAGE={uid,name,lib:libFrom(data&&data.program)||emptyLib(),dirty:false}}
 function ADV(){return!!(S&&S.settings&&S.settings.adv)}
@@ -1279,7 +1280,7 @@ VIEWS.ajuda=function(){
   h+=sec('📖 Termos do treino',
     helpRow('<b>RIR</b>','RIR (Repetições em Reserva)','Quantas repetições você ainda conseguiria fazer ao terminar a série. RIR 2 = parou com 2 de sobra. RIR 0 = falha. O <b>RIR alvo</b> da semana vem da fase da periodização.')+
     helpRow('<b>4×8–12</b>','Séries × repetições','4 séries de 8 a 12 repetições. Ao atingir o topo da faixa (12) em todas as séries, é hora de subir a carga.')+
-    helpRow('<b>90 s</b>','Descanso','Tempo de descanso entre as séries. O cronômetro dispara sozinho ao concluir cada série.')+
+    helpRow('<b>90 s</b>','Descanso','Tempo de descanso recomendado entre as séries. Você controla o tempo.')+
     helpRow('<b>Sem 1/4</b>','Semana do plano','Semana atual e total de semanas do plano. Avança sozinha quando todos os treinos da semana são concluídos.')+
     helpRow('🔥','Gasto calórico estimado','Estimativa baseada no seu metabolismo (Perfil → Perfil corporal) e no tempo de treino. É uma média, para comparar com o relógio.')+
     helpRow('1RM','1RM estimado','Carga máxima estimada para 1 repetição, calculada a partir das séries registradas (aparece em Evolução).'),true);
@@ -1303,11 +1304,10 @@ VIEWS.ajuda=function(){
     helpRow('<span class="mu">Última</span>','Último desempenho','O que você fez neste exercício no treino anterior, para servir de referência.'));
   h+=sec('▶️ Botões do treino',
     helpRow('<span class="btn pri smb" style="pointer-events:none">Iniciar</span>','Iniciar treino','Abre o treino com as séries prontas. Você também pode tocar em qualquer quadrinho da semana para fazer outro treino.')+
-    helpRow('<span class="chk" style="display:inline-grid;place-items:center;width:34px;height:30px;pointer-events:none">✓</span>','Concluir série','Marca a série como feita e inicia o descanso. A carga digitada é copiada para as séries seguintes.')+
-    helpRow('<span style="color:var(--ac)">🔗 Bi-set 1/2</span>','Exercícios conjugados','Ao concluir a série do 1º exercício, o app vai direto para o próximo, sem descanso. O cronômetro de descanso só começa após a série do último exercício do grupo.')+
-    helpRow('<b>+ Série / − Série</b>','Adicionar ou remover série','Muda a quantidade de séries só neste treino.')+
-    helpRow('<b>dicas</b>','Dicas do exercício','Mostra a explicação do exercício (também abre ao tocar no nome).')+
-    helpRow('⏸','Pausar','Pausa e retoma o cronômetro do treino.')+
+    helpRow('<span class="chk" style="display:inline-grid;place-items:center;width:34px;height:30px;pointer-events:none">✓</span>','Concluir exercício','Marca o exercício como feito com a carga digitada. A carga pode ser corrigida depois de marcar.')+
+    helpRow('<span style="color:var(--ac)">🔗 Bi-set 1/2</span>','Exercícios conjugados','Faça os exercícios do grupo em sequência, sem descanso entre eles. Descanse depois do último exercício do grupo.')+
+    helpRow('<b>Como fazer ›</b>','Como fazer','Mostra as fotos e a explicação do exercício (também abre ao tocar na foto).')+
+    helpRow('⏸','Pausar','Pausa e retoma o tempo total do treino.')+
     helpRow('<span class="btn pri smb" style="pointer-events:none">Finalizar</span>','Finalizar treino','Salva o treino no histórico, atualiza a semana e preenche cargas vazias do plano.')+
     helpRow('<span style="color:var(--bad)">Descartar</span>','Descartar treino','Apaga o treino em andamento sem salvar.')+
     helpRow('<b>Encerrar semana ›</b>','Encerrar semana','Avança para a próxima semana mesmo sem fazer todos os treinos.')+
@@ -1319,14 +1319,14 @@ VIEWS.ajuda=function(){
     helpRow('<b>Editar periodização</b>','Periodização','Fases, semanas, RIR alvo e como a carga evolui: <b>subir carga</b> (kg por semana), <b>subir %</b>, <b>manter</b> ou <b>deload</b> (% do pico, para recuperar).')+
     helpRow('<b>Gerar progressão</b>','Gerar progressão','Recalcula as cargas de todas as semanas a partir da carga base, seguindo a periodização. "Regerar de todos" faz isso em todos os exercícios.')+
     helpRow('<b>Novo ciclo</b>','Novo ciclo','Recomeça o plano usando as cargas que você realmente alcançou.')+
-    helpRow('<b style="color:var(--ac)">🔗</b>','Bi-set / Tri-set','No treino do plano, toque em <b>＋ combinar exercício</b> entre dois exercícios para executá-los em sequência, sem descanso. Combinando 3 vira tri-set; 4 ou mais, circuito. O descanso vale após o último exercício do grupo (use o "Timer" dele). Toque de novo para separar.')+
+    helpRow('<b style="color:var(--ac)">🔗</b>','Bi-set / Tri-set','No treino do plano, toque em <b>＋ combinar exercício</b> entre dois exercícios para executá-los em sequência, sem descanso. Combinando 3 vira tri-set; 4 ou mais, circuito. O descanso vale após o último exercício do grupo. Toque de novo para separar.')+
     helpRow('<b>↑ ↓</b>','Reordenar','Muda a ordem de treinos, exercícios e fases.')+
     helpRow('<b>Duplicar / Excluir</b>','Duplicar ou excluir','Copia ou apaga o plano, o treino ou o exercício.')+
     helpRow('<b>Banco</b>','Banco de exercícios','Cerca de 300 exercícios (musculação, aeróbico, core e crossfit), com busca e filtro por grupo.'));
   h+=sec('📈 Progresso, Avaliação e Perfil',
     helpRow('📈','Progresso','Aba Progresso. <b>Evolução</b>: resumo da semana, peso corporal e o histórico de cargas e 1RM de cada exercício. <b>Histórico</b>: calendário com os dias treinados e a lista de treinos.')+
     helpRow('📅','Treinos','Aba Treinos: o plano atual e seus treinos (A, B, C…). Toque em um treino para ver, trocar, adicionar ou remover exercícios. Todos os planos (em andamento, próximos e finalizados) ficam em Perfil → Planos de treino.')+
-    helpRow('🩺','Avaliação','Aba Avaliação. <b>Questionário</b>: saúde, dieta e rotina, respondido por você (com análise de IMC, gasto calórico, % de gordura e água). <b>Avaliação física</b>: medidas, dobras e bioimpedância, registradas pelo seu treinador.')+
+    helpRow('🩺','Avaliação','Ajustes › Avaliação. <b>Questionário</b>: saúde, dieta e rotina, respondido por você (com análise de IMC, gasto calórico, % de gordura e água). <b>Avaliação física</b>: medidas, dobras e bioimpedância, registradas pelo seu treinador.')+
     helpRow('⚡','Opções avançadas','Em Perfil. Ligue <b>Sempre mostrar opções avançadas</b> para ver fases, RIR e progressão de cargas abertas nos planos.')+
     helpRow('👤','Perfil','Planos de treino, '+(ME&&ME.role==='master'?'alunos, acompanhamento, financeiro, modelos, ':'minhas faturas, meu cadastro, ')+'métodos, ajuda, aparência, perfil corporal (para as calorias), sons e alertas, conta'+(ME&&ME.role==='master'?' e backup':'')+'.')+
     helpRow('🌓','Aparência','Em Perfil: tema Escuro, Claro ou Automático (segue o iPhone). A escolha vale para o aparelho em que foi feita.')+
@@ -1395,7 +1395,7 @@ async function sync(manual){
   if(!ME||!SB||!S||SYNCING)return;
   if(!TPL.loaded&&!TPL.loading)loadTpl();
   if(!navigator.onLine){if(manual)toast('Sem internet — os dados ficam guardados e sobem depois');refreshBadges();return}
-  SYNCING=true;refreshBadges();let changed=false;
+  SYNCING=true;refreshBadges();let changed=false;const first=!PULLED;
   try{
     if(dirty)saveNow();
     const y=S._sync,uid=ME.id;
@@ -1435,7 +1435,7 @@ async function sync(manual){
     y.lastSync=Date.now();SYNC_ERR=null;try{localStorage.setItem(KEY,JSON.stringify(S));dirty=false}catch(e){} // grava no aparelho sem disparar outra sincronização
   }catch(e){console.warn('sync',e);SYNC_ERR=friendlyErr(e);if(manual)toast('Não sincronizou: '+SYNC_ERR)}
   finally{SYNCING=false;if(ME&&ME.active!==false&&S&&pending()&&navigator.onLine)syncSoon(SYNC_ERR?30000:2500); // algo mudou durante o envio, ou falhou: tenta de novo
-    if(S&&S.active&&S.logs.some(L=>L.id===S.active.id)){S.active=null;T=null;changed=true}if(changed&&!document.querySelector('input:focus'))render();else refreshBadges();if(RESUMED){RESUMED=false;backupActive();V.tab='hoje';V.stack=[];render();toast('Treino em andamento retomado 💪')}if(manual&&!SYNC_ERR)toast('Sincronizado ✓')}
+    if(S&&S.active&&S.logs.some(L=>L.id===S.active.id)){S.active=null;T=null;changed=true}if((changed||first)&&!document.querySelector('input:focus'))render();else refreshBadges();if(RESUMED){RESUMED=false;backupActive();V.tab='hoje';V.stack=[];render();toast('Treino em andamento retomado 💪')}if(manual&&!SYNC_ERR)toast('Sincronizado ✓')}
 }
 function friendlyErr(e){const m=String(e&&(e.message||e.error_description||e)||'');
   if(/JWT|token|401|session/i.test(m))return'sessão expirada — saia e entre novamente';if(/Failed to fetch|NetworkError|network/i.test(m))return'sem conexão com o servidor';return m.slice(0,140)}
@@ -1444,6 +1444,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 // busca novidades da nuvem a cada 5 min com o app aberto (fora do treino); também ao abrir/voltar ao app e ao tocar no indicador
 setInterval(()=>{if(!document.hidden&&!(S&&S.active))sync()},300e3);
 
+/* ---------- abertura: aparelho sem dados ainda (1º acesso, outro aparelho ou cache limpo) ---------- */
+let BOOT_TO=false;
+function bootWait(){return!!(ME&&SB&&!PULLED&&!SYNC_ERR&&!BOOT_TO&&navigator.onLine&&!(S&&S.active)&&!(S&&S._sync&&S._sync.lastSync))}
+function viewLoading(){return`<div class="login" role="status" aria-live="polite"><img class="tm-main" src="icons/logo-main-2.png" alt="Tel Morais · Consultoria On-line &amp; Personal Trainer" width="336" height="321"><p class="b" style="margin:18px 0 4px">Carregando seus dados…</p><p class="mu sm" style="margin:0">Só alguns segundos</p></div>`}
 /* ---------- login ---------- */
 function viewLogin(){const last=localStorage.getItem('telm.lastEmail')||'';
   return`<div class="login"><img class="tm-main" src="icons/logo-main-2.png" alt="Tel Morais · Consultoria On-line &amp; Personal Trainer" width="336" height="321"><h1 class="sr">Tel Morais</h1><p class="mu">Entre com o usuário criado pelo administrador.</p>
@@ -2124,20 +2128,22 @@ document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;
 });
 
 /* ---------- boot ---------- */
-(async function boot(){
+async function boot(){
   try{ME=JSON.parse(localStorage.getItem('telm.me')||'null')}catch(e){ME=null}
   try{CUSTOM_CAT=JSON.parse(localStorage.getItem('telm.cat')||'[]')}catch(e){CUSTOM_CAT=[]}
   try{MEDIA=JSON.parse(localStorage.getItem('telm.media')||'{}')||{}}catch(e){MEDIA={}}
   sbInit();
   if(/^#avaliacao-gratuita$/.test(location.hash)){history.replaceState(null,'',location.pathname+location.search);if(!ME&&window.AV)AV.state={mode:'form'};else if(ME&&ME.role!=='master')WANT_AV=true}
   if(ME){loadUser();if(S&&S.active){restoreTimer();setTimeout(()=>toast('Treino em andamento retomado 💪'),300)}}
-  // 1º render: algumas telas são definidas depois deste ponto do arquivo; se falhar, tenta de novo logo depois sem parar o boot (sync)
+  setTimeout(()=>{if(!PULLED){BOOT_TO=true;render()}},8000); // internet lenta: depois de 8 s mostra o que está no aparelho
   try{render()}catch(e){console.warn('1º render',e);setTimeout(render,0)}wake();
   if(SB){
     SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&ME&&navigator.onLine){toast('Sessão encerrada — entre novamente');const keep=pending();ME=null;KEY=null;S=null;localStorage.removeItem('telm.me');render();if(keep)toast('Seus dados pendentes continuam guardados')}});
     try{const{data}=await SB.auth.getSession();if(ME&&!data.session&&navigator.onLine){ME=null;KEY=null;S=null;localStorage.removeItem('telm.me');render();toast('Entre novamente')}else if(ME)sync()}catch(e){}
   }
-})();
+}
+// o boot espera todos os scripts (rotina.js, series.js e as telas definidas no fim deste arquivo) para não desenhar uma tela que ainda não existe
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>boot(),{once:true});else setTimeout(()=>boot(),0);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 /* ---------- v4: vídeos dos exercícios (links colados pelo master) ----------
    Guardados como um registro da tabela workout_templates (id 'videos-exercicios'): todos os usuários ativos leem,

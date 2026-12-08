@@ -1,4 +1,4 @@
-const CACHE='telm-2.27.1';
+const CACHE='telm-2.27.2';
 const ASSETS=['./','./index.html','./manifest-escuro.webmanifest','./manifest-claro.webmanifest','./icons/icon-escuro-192.png','./icons/icon-claro-192.png','./icons/logo-tm.png','./icons/logo-main-2.png','./supabase.min.js','./css/app.css','./js/catalogo.js','./js/midia.js','./js/taco.js','./js/dieta.js','./js/app.js','./js/rotina.js','./js/series.js','./avaliacao.js','./modelos.js','./exercicios.js','./guia-fotos/m-frente.jpg','./guia-fotos/m-costas.jpg','./guia-fotos/m-esq.jpg','./guia-fotos/m-dir.jpg','./guia-fotos/f-frente.jpg','./guia-fotos/f-costas.jpg','./guia-fotos/f-esq.jpg','./guia-fotos/f-dir.jpg','./fonts/anton.woff2','./fonts/barlow-400.woff2','./fonts/barlow-600.woff2','./fonts/barlow-700.woff2','./fonts/barlow-condensed-700i.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>(k.startsWith('telm-')||k.startsWith('telmv2-'))&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

@@ -1,8 +1,8 @@
-@font-face{font-family:"Anton";src:url(fonts/anton.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"Barlow";src:url(fonts/barlow-400.woff2) format("woff2");font-weight:400 500;font-style:normal;font-display:swap}
-@font-face{font-family:"Barlow";src:url(fonts/barlow-600.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
-@font-face{font-family:"Barlow";src:url(fonts/barlow-700.woff2) format("woff2");font-weight:700 900;font-style:normal;font-display:swap}
-@font-face{font-family:"Barlow Condensed";src:url(fonts/barlow-condensed-700i.woff2) format("woff2");font-weight:600 800;font-style:italic;font-display:swap}
+@font-face{font-family:"Anton";src:url(../fonts/anton.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Barlow";src:url(../fonts/barlow-400.woff2) format("woff2");font-weight:400 500;font-style:normal;font-display:swap}
+@font-face{font-family:"Barlow";src:url(../fonts/barlow-600.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"Barlow";src:url(../fonts/barlow-700.woff2) format("woff2");font-weight:700 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(../fonts/barlow-condensed-700i.woff2) format("woff2");font-weight:600 800;font-style:italic;font-display:swap}
 :root{--bg:#0b0f18;--s1:#161e2f;--s2:#1f2a40;--s3:#34415c;--tx:#eef2fa;--mu:#98a2b8;--ac:#1f6bff;--ac2:#6aaeff;--onac:#fff;--metal:linear-gradient(180deg,#fff 0%,#d5dbe5 42%,#8c96a8 58%,#eef1f6 100%);--glow:0 0 0 1px rgba(31,107,255,.45),0 6px 18px rgba(31,107,255,.22);--fd:"Anton",Impact,"Arial Narrow",sans-serif;--fc:"Barlow Condensed","Arial Narrow",sans-serif;--ok:var(--ac2);--warn:#ffcc4d;--bad:#ff6161;
 --acu:#5aa9ff;--int:#ff9f43;--pk:#ff6161;--dl:#3fd18b;--r:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
