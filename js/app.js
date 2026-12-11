@@ -1,4 +1,4 @@
-const APP_VERSION='2.33.0';
+const APP_VERSION='2.34.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -219,8 +219,8 @@ function semSync(p){const pr=progOf(p),mon=mondayIso(new Date());
 function semWeek(p,mon){const cur=mondayIso(new Date());mon=mon||cur;const pr=semSync(p),t=mon===cur?dIdx(new Date()):(mon<cur?7:-1),g=gradeOf(p),sk=pr.skip||[],end=addDays(mon,6);
   const logs=S.logs.filter(L=>L.planId===p.id&&L.date>=mon&&L.date<=end),used=new Set();
   const days=g.map((sid,d)=>({d,sid,s:sid?sessIn(p,sid):null,date:addDays(mon,d)}));
-  days.forEach(o=>{if(!o.sid)return;const L=logs.find(L=>!used.has(L.id)&&L.day===o.d&&L.sessionId===o.sid);if(L){used.add(L.id);o.log=L}});
-  days.forEach(o=>{if(!o.sid||o.log)return;const L=logs.find(L=>!used.has(L.id)&&L.day==null&&L.sessionId===o.sid);if(L){used.add(L.id);o.log=L}});
+  days.forEach(o=>{if(!o.sid)return;const L=logs.find(L=>!used.has(L.id)&&L.day===o.d&&(L.sessionId===o.sid||(o.s&&o.s.from&&L.sessionId===o.s.from)));if(L){used.add(L.id);o.log=L}});
+  days.forEach(o=>{if(!o.sid||o.log)return;const L=logs.find(L=>!used.has(L.id)&&L.day==null&&(L.sessionId===o.sid||(o.s&&o.s.from&&L.sessionId===o.s.from)));if(L){used.add(L.id);o.log=L}});
   days.forEach(o=>{o.st=!o.sid?'rest':o.log?'done':t===7?'lost':sk.includes(mon+':'+o.d)?'skip':o.d<t?'late':o.d===t?'today':'next'});
   return{days,t,mon,extra:logs.filter(L=>!used.has(L.id))}}
 function semDayOf(p,sid){const W=semWeek(p);const o=W.days.find(o=>o.sid===sid&&o.st==='today')||W.days.find(o=>o.sid===sid&&o.st==='late')||W.days.find(o=>o.sid===sid&&o.st==='next')||W.days.find(o=>o.sid===sid&&o.st==='skip');return o?o.d:null}
@@ -543,6 +543,9 @@ function modeHTML(p){const sem=isSem(p);let h=`<h3>Como o treino se organiza</h3
   return h}
 function grdCopy(p,d){const g=gradeOf(p),src=g.map((sid,k)=>[k,sid]).filter(([k,sid])=>sid&&k!==d);if(!src.length){toast('Nenhum outro dia tem treino ainda');render();return}
   modal('Copiar para '+DSEML[d],`<p class="sm mu" style="margin-top:0">Cria uma cópia separada: dá para mudar a de ${DSEML[d]} sem alterar a original.</p><div class="card" style="padding:4px 14px">${src.map(([k,sid])=>`<div class="li tap" data-act="grdCopyGo" data-from="${k}" data-to="${d}" data-pid="${p.id}" ${ua()}><span class="pill" style="min-width:44px;text-align:center">${DSEM[k]}</span><div class="t"><b>${esc(sessIn(p,sid).name)}</b></div><span class="mu">›</span></div>`).join('')}</div>`,[{label:'Cancelar',fn:render}])}
+/* Um treino, um dia: levar um treino para outro dia cria uma cópia independente (from = treino de origem, para o histórico da semana) */
+function sessDays(p,sid){return gradeOf(p).map((x,k)=>x===sid?k:null).filter(x=>x!=null)}
+function sessCopyFor(p,s0,d){const c=clone(s0);c.id=uid36('s');c.name=s0.name+' ('+DSEM[d].charAt(0).toUpperCase()+DSEM[d].slice(1)+')';c.from=s0.id;c.exercises.forEach(e=>e.id=uid36('e'));p.sessions.push(c);return c}
 VIEWS.plan=function({id}){const p=planById(id);if(!p)return hdr('Plano','',true)+'<div class="empty">Não encontrado</div>';
   const lib=LIB(),own=!U(),isAct=lib.activeId===p.id,N=weeksOf(p),w=own?progOf(p).week:0;
   let h=hdr(p.name,p.tpl?`Modelo · ${tplLabel(p)}`:`${N} semanas · ${p.sessions.length} treinos/semana${isAct?' · <b class="ok">ativo</b>':''}`,true,saveBtn());
@@ -580,6 +583,7 @@ VIEWS.session=function({id,pid}){const p=planById(pid),s=sessIn(p,id);if(!s)retu
   const own=!U(),lib=LIB(),isAct=own&&lib.activeId===p.id,w=own?clampW(progOf(p).week,p):1,N=weeksOf(p),idx=p.sessions.indexOf(s);
   const nx=isAct&&nextSession(p),isNext=nx&&nx.id===s.id,done=isAct&&doneThisWeek(p).has(s.id);
   let h=hdr(s.name,`Treino ${LETRA(idx)}${isNext?' · <b class="ac">próximo</b>':done?' · <span class="ok">feito esta semana ✓</span>':''}`,true,`<button class="btn smb" data-act="go" data-v="sessedit" data-id="${s.id}" data-pid="${p.id}" ${ua()}>Editar</button>`);
+  {const ds=isSem(p)?sessDays(p,s.id):[];if(ds.length>1)h+=`<div class="card" style="margin-top:0"><b>Este treino está em ${ds.map(k=>DSEM[k]).join(' · ')}</b><p class="mu sm" style="margin:4px 0 10px">Hoje, o que você mudar aqui vale para todos esses dias, e excluir tira o treino de todos eles. Separe para cada dia ter o seu.</p><button class="btn block" data-act="sessSplit" data-sid="${s.id}" data-pid="${p.id}" ${ua()}>Separar os dias</button></div>`}
   h+=`<div class="stat3"><div><span>Exercícios</span><b>${s.exercises.length}</b></div><div><span>Duração</span><b>${esc(s.duration||'—')}</b></div><div><span>Semana</span><b>${own?Math.min(w,N)+' de '+N:N}</b></div></div>`;
   if(isAct&&s.exercises.length)h+=`<button class="btn pri block big" data-act="start" data-id="${s.id}" style="margin-top:12px">▶ ${S.active&&S.active.sessionId===s.id?'Continuar treino':'Começar treino'}</button>`;
   if(!s.exercises.length)h+=`<div class="card hero" style="margin-top:12px"><h2>Treino vazio</h2><p class="mu sm">Toque em Editar para adicionar exercícios.</p><button class="btn pri block" data-act="go" data-v="sessedit" data-id="${s.id}" data-pid="${p.id}" ${ua()}>Editar treino</button></div>`;
@@ -751,7 +755,8 @@ Object.assign(ACT,{
   addSess:d=>{const p=planOf(d);const id=uid36('s');p.sessions.push({id,name:'Treino '+String.fromCharCode(65+p.sessions.length),groups:'',duration:'',notes:'',cardio:'',exercises:[]});psave();go('sessedit',{id,pid:p.id,uid:U()})},
   dupSess:d=>{const p=planOf(d),s=sessIn(p,d.sid);const c=clone(s);c.id=uid36('s');c.name=s.name.replace(/\s([A-Z])$/,(m,l)=>' '+String.fromCharCode(l.charCodeAt(0)+1));if(c.name===s.name)c.name+=' (2)';c.exercises.forEach(e=>e.id=uid36('e'));
     p.sessions.splice(p.sessions.indexOf(s)+1,0,c);psave();V.stack.pop();go('session',{id:c.id,pid:p.id,uid:U()});toast('Treino duplicado — renomeie se quiser')},
-  delSess:d=>{const p=planOf(d),s=sessIn(p,d.sid);confirmBox('Excluir treino',`Remover <b>${esc(s.name)}</b> e seus ${s.exercises.length} exercício(s)? Os registros antigos continuam no histórico.`,'Excluir',()=>{p.sessions=p.sessions.filter(x=>x!==s);psave();while(topV()&&['session','sessedit'].includes(topV().view)&&topV().params.id===s.id)V.stack.pop();render()},true)},
+  sessSplit:d=>{const p=planOf(d),s=sessIn(p,d.sid);if(!s)return;const g=gradeOf(p),ds=sessDays(p,s.id);if(ds.length<2)return;ds.slice(1).forEach(k=>{g[k]=sessCopyFor(p,s,k).id});p.grade=g;psave();render();toast('Separado: cada dia tem o seu treino')},
+  delSess:d=>{const p=planOf(d),s=sessIn(p,d.sid);const ds=isSem(p)?sessDays(p,s.id):[];confirmBox('Excluir treino',`Remover <b>${esc(s.name)}</b> e seus ${s.exercises.length} exercício(s)?${ds.length>1?` Ele está em ${ds.map(k=>DSEM[k]).join(' · ')} e sai de todos esses dias. Para tirar só de um dia, toque em “Separar os dias” na tela do treino antes.`:''} Os registros antigos continuam no histórico.`,'Excluir',()=>{p.sessions=p.sessions.filter(x=>x!==s);psave();while(topV()&&['session','sessedit'].includes(topV().view)&&topV().params.id===s.id)V.stack.pop();render()},true)},
   moveSess:d=>{const a=planOf(d).sessions,i=+d.i,k=i+(+d.d);if(k<0||k>=a.length)return;[a[i],a[k]]=[a[k],a[i]];psave();render()},
   moveEx:d=>{const s=sessIn(planOf(d),d.sid),i=+d.i,k=i+(+d.d);if(k<0||k>=s.exercises.length)return;const X=s.exercises,lo=Math.min(i,k);[lo-1,lo,lo+1].forEach(q=>{if(X[q])delete X[q].link});[X[i],X[k]]=[X[k],X[i]];psave();render()},
   linkEx:d=>{const X=sessIn(planOf(d),d.sid).exercises,e=X[+d.i];if(!e||+d.i>=X.length-1)return;if(e.link)delete e.link;else{e.link=true;toast(chainName(chainAt(X,+d.i).len)+': '+e.name+' + '+X[+d.i+1].name)}psave();render()},
@@ -2101,7 +2106,7 @@ Object.assign(ACT,{
   advWeek:()=>{const p=myActive(),pr=progOf(p),done=doneThisWeek(p),miss=p.sessions.filter(s=>!done.has(s.id)).map(s=>esc(s.name));const N=weeksOf(p);
     confirmBox(`Encerrar semana ${pr.week}`,`<p>Ir para a <b>semana ${pr.week+1}</b>${pr.week<N?' ('+esc(phaseAt(p,pr.week+1).name)+')':''} sem fazer: ${miss.join(', ')||'—'}?</p>`,'Avançar semana',()=>{pr.week++;if(pr.week>N&&p.repeat){pr.week=1;pr.round=(pr.round||1)+1}save();render();toast(pr.week>N?'Plano concluído':'Semana '+pr.week+' · '+phaseAt(p,pr.week).name)})},
   planMode:d=>{const p=planOf(d);if(!p)return;if(d.m==='semana'){p.mode='semana';p.grade=gradeOf(p)}else{delete p.mode}psave();render();toast(d.m==='semana'?'Agora por dia da semana':'Agora por ciclo (sequência)')},
-  grdCopyGo:d=>{const p=planOf(d);const g=gradeOf(p),s0=sessIn(p,g[+d.from]);if(!s0)return;const c=clone(s0);c.id=uid36('s');c.name=s0.name+' ('+DSEM[+d.to]+')';c.exercises.forEach(e=>e.id=uid36('e'));p.sessions.push(c);g[+d.to]=c.id;p.grade=g;$('#modal').hidden=true;psave();render();toast('Copiado para '+DSEML[+d.to])},
+  grdCopyGo:d=>{const p=planOf(d);const g=gradeOf(p),s0=sessIn(p,g[+d.from]);if(!s0)return;const c=sessCopyFor(p,s0,+d.to);g[+d.to]=c.id;p.grade=g;$('#modal').hidden=true;psave();render();toast('Copiado para '+DSEML[+d.to])},
   reqPlan:()=>{if(!MYBILL)loadMyBill();modal('Pedir plano novo ao coach',`<p class="sm" style="margin-top:0">O pedido aparece para o seu coach no app${coachWa()?' e abre uma conversa com ele no WhatsApp':''}.</p><label class="f"><span>O que você gostaria de mudar? (opcional)</span><textarea id="reqMsg" rows="3" maxlength="300" placeholder="Ex.: treinar 4 vezes por semana, focar em pernas, treinar em casa"></textarea></label>`,[{label:'Cancelar'},{label:'Enviar pedido',cls:'pri',fn:()=>{const msg=($('#reqMsg')&&$('#reqMsg').value||'').trim().slice(0,300);S.req={id:uid36('r'),at:Date.now(),msg};save();render();toast('Pedido enviado ao coach');const u=reqWa(msg);if(u)window.open(u,'_blank','noopener')}}])},
   reqCancel:()=>confirmBox('Cancelar pedido','Cancelar o pedido de plano novo?','Cancelar pedido',()=>{S.req=null;save();render()},true),
   reqDone:d=>{S.reqDone=Object.assign({},S.reqDone||{});S.reqDone[d.id]=Date.now();const ks=Object.keys(S.reqDone);if(ks.length>200)ks.sort((a,b)=>S.reqDone[a]-S.reqDone[b]).slice(0,ks.length-200).forEach(k=>delete S.reqDone[k]);save();if(ACOMP&&ACOMP.rows)ACOMP.rows.forEach(r=>{r.alerts=r.alerts.filter(a=>a[2]!==d.id)});render();toast('Pedido marcado como atendido')},
@@ -2149,7 +2154,8 @@ document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;
   if(d.libopt){const L=LIB();L.opts=Object.assign({},L.opts,{[d.libopt]:t.checked});psave();toast(t.checked?'Ativado: aparece nos próximos treinos':'Desativado');return}
   if(d.grd!=null&&d.grd!==''){const p=planOf(d),k=+d.grd,g=gradeOf(p);if(t.value==='+copy'){grdCopy(p,k);return}
     if(t.value==='+new'){const id=uid36('s');p.sessions.push({id,name:'Treino de '+DSEML[k],groups:'',duration:'',notes:'',cardio:'',exercises:[]});g[k]=id;p.grade=g;psave();go('sessedit',{id,pid:p.id,uid:U()});return}
-    g[k]=t.value||null;p.grade=g;psave();render();return}
+    {const v=t.value||null,s0=v&&sessIn(p,v);if(s0&&g.some((x,i)=>i!==k&&x===v)){const c=sessCopyFor(p,s0,k);g[k]=c.id;p.grade=g;psave();render();toast('Cópia criada para '+DSEML[k]+': pode editar sem mudar o original');return}
+    g[k]=v;p.grade=g;psave();render();return}}
   if(d.plf){const p=planOf(d);p[d.plf]=t.type==='checkbox'?t.checked:t.value;psave();return}
   if(d.phf){const p=planOf(d),ph=p.phases[+d.k],f=d.phf;let v=t.value;
     if(f==='weeks'||f==='hold'){v=Math.round(num(v)??0);if(f==='weeks'&&(v<1||v>52)){toast('Semanas: entre 1 e 52');render();return}if(v<0)v=0}
