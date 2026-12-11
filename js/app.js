@@ -1,4 +1,4 @@
-const APP_VERSION='2.34.0';
+const APP_VERSION='2.35.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -326,7 +326,7 @@ VIEWS.hoje=function(){
   if(S.active)return viewWorkout();
   const p=myActive();
   let h=hdr(ME&&ME.name?'Olá, '+ME.name.split(' ')[0]:'Hoje',esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))),false,`<div class="row" style="gap:6px">${syncBadge()}<button class="ib" data-act="go" data-v="ajuda" aria-label="Ajuda">?</button></div>`);
-  h+=finBanner()+avRemind()+acBanner()+dietBanner();
+  h+=finBanner()+planEndBanner()+avRemind()+acBanner()+dietBanner();
   if(p&&ME.role!=='master'&&typeof rotPhase==='function'){const ph0=rotPhase(p);
     if(ph0==='antes')return h+`<div class="card hero"><div class="eyb">SUA ROTINA</div><h2>${esc(p.name)}</h2><p class="mu sm">Começa em <b>${esc(dbr(p.start))}</b> (${DSEML[dIdx(pISO(p.start))]}). Até lá, descanse ou faça o seu cardio.</p>${p.notes?`<div class="rf-notes"><b>Orientações do coach:</b> ${esc(p.notes)}</div>`:''}<button class="btn block" style="margin-top:10px" data-act="go" data-v="session" data-id="${p.sessions[0]?p.sessions[0].id:''}" data-pid="${p.id}" ${p.sessions[0]?'':'disabled'}>Ver os treinos</button></div>`;
     if(ph0==='depois'&&p.expire!==false)return h+`<div class="card hero"><h2>Sua rotina terminou</h2><p class="mu sm"><b>${esc(p.name)}</b> foi até ${esc(dbr(p.end))}. Seu coach já foi avisado e vai montar a próxima.</p>${S.req&&!S.req.done?'<div class="mu sm">📝 Pedido de rotina nova enviado.</div>':'<button class="btn pri block" data-act="reqPlan">📝 Pedir a próxima rotina</button>'}</div>`}
@@ -1877,6 +1877,13 @@ function finBanner(){if(!ME)return'';
     return`<div class="card" style="border-left:4px solid var(--${lv})"><div class="sm">🎁 <b>Período gratuito:</b> ${left>1?`faltam <b>${left} dias</b>`:'<b>último dia</b>'} (até ${esc(isoToBR(b.trial_end))}). Para continuar usando o app depois disso, combine um plano com seu coach.</div>${b.coach_whatsapp?`<button class="btn block" style="margin-top:8px" data-act="openWa" data-u="${esc(waURL(b.coach_whatsapp,`Olá! Aqui é ${firstName(ME.name||'')}. Estou no período gratuito do app e quero saber dos planos.`))}">💬 Falar com o coach</button>`:''}</div>`}
   if(!a)return'';
   return`<div class="card" style="border-left:4px solid var(--${a.lvl})"><div class="sm">${a.lvl==='bad'?'⚠️':'🔔'} ${a.txt}</div>${pixBox(b)}<button class="btn block" style="margin-top:8px" data-act="go" data-v="myFin">Ver minhas faturas</button></div>`}
+/* aluno: aviso de fim do plano financeiro (7 dias antes, no dia e depois que terminou, até o coach renovar ou encerrar) */
+const PLAN_END_DAYS=7;
+function planEndBanner(){if(!ME||ME.role==='master')return'';const b=MYBILL&&MYBILL.uid===ME.id&&MYBILL.data;if(!b||!b.plan_end)return'';
+  const d=dDiff(b.today||todayISO(),b.plan_end);if(d>PLAN_END_DAYS)return'';const dt=esc(isoToBR(b.plan_end)),nm=b.plan_name?` <b>${esc(b.plan_name)}</b>`:'',lv=d<=3?'warn':'ac';
+  const txt=d<0?`Seu plano${nm} terminou em <b>${dt}</b>. Para continuar, fale com seu coach sobre a renovação.`:`Seu plano${nm} termina ${d===0?'<b>hoje</b>':d===1?'<b>amanhã</b>':`em <b>${d} dias</b>`} (${dt}). Para continuar, fale com seu coach sobre a renovação.`;
+  const wa=b.coach_whatsapp?waURL(b.coach_whatsapp,`Olá! Aqui é ${firstName(ME.name||'')}. Meu plano ${d<0?'terminou':'termina'} em ${isoToBR(b.plan_end)} e quero renovar.`):'';
+  return`<div class="card" style="border-left:4px solid var(--${lv})"><div class="sm">📅 ${txt}</div>${wa?`<button class="btn block" style="margin-top:8px" data-act="openWa" data-u="${esc(wa)}">💬 Falar com o coach</button>`:''}</div>`}
 function myFinCard(){const b=MYBILL&&MYBILL.uid===ME.id&&MYBILL.data;if(!b||!Array.isArray(b.invoices)||(!b.invoices.length&&!b.pix_key))return'';const o=b.invoices.filter(i=>i.status==='aberta');
   return`<h3>Financeiro</h3><div class="card" style="padding:4px 14px"><div class="li tap" data-act="go" data-v="myFin"><span class="kd">💳</span><div class="t"><b>Minhas faturas</b><span class="mu sm">${o.length?`${o.length} em aberto · ${brl(o.reduce((s,i)=>s+Number(i.amount),0))}`:'Tudo em dia ✓'}</span></div><span class="mu">›</span></div></div>`}
 function myInvList(b){if(!b.invoices.length)return'<div class="empty">Nenhuma fatura ainda.</div>';
