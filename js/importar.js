@@ -24,10 +24,17 @@ function impScore(q,c){const Q=impTokens(q),A=impTokens(c),C=impTokens(String(c)
    variações (inverso, inclinado, unilateral…) que o texto não citou contam contra; sem equipamento no texto, a barra vem primeiro */
 const IMP_MODS=new Set(['inverso','inversa','declinado','inclinado','unilateral','alternada','alternado','concentrada','sumo','bulgaro','frontal','lateral','sissy','goblet','hack','pendulo','spider','bayesian','scott','martelo','punho','frances','coice','kickback','smith','articulada','cavalinho','pendlay','seal','invertida','dinamica','assistida','carga','supinada','neutra','ez','fechada','aberta','horizontal','overhead','21','sentado','sentada','em','pe','banco','toque','ombro']);
 const IMP_EQ=new Set(['barra','halter','maquina','smith','polia','ez','kettlebell','corda','elastico','peso','corporal']);
-function impMatch(name,catalog){const Q=impTokens(name),hasEq=Q.some(t=>IMP_EQ.has(t));
-  const L=catalog.map(c=>{let s=impScore(name,c.name);if(s<=0)return null;if(s<1){const C=impTokens(c.name);s-=0.06*C.filter(u=>IMP_MODS.has(u)&&!Q.some(t=>t===u||(t.length>=3&&u.startsWith(t)))).length;if(!hasEq&&c.eq==='Barra')s+=0.03}
+/* exercícios da base aberta (c.ext) perdem um pouco de pontuação para que os nomes comuns continuem caindo no catálogo original */
+const IMP_EXT=0.06;
+function impMatch0(name,catalog){const Q=impTokens(name),hasEq=Q.some(t=>IMP_EQ.has(t));
+  const L=catalog.map(c=>{let s=impScore(name,c.name);if(s<=0)return null;if(s<1){if(c.ext)s-=IMP_EXT;const C=impTokens(c.name);s-=0.06*C.filter(u=>IMP_MODS.has(u)&&!Q.some(t=>t===u||(t.length>=3&&u.startsWith(t)))).length;if(!hasEq&&c.eq==='Barra')s+=0.03}
     const full=Q.every(t=>impTokens(c.name).some(u=>u===t||(t.length>=3&&u.startsWith(t))||(u.length>=3&&t.startsWith(u))));return{c,s:Math.round(s*1000)/1000,full}}).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,3);
   const b=L[0],s2=L[1]?L[1].s:0;const st=!b||b.s<0.45?'no':(b.s>=0.95||(b.full&&b.s>=0.6&&b.s-s2>=0.08))?'ok':'duv';return{st,top:L.filter(x=>x.s>=0.45)}}
+/* 1º procura no catálogo original (e nos exercícios do coach); se achar com certeza, fica com ele, como antes da base aberta.
+   Em dúvida, as sugestões do original vêm primeiro. Sem resultado, procura no catálogo completo. Nome escrito igual ao de um exercício novo vence. */
+function impMatch(name,catalog){const base=catalog.filter(c=>!c.ext);if(base.length===catalog.length)return impMatch0(name,catalog);
+  const r=impMatch0(name,base),f=impMatch0(name,catalog),fb=f.top[0];if(fb&&fb.s>=1&&fb.c.ext)return f;if(r.st==='ok')return r;
+  if(r.st==='duv'){const ids=new Set(r.top.map(x=>x.c.id));return{st:'duv',top:r.top.concat(f.top.filter(x=>!ids.has(x.c.id))).slice(0,3)}}return f}
 
 const IMP_DIA=/^(segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo)(?:[\s-]*feira)?\b\s*[-–—:.)]?\s*(.*)$/i,IMP_HEAD=/^(?:treino|ficha|dia|rotina)\s*([a-g]|\d{1,2})\b\s*[-–—:.)]?\s*(.*)$/i,IMP_HEAD2=/^([a-g])\s*[-–—:.)]\s*(.*)$/i;
 function impSpec(line){let s=' '+line+' ',sets=null,reps=null,restSec=null,kg=null,time=false;const take=re=>{const m=re.exec(s);if(m)s=s.replace(m[0],' ');return m};
