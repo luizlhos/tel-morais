@@ -47,6 +47,11 @@ ok(best('Agachamento livre') === 'Agachamento Livre com Barra', 'agachamento liv
 ok(best('Puxada frontal') .startsWith('Puxada Frontal'), 'puxada frontal');
 ok(m('Exercício inventado xyz').st === 'no', 'não achou');
 ok(best('Rosca direta') .startsWith('Rosca Direta'), 'rosca direta');
+// base aberta (dez/2026): nomes comuns continuam no catálogo original; nome exato de exercício novo é reconhecido
+ok(I.CATALOG.length > 300 && I.CATALOG.slice(0, 300).every(c => !c.ext) && I.CATALOG.slice(300).every(c => c.ext), 'catálogo original sem marca, base aberta com ext');
+ok(!m('Tríceps francês').top[0].c.ext && !m('Stiff').top[0].c.ext && !m('Encolhimento').top[0].c.ext, 'curtos sugerem primeiro o original');
+ok(best('Rosca Zottman') === 'Rosca Zottman' && m('Rosca Zottman').st === 'ok', 'exercício novo pelo nome exato');
+ok(best('Corda naval') === 'Corda Naval' && m('Corda naval').st === 'ok', 'corda naval');
 const B = I.impBuild(txt, I.CATALOG);
 ok(B.flat ? true : true, 'build');
 const all = B.flatMap(s => s.items);

@@ -299,11 +299,630 @@ Benchmark Karen (150 Wall Ball)|X|WOD|Medicine ball|W
 Benchmark Diane (21-15-9 Deadlift 102kg + HSPU)|X|WOD|Barra|W
 Benchmark Annie (50-40-30-20-10 Double Under + Sit-up)|X|WOD|Corda|W
 Benchmark Isabel (30 Snatch 61kg)|X|WOD|Barra|W
-Benchmark Jackie (1000m remo, 50 thruster 20kg, 30 pull-up)|X|WOD|Remo|W`;
-const KIND={L:'load',B:'bw',T:'time',A:'cardio',W:'wod'},CATN={M:'Musculação',C:'Cardio',K:'Core',X:'Crossfit'};
+Benchmark Jackie (1000m remo, 50 thruster 20kg, 30 pull-up)|X|WOD|Remo|W
+Abdominal 3/4 (sit-up parcial)|K|Core|Peso corporal|B
+Moinho Avançado com Kettlebell|K|Core|Kettlebell|L
+Abdominal Toque no Calcanhar|K|Core|Peso corporal|B
+Rollout com Barra (em pé)|K|Core|Barra|L
+Rollout com Barra (de joelhos)|K|Core|Barra|L
+Rollout com Barra Apoiado no Banco|K|Core|Barra|L
+Inclinação Lateral com Barra|K|Core|Barra|L
+Bent Press com Kettlebell|K|Core|Kettlebell|L
+Elevação de Quadril com Joelhos Dobrados|K|Core|Peso corporal|B
+Abdominal na Polia no Bosu com Inclinação Lateral|K|Core|Polia|L
+Abdominal Bottoms Up|K|Core|Peso corporal|B
+Prancha com Elevação de Quadril (butt-up)|K|Core|Peso corporal|B
+Rotação Judô na Polia|K|Core|Polia|L
+Abdominal Infra na Polia|K|Core|Polia|L
+Rotação Russa na Polia|K|Core|Polia|L
+Abdominal Sentado na Polia|K|Core|Polia|L
+Abdominal Casulo|K|Core|Peso corporal|B
+Abdominal Cruzado|K|Core|Peso corporal|B
+Abdominal Supra com Braços Estendidos|K|Core|Peso corporal|B
+Abdominal Supra com Pernas na Bola|K|Core|Peso corporal|B
+Abdominal Oblíquo Declinado|K|Core|Peso corporal|B
+Abdominal Infra Declinado|K|Core|Peso corporal|B
+Moinho com Dois Kettlebells|K|Core|Kettlebell|L
+Abdominal Cotovelo no Joelho|K|Core|Peso corporal|B
+Abdominal na Bola Suíça|K|Core|Bola suíça|L
+Recolhimento de Pernas na Bola Suíça|K|Core|Bola suíça|L
+Recolhimento de Pernas no Banco|K|Core|Peso corporal|B
+Abdominal Sapo|K|Core|Peso corporal|B
+Barra com Abdominal (gorila)|K|Core|Peso corporal|B
+Abdominal Janda|K|Core|Peso corporal|B
+Figura 8 com Kettlebell|K|Core|Kettlebell|L
+Passagem do Kettlebell entre as Pernas|K|Core|Kettlebell|L
+Moinho com Kettlebell|K|Core|Kettlebell|L
+Abdominal Ajoelhado na Polia com Rotação|K|Core|Polia|L
+Landmine 180°|K|Core|Barra|L
+Recolhimento de Pernas no Solo|K|Core|Peso corporal|B
+Abdominal Oblíquo|K|Core|Peso corporal|B
+Inclinação Lateral na Polia Alta|K|Core|Polia|L
+Arremesso de Medicine Ball com Um Braço|K|Core|Medicine ball|L
+Abdominal Otis-up|K|Core|Anilha|L
+Pallof Press com Rotação|K|Core|Polia|L
+Rotação com Anilha|K|Core|Anilha|L
+Abdominal com Desenvolvimento|K|Core|Barra|L
+Rotação Sentado com Barra|K|Core|Barra|L
+Recolhimento de Pernas Sentado no Banco|K|Core|Peso corporal|B
+Canivete Lateral|K|Core|Peso corporal|B
+Abdominal Infra no Smith|K|Core|Smith|L
+Spell Caster com Halteres|K|Core|Halteres|L
+Rastejo do Homem-Aranha|K|Core|Peso corporal|B
+Levantamento Diagonal na Polia|K|Core|Polia|L
+Abdominal em Pé na Polia (corda)|K|Core|Polia|L
+Rollout no TRX|K|Core|TRX|L
+Abdominal Infra no TRX|K|Core|TRX|L
+Abdominal Grupado|K|Core|Peso corporal|B
+Inclinação Lateral na Bola Suíça|K|Core|Bola suíça|L
+Abdominal Supra com Peso|K|Core|Medicine ball|L
+Abdominal Declinado com Elástico|K|Core|Elástico|L
+Sprint Suspenso na Barra|K|Core|Barra fixa|B
+Adução de Quadril com Elástico|M|Adutores|Elástico|B
+Rosca Deitado no Banco Inclinado com Barra|M|Bíceps|Barra|L
+Rosca Scott na Polia|M|Bíceps|Polia|L
+Rosca Direta Pegada Fechada (Barra EZ)|M|Bíceps|Barra EZ|L
+Rosca Pegada Fechada com Barra EZ e Elástico|M|Bíceps|Barra EZ|L
+Rosca Direta Pegada Fechada (barra)|M|Bíceps|Barra|L
+Rosca Martelo Cruzada|M|Bíceps|Halteres|L
+Rosca Arrastada (drag curl)|M|Bíceps|Barra|L
+Rosca Deitado de Barriga no Banco Inclinado|M|Bíceps|Halteres|L
+Rosca Inclinada com Pegada Deslocada|M|Bíceps|Halteres|L
+Rosca na Polia Alta (duplo bíceps)|M|Bíceps|Polia|L
+Rosca Martelo no Banco Inclinado|M|Bíceps|Halteres|L
+Rosca Inclinada Aberta|M|Bíceps|Halteres|L
+Rosca Deitado na Polia Baixa|M|Bíceps|Polia|L
+Rosca Deitado na Polia Alta|M|Bíceps|Polia|L
+Rosca Deitado de Barriga no Banco Alto|M|Bíceps|Barra|L
+Rosca Deitado com Halteres|M|Bíceps|Halteres|L
+Rosca Bíceps na Máquina|M|Bíceps|Máquina|L
+Rosca Scott Martelo com Halteres|M|Bíceps|Halteres|L
+Rosca Scott Inversa com Barra EZ|M|Bíceps|Barra EZ|L
+Rosca Inversa na Polia|M|Bíceps|Polia|L
+Rosca Inversa com Anilha|M|Bíceps|Anilha|L
+Rosca Concentrada com Barra (sentado)|M|Bíceps|Barra|L
+Rosca Sentado com Halteres|M|Bíceps|Halteres|L
+Rosca Aberta Sentado com Halteres|M|Bíceps|Halteres|L
+Rosca Concentrada em Pé|M|Bíceps|Halteres|L
+Rosca Inversa com Halteres|M|Bíceps|Halteres|L
+Rosca Aberta em Pé com Halteres|M|Bíceps|Halteres|L
+Rosca Unilateral na Polia Baixa|M|Bíceps|Polia|L
+Rosca Unilateral Apoiado no Banco Inclinado|M|Bíceps|Halteres|L
+Rosca Scott com Halteres|M|Bíceps|Halteres|L
+Rosca Direta Pegada Aberta|M|Bíceps|Barra|L
+Rosca Zottman|M|Bíceps|Halteres|L
+Rosca Zottman no Banco Scott|M|Bíceps|Halteres|L
+Equilíbrio na Prancha de Equilíbrio|M|Panturrilha|Prancha de equilíbrio|T
+Panturrilha Sentado com Barra|M|Panturrilha|Barra|L
+Panturrilha na Máquina (calf press)|M|Panturrilha|Máquina|L
+Panturrilha em Pé sobre Halter|M|Panturrilha|Halteres|L
+Panturrilha com Elástico|M|Panturrilha|Elástico|L
+Panturrilha Burrinho (donkey)|M|Panturrilha|Máquina|L
+Panturrilha Sentado Unilateral com Halter|M|Panturrilha|Halteres|L
+Panturrilha em Pé com Balanço|M|Panturrilha|Barra|L
+Tibial no Smith (panturrilha inversa)|M|Panturrilha|Smith|L
+Panturrilha em Pé com Barra|M|Panturrilha|Barra|L
+Supino no Chão Alternado com Kettlebell|M|Peito|Kettlebell|L
+Volta ao Mundo com Halteres|M|Peito|Halteres|L
+Supino Guilhotina|M|Peito|Barra|L
+Supino com Elástico|M|Peito|Elástico|L
+Crucifixo no Solo com Barras|M|Peito|Barra EZ|L
+Supino Sentado na Polia|M|Peito|Polia|L
+Cruz de Ferro na Polia|M|Peito|Polia|L
+Flexão Relógio|M|Peito|Peso corporal|B
+Crossover com Elástico|M|Peito|Elástico|L
+Crucifixo Declinado com Halteres|M|Peito|Halteres|L
+Supino Declinado no Smith|M|Peito|Smith|L
+Supino com Halteres Pegada Neutra|M|Peito|Halteres|L
+Supino no Chão Unilateral com Kettlebell (amplitude maior)|M|Peito|Kettlebell|L
+Crucifixo Reto na Polia|M|Peito|Polia|L
+Elevação Frontal com Pullover|M|Peito|Barra|L
+Supino Inclinado com Halteres Pegada Neutra|M|Peito|Halteres|L
+Supino Inclinado na Polia|M|Peito|Polia|L
+Crucifixo Inclinado na Polia|M|Peito|Polia|L
+Crucifixo Inclinado com Rotação|M|Peito|Halteres|L
+Flexão Inclinada com Pegada Invertida|M|Peito|Peso corporal|B
+Flexão Inclinada Aberta|M|Peito|Peso corporal|B
+Limpador Isométrico|M|Peito|Peso corporal|B
+Supino no Chão com Perna Cruzada (kettlebell)|M|Peito|Kettlebell|L
+Supino na Máquina Articulada|M|Peito|Máquina|L
+Supino Declinado na Máquina Articulada|M|Peito|Máquina|L
+Supino Unilateral com Halter|M|Peito|Halteres|L
+Crucifixo Unilateral com Halter|M|Peito|Halteres|L
+Supino no Chão Unilateral com Kettlebell|M|Peito|Kettlebell|L
+Flexão Pliométrica com Kettlebell|M|Peito|Kettlebell|B
+Flexão com Prancha Lateral|M|Peito|Peso corporal|B
+Flexão Aberta|M|Peito|Peso corporal|B
+Flexão com Pés na Bola Suíça|M|Peito|Bola suíça|B
+Flexão Alternando Pegada Fechada e Aberta|M|Peito|Peso corporal|B
+Crossover Unilateral|M|Peito|Polia|L
+Flexão com Um Braço|M|Peito|Peso corporal|B
+Supino em Pé na Polia|M|Peito|Polia|L
+Flexão no TRX|M|Peito|TRX|B
+Svend Press (com anilhas)|M|Peito|Anilha|L
+Supino Reto Pegada Aberta|M|Peito|Barra|L
+Supino Declinado Pegada Aberta|M|Peito|Barra|L
+Pullover Declinado com Barra|M|Peito|Barra|L
+Clean Invertido com Kettlebell (bottoms-up)|M|Antebraço|Kettlebell|L
+Rosca de Punho na Polia|M|Antebraço|Polia|L
+Pronação de Punho com Halter (deitado)|M|Antebraço|Halteres|L
+Supinação de Punho com Halter (deitado)|M|Antebraço|Halteres|L
+Rosca de Dedos com Barra|M|Antebraço|Barra|L
+Rosca de Punho Inversa com Halteres no Banco|M|Antebraço|Halteres|L
+Rosca de Punho com Halteres no Banco|M|Antebraço|Halteres|L
+Pinça com Anilhas|M|Antebraço|Anilha|T
+Rosca de Punho Inversa Sentado com Halteres|M|Antebraço|Halteres|L
+Rosca de Punho Sentado com Halteres|M|Antebraço|Halteres|L
+Rosca de Punho Inversa Unilateral|M|Antebraço|Halteres|L
+Rosca de Punho Unilateral|M|Antebraço|Halteres|L
+Pegada de Anilha em Pé|M|Antebraço|Anilha|T
+Rosca de Punho com Barra por Trás|M|Antebraço|Barra|L
+Rolo de Punho|M|Antebraço|Rolo de punho|L
+Rotação de Punho com Barra|M|Antebraço|Barra|L
+Equilíbrio de Bruços na Bola Suíça|M|Glúteos|Bola suíça|T
+Batida de Pernas de Bruços no Banco|M|Glúteos|Peso corporal|B
+Coice de Glúteo no Solo|M|Glúteos|Peso corporal|B
+Extensão de Quadril com Elástico|M|Glúteos|Elástico|L
+Elevação de Perna em Pé|M|Glúteos|Peso corporal|B
+Elevação Pélvica na Bola Suíça|M|Glúteos|Bola suíça|L
+Step-up com Elevação de Joelho|M|Glúteos|Peso corporal|B
+Clean Alternado com Kettlebells|X|Metcon|Kettlebell|L
+Clean com Kettlebell a partir do Chão|X|Metcon|Kettlebell|L
+Clean Suspenso com Kettlebell|X|Metcon|Kettlebell|L
+Stiff Unilateral com Kettlebell|M|Posterior|Kettlebell|L
+Avanço com Passagem de Kettlebell|M|Posterior|Kettlebell|L
+Clean Unilateral com Kettlebell|X|Metcon|Kettlebell|L
+Clean com Kettlebell na Palma da Mão|X|Metcon|Kettlebell|L
+Deslizamento de Posterior no Solo|M|Posterior|Toalha|B
+Flexora Manual com Parceiro|M|Posterior|Peso corporal|B
+Hiperextensão Reversa|M|Posterior|Máquina|L
+Flexora Sentado com Elástico|M|Posterior|Elástico|L
+Power Clean Suspenso no Smith|M|Posterior|Smith|L
+Stiff no Smith|M|Posterior|Smith|L
+Puxada de Snatch (snatch pull)|X|LPO|Barra|L
+Pullover com Barra|M|Costas|Barra|L
+Pullover na Polia Deitado no Banco Inclinado|M|Costas|Polia|L
+Puxada Frontal Pegada Fechada|M|Costas|Polia|L
+Puxada Cruzada na Polia Alta|M|Costas|Polia|L
+Barra Fixa Gironda (até o esterno)|M|Costas|Barra fixa|B
+Remada Ajoelhado na Polia Alta|M|Costas|Polia|L
+Remada Unilateral Ajoelhado na Polia Alta|M|Costas|Polia|L
+Ponte de Londres (corda)|M|Costas|Corda|B
+Barra Fixa Rocky (frente e nuca)|M|Costas|Barra fixa|B
+Remada Shotgun na Polia|M|Costas|Polia|L
+Barra Fixa Lado a Lado|M|Costas|Barra fixa|B
+Puxada por Trás da Nuca|M|Costas|Polia|L
+Barra Fixa por Trás da Nuca|M|Costas|Barra fixa|B
+Hiperextensão Lombar no Banco Reto|M|Costas|Peso corporal|B
+Good Morning com Pernas Estendidas|M|Costas|Barra|L
+Hiperextensão na Bola Suíça com Peso|M|Costas|Bola suíça|L
+Remada Alternada com Kettlebells|M|Costas|Kettlebell|L
+Remada Renegada com Kettlebells|M|Costas|Kettlebell|L
+Remada Unilateral na Barra (landmine)|M|Costas|Barra|L
+Remada Grupada na Barra|M|Costas|Barra fixa|B
+Remada Alta na Máquina Articulada|M|Costas|Máquina|L
+Remada Deitado com Barra Curva|M|Costas|Barra|L
+Encolhimento de Escápulas no Banco Inclinado|M|Costas|Halteres|L
+Barra Fixa Pegada Mista|M|Costas|Barra fixa|B
+Barra Fixa com Um Braço (assistida por toalha)|M|Costas|Barra fixa|B
+Remada Unilateral com Kettlebell|M|Costas|Kettlebell|L
+Remada no Trenó|M|Costas|Trenó|B
+Remada Curvada no Smith|M|Costas|Smith|L
+Remada em Pé no Banco com Barra|M|Costas|Barra|L
+Remada no TRX|M|Costas|TRX|B
+Remada Curvada com Kettlebells|M|Costas|Kettlebell|L
+Isometria de Pescoço (frente e trás)|M|Pescoço|Peso corporal|T
+Isometria de Pescoço (lados)|M|Pescoço|Peso corporal|T
+Extensão de Pescoço com Anilha (de bruços)|M|Pescoço|Anilha|L
+Flexão de Pescoço com Anilha (de costas)|M|Pescoço|Anilha|L
+Extensão de Pescoço com Arnês|M|Pescoço|Arnês de pescoço|L
+Agachamento Hack com Barra (por trás)|M|Quadríceps|Barra|L
+Agachamento Lateral com Barra|M|Quadríceps|Barra|L
+Agachamento com Barra até o Banco|M|Quadríceps|Barra|L
+Step-up com Barra|M|Quadríceps|Barra|L
+Avanço Caminhando com Barra|M|Quadríceps|Barra|L
+Box Squat com Correntes|M|Quadríceps|Barra|L
+Terra na Polia|M|Quadríceps|Polia|L
+Agachamento Cadeira (sentado no ar)|M|Quadríceps|Máquina|L
+Agachamento com Halteres|M|Quadríceps|Halteres|L
+Agachamento com Halteres até o Banco|M|Quadríceps|Halteres|L
+Passada Reversa com Pé Elevado (barra)|M|Quadríceps|Barra|L
+Agachamento com Salto|M|Quadríceps|Peso corporal|B
+Agachamento Frontal até o Banco|M|Quadríceps|Barra|L
+Agachamento Frontal com Dois Kettlebells|M|Quadríceps|Kettlebell|L
+Flexão de Quadril com Elástico|M|Quadríceps|Elástico|L
+Agachamento Jefferson|M|Quadríceps|Barra|L
+Terra na Máquina Articulada|M|Quadríceps|Máquina|L
+Avanço com Salto no Smith|M|Quadríceps|Smith|L
+Agachamento Deitado na Máquina|M|Quadríceps|Máquina|L
+Agachamento Hack Pés Juntos|M|Quadríceps|Máquina|L
+Leg Press Pés Juntos|M|Quadríceps|Máquina|L
+Agachamento com Barra Pés Juntos|M|Quadríceps|Barra|L
+Agachamento Unilateral com Barra (pé no banco)|M|Quadríceps|Barra|L
+Agachamento Overhead Unilateral com Kettlebell|M|Quadríceps|Kettlebell|L
+Terra Lateral Unilateral|M|Quadríceps|Barra|L
+Agachamento Unilateral na Caixa Alta|M|Quadríceps|Caixa|L
+Leg Press no Smith|M|Quadríceps|Smith|L
+Agachamento Pistol no Smith|M|Quadríceps|Smith|L
+Agachamento Búlgaro no Smith|M|Quadríceps|Smith|L
+Agachamento de Velocidade|M|Quadríceps|Barra|L
+Squat Jerk|X|LPO|Barra|L
+Agachamento Movendo a Anilha|M|Quadríceps|Barra|L
+Agachamento com Elástico|M|Quadríceps|Elástico|L
+Agachamento Búlgaro no TRX|M|Quadríceps|TRX|B
+Levantamento Terra com Barra Hexagonal|M|Quadríceps|Barra hexagonal|L
+Agachamento com Salto e Carga|M|Quadríceps|Barra|L
+Agachamento com Cinto de Carga|M|Quadríceps|Cinto de carga|L
+Agachamento com Barra Pés Afastados|M|Quadríceps|Barra|L
+Agachamento Zercher|M|Quadríceps|Barra|L
+Desenvolvimento Alternado na Polia|M|Ombros|Polia|L
+Desenvolvimento Alternado com Kettlebell|M|Ombros|Kettlebell|L
+Press Antigravidade|M|Ombros|Barra|L
+Crucifixo Inverso com Elástico|M|Ombros|Elástico|L
+Band Pull Apart (abrir elástico)|M|Ombros|Elástico|L
+Elevação de Ombro no Banco Inclinado com Barra|M|Ombros|Barra|L
+Remada para Deltoide Posterior com Barra|M|Ombros|Barra|L
+Corda Naval|M|Ombros|Corda naval|T
+Crucifixo Inverso Unilateral na Polia Baixa|M|Ombros|Polia|L
+Desenvolvimento Bradford|M|Ombros|Barra|L
+Rotação Interna na Polia|M|Ombros|Polia|L
+Remada para Deltoide Posterior com Corda|M|Ombros|Polia|L
+Elevação Lateral Sentado na Polia|M|Ombros|Polia|L
+Desenvolvimento na Polia|M|Ombros|Polia|L
+Volante com Anilha|M|Ombros|Anilha|L
+Clean and Press|X|LPO|Barra|L
+Cuban Press|M|Ombros|Halteres|L
+Jerk com Dois Kettlebells|X|Metcon|Kettlebell|L
+Push Press com Dois Kettlebells|M|Ombros|Kettlebell|L
+Snatch com Dois Kettlebells|X|Metcon|Kettlebell|L
+Elevação de Ombro no Banco Inclinado com Halteres|M|Ombros|Halteres|L
+Crucifixo Inverso Unilateral Deitado|M|Ombros|Halteres|L
+Crucifixo Inverso Deitado no Banco Inclinado|M|Ombros|Halteres|L
+Desenvolvimento Unilateral com Halter|M|Ombros|Halteres|L
+Remada Alta Unilateral com Halter|M|Ombros|Halteres|L
+Remada Alta com Halteres|M|Ombros|Halteres|L
+Elevação em Y com Halteres (scaption)|M|Ombros|Halteres|L
+Rotação Externa com Elástico|M|Ombros|Elástico|L
+Elevação Frontal no Banco Inclinado|M|Ombros|Halteres|L
+Rotação Interna com Elástico|M|Ombros|Elástico|L
+Cruz de Ferro com Halteres|M|Ombros|Halteres|L
+Arnold Press com Kettlebell|M|Ombros|Kettlebell|L
+Halo com Kettlebell|M|Ombros|Kettlebell|L
+Halo com Kettlebell e Extensão Acima da Cabeça|M|Ombros|Kettlebell|L
+Navio Pirata com Kettlebell|M|Ombros|Kettlebell|L
+Desenvolvimento Sentado no Chão com Kettlebell|M|Ombros|Kettlebell|L
+Thruster com Kettlebells|X|Metcon|Kettlebell|L
+Landmine Jammer|M|Ombros|Barra|L
+Elevação Lateral com Elástico|M|Ombros|Elástico|L
+Clean and Jerk Unilateral com Kettlebell|X|Metcon|Kettlebell|L
+Jerk Unilateral com Kettlebell|X|Metcon|Kettlebell|L
+Desenvolvimento Lateral Unilateral com Kettlebell|M|Ombros|Kettlebell|L
+Para Press Unilateral com Kettlebell|M|Ombros|Kettlebell|L
+Push Press Unilateral com Kettlebell|M|Ombros|Kettlebell|L
+Split Jerk Unilateral com Kettlebell|X|Metcon|Kettlebell|L
+Split Snatch Unilateral com Kettlebell|X|Metcon|Kettlebell|L
+Elevação Lateral Unilateral com Apoio|M|Ombros|Halteres|L
+Elevação Lateral Parcial (power partials)|M|Ombros|Halteres|L
+Crucifixo Inverso com Rotação Externa|M|Ombros|Halteres|L
+Desenvolvimento Sentado na Polia|M|Ombros|Polia|L
+Desenvolvimento Gangorra com Halteres|M|Ombros|Halteres|L
+Desenvolvimento com Elástico|M|Ombros|Elástico|L
+Elevação Lateral e Frontal Combinadas|M|Ombros|Halteres|L
+Elevação Frontal com Um Halter|M|Ombros|Halteres|L
+Landmine Jammer Unilateral|M|Ombros|Barra|L
+Caminhada para Trás com Trenó (braços acima)|M|Ombros|Trenó|B
+Crucifixo Inverso com Trenó|M|Ombros|Trenó|B
+Remada Alta Unilateral no Smith|M|Ombros|Smith|L
+Desenvolvimento Alternado em Pé|M|Ombros|Halteres|L
+Desenvolvimento por Trás da Nuca|M|Ombros|Barra|L
+Desenvolvimento em Pé com Halteres|M|Ombros|Halteres|L
+Elevação Frontal até Acima da Cabeça|M|Ombros|Halteres|L
+Elevação Frontal com Barra até Acima da Cabeça|M|Ombros|Barra|L
+Desenvolvimento Unilateral Pegada Neutra|M|Ombros|Halteres|L
+Desenvolvimento em Pé Pegada Neutra|M|Ombros|Halteres|L
+Elevação Frontal Deitado no Banco Inclinado|M|Ombros|Barra|L
+Clean com Dois Kettlebells|X|Metcon|Kettlebell|L
+Desenvolvimento com Dois Kettlebells|M|Ombros|Kettlebell|L
+Encolhimento com Barra por Trás|M|Trapézio|Barra|L
+Encolhimento na Polia|M|Trapézio|Polia|L
+Encolhimento na Máquina de Panturrilha|M|Trapézio|Máquina|L
+Encolhimento na Máquina Articulada|M|Trapézio|Máquina|L
+Barra Escapular|M|Trapézio|Barra fixa|B
+Remada Alta no Smith|M|Trapézio|Smith|L
+Remada Alta na Polia|M|Trapézio|Polia|L
+Remada Alta com Elástico|M|Trapézio|Elástico|L
+Tríceps Testa com Elástico|M|Tríceps|Elástico|L
+Tríceps na Barra com Peso Corporal|M|Tríceps|Peso corporal|B
+Prancha Body-up|M|Tríceps|Peso corporal|B
+Tríceps na Polia Deitado no Banco Inclinado|M|Tríceps|Polia|L
+Tríceps Testa na Polia|M|Tríceps|Polia|L
+Tríceps Unilateral na Polia (pegada supinada)|M|Tríceps|Polia|L
+Supino Fechado com Halter|M|Tríceps|Halteres|L
+Supino Fechado com Barra EZ|M|Tríceps|Barra EZ|L
+Flexão Fechada sobre Halter|M|Tríceps|Peso corporal|B
+Supino Fechado Declinado com Tríceps Testa|M|Tríceps|Barra|L
+Tríceps Testa Declinado com Halteres|M|Tríceps|Halteres|L
+Tríceps Testa Declinado com Barra EZ|M|Tríceps|Barra EZ|L
+Tríceps Testa no Banco Inclinado|M|Tríceps|Barra|L
+Flexão Inclinada Fechada|M|Tríceps|Peso corporal|B
+Tríceps Francês com Kettlebell|M|Tríceps|Kettlebell|L
+Tríceps Ajoelhado na Polia|M|Tríceps|Polia|L
+Tríceps Deitado na Polia Baixa (corda)|M|Tríceps|Polia|L
+Tríceps Testa até Atrás da Cabeça|M|Tríceps|Barra|L
+Tríceps Testa até o Queixo|M|Tríceps|Barra EZ|L
+Supino no Chão Unilateral com Barra|M|Tríceps|Barra|L
+Tríceps Testa Unilateral (pegada pronada)|M|Tríceps|Halteres|L
+Tríceps Testa Unilateral (pegada supinada)|M|Tríceps|Halteres|L
+Supino Invertido para Tríceps|M|Tríceps|Barra|L
+Tríceps Coice Sentado Unilateral|M|Tríceps|Halteres|L
+Tríceps Francês com Trenó|M|Tríceps|Trenó|B
+Supino Fechado no Smith|M|Tríceps|Smith|L
+Tríceps Francês Rápido com Elástico|M|Tríceps|Elástico|L
+Tríceps Francês Unilateral na Polia Baixa|M|Tríceps|Polia|L
+Tríceps Francês em Pé com Barra|M|Tríceps|Barra|L
+Tríceps Francês com Toalha (parceiro)|M|Tríceps|Toalha|B
+Tate Press|M|Tríceps|Halteres|L
+Supino com Correntes nas Pegadas|M|Peito|Correntes|L
+Elevação Pélvica com Barra no Solo|M|Glúteos|Barra|L
+Elevação Pélvica com Elástico|M|Glúteos|Elástico|L
+Agachamento Ajoelhado|M|Glúteos|Barra|L
+Good Morning com Elástico|M|Posterior|Elástico|L
+Good Morning com Elástico (pull-through)|M|Posterior|Elástico|L
+Glute Ham Raise (máquina GHD)|M|Posterior|Máquina|L
+Good Morning a partir do Rack|M|Posterior|Barra|L
+Good Morning com Barra Suspensa|M|Posterior|Barra|L
+Terra Sumô com Elástico Reverso|M|Posterior|Barra|L
+Terra Sumô com Elásticos|M|Posterior|Barra|L
+Terra Sumô com Correntes|M|Posterior|Barra|L
+Levantamento Terra com Elásticos|M|Costas|Barra|L
+Levantamento Terra com Correntes|M|Costas|Barra|L
+Levantamento Terra com Déficit|M|Costas|Barra|L
+Rack Pull com Elásticos|M|Costas|Barra|L
+Levantamento Terra com Elástico Reverso|M|Costas|Barra|L
+Good Morning Sentado|M|Costas|Barra|L
+Box Squat (agachamento na caixa)|M|Quadríceps|Barra|L
+Box Squat com Elásticos|M|Quadríceps|Barra|L
+Box Squat com Elástico Reverso|M|Quadríceps|Barra|L
+Agachamento com Elástico Reverso|M|Quadríceps|Barra|L
+Box Squat de Velocidade|M|Quadríceps|Barra|L
+Agachamento com Barra e Elásticos|M|Quadríceps|Barra|L
+Agachamento com Correntes|M|Quadríceps|Barra|L
+Supino Reto com Correntes|M|Peito|Barra|L
+Board Press (supino com tábuas)|M|Peito|Barra|L
+Tríceps Testa com Correntes|M|Tríceps|Correntes|L
+Supino no Chão com Halteres|M|Tríceps|Halteres|L
+Supino no Chão com Barra|M|Tríceps|Barra|L
+Supino no Chão com Correntes|M|Tríceps|Barra|L
+Supino a partir dos Pinos|M|Peito|Barra|L
+Supino com Elástico Reverso|M|Peito|Barra|L
+Salto Partindo de Joelhos|X|LPO|Barra|L
+Terra de Clean (clean deadlift)|X|LPO|Barra|L
+Hang Snatch abaixo do Joelho|X|LPO|Barra|L
+Muscle Snatch|X|LPO|Barra|L
+Power Clean a partir dos Blocos|X|LPO|Barra|L
+Stiff com Déficit|X|LPO|Barra|L
+Terra de Snatch (snatch deadlift)|X|LPO|Barra|L
+Split Snatch|X|LPO|Barra|L
+Stiff com Pernas Afastadas|X|LPO|Barra|L
+Puxada de Clean (clean pull)|X|LPO|Barra|L
+Clean a partir dos Blocos|X|LPO|Barra|L
+Agachamento Frankenstein|X|LPO|Barra|L
+Hang Clean abaixo do Joelho|X|LPO|Barra|L
+Heaving Snatch Balance|X|LPO|Barra|L
+Dip do Jerk|X|LPO|Barra|L
+Power Snatch a partir dos Blocos|X|LPO|Barra|L
+Snatch Balance|X|LPO|Barra|L
+Snatch a partir dos Blocos|X|LPO|Barra|L
+Split Clean|X|LPO|Barra|L
+Jerk Balance|X|LPO|Barra|L
+Push Press por Trás da Nuca|X|LPO|Barra|L
+Encaixe da Barra nos Ombros (rack delivery)|X|LPO|Barra|L
+Encolhimento de Clean|X|LPO|Barra|L
+Encolhimento de Snatch|X|LPO|Barra|L
+Arrasto de Trenó com Empurrada|X|Metcon|Trenó|B
+Carregamento de Rickshaw|X|Metcon|Rickshaw|B
+Escada de Força|X|Metcon|Implemento|B
+Treino de Pedra Atlas|X|Metcon|Pedra atlas|B
+Pedra Atlas|X|Metcon|Pedra atlas|B
+Levantamento Terra com Barra Grossa (axle)|X|Metcon|Barra grossa|L
+Carregamento de Barril|X|Metcon|Barril|B
+Arrasto de Trenó para Trás|X|Metcon|Trenó|B
+Arrasto de Trenó em Quatro Apoios|X|Metcon|Trenó|B
+Levantamento Terra de Carro|X|Metcon|Implemento|B
+Roda de Conan|X|Metcon|Implemento|B
+Levantamento Terra no Rickshaw|X|Metcon|Rickshaw|B
+Carregamento de Saco de Areia|X|Metcon|Sandbag|B
+Arrasto de Trenó com Colete|X|Metcon|Trenó|B
+Virada de Pneu|X|Metcon|Pneu|B
+Caminhada com Yoke|X|Metcon|Yoke|B
+Circus Bell (halter gigante)|X|Metcon|Implemento|B
+Crucifixo Estático (strongman)|X|Metcon|Halteres|T
+Levantamento de Tora (log lift)|X|Metcon|Tora|B
+Passe com Giro de Medicine Ball (parceiro)|X|Pliometria|Medicine ball|B
+Marretada no Pneu|X|Pliometria|Marreta|B
+Arremesso Deitado com Um Braço|X|Pliometria|Medicine ball|B
+Arremesso Deitado com Dois Braços|X|Pliometria|Medicine ball|B
+Carioca Rápido|X|Pliometria|Peso corporal|B
+Salto Lateral (bound)|X|Pliometria|Peso corporal|B
+Salto Lateral na Caixa|X|Pliometria|Caixa|B
+Saltos Laterais sobre Cones|X|Pliometria|Cones|B
+Passe de Peito Contínuo (medicine ball)|X|Pliometria|Medicine ball|B
+Passe de Peito Ajoelhado (medicine ball)|X|Pliometria|Medicine ball|B
+Passe de Peito a partir de 3 Apoios|X|Pliometria|Medicine ball|B
+Passe de Peito com Saída em Corrida|X|Pliometria|Medicine ball|B
+Flexão com Queda entre Caixas|X|Pliometria|Caixa|B
+Empurrada no Saco de Pancada|X|Pliometria|Saco de pancada|B
+Flexão com Salto de Profundidade|X|Pliometria|Caixa|B
+Isometria de Peito (mãos juntas)|M|Peito|Peso corporal|T
+Passe de Peito com Medicine Ball|X|Pliometria|Medicine ball|B
+Flexão Pliométrica|X|Pliometria|Peso corporal|B
+Box Jump Contínuo (saltos seguidos)|X|Pliometria|Caixa|B
+Skip sobre Caixas|X|Pliometria|Caixa|B
+Saltos sobre Barreiras|X|Pliometria|Barreiras|B
+Salto Grupado|X|Pliometria|Peso corporal|B
+Técnica de Saída de Corrida em 3 Partes|X|Pliometria|Peso corporal|B
+Educativo de Aceleração na Parede|X|Pliometria|Peso corporal|B
+Educativo de Corrida (garra)|X|Pliometria|Peso corporal|B
+Swing Vertical com Halter|X|Pliometria|Halteres|B
+Arremesso de Medicine Ball acima da Cabeça|X|Pliometria|Medicine ball|B
+Slam Ball (arremesso no chão)|X|Pliometria|Medicine ball|B
+Salto Diagonal Alternado|X|Pliometria|Peso corporal|B
+Salto sobre o Banco|X|Pliometria|Banco|B
+Troca de Pés no Banco (sprint)|X|Pliometria|Banco|B
+Salto de Profundidade para Caixa Alta|X|Pliometria|Caixa|B
+Salto Chutando o Glúteo|X|Pliometria|Peso corporal|B
+Salto na Caixa Partindo Sentado (com halter)|X|Pliometria|Caixa|B
+Skipping Rápido|X|Pliometria|Peso corporal|B
+Salto de Profundidade|X|Pliometria|Caixa|B
+Salto Rápido na Caixa|X|Pliometria|Caixa|B
+Salto Foguete|X|Pliometria|Peso corporal|B
+Salto Tesoura|X|Pliometria|Peso corporal|B
+Salto Lateral com Arrancada|X|Pliometria|Cones|B
+Salto Lateral em Distância|X|Pliometria|Peso corporal|B
+Troca Lateral sobre a Caixa|X|Pliometria|Caixa|B
+Salto Unilateral Chutando o Glúteo|X|Pliometria|Peso corporal|B
+Impulsão Unilateral na Caixa|X|Pliometria|Caixa|B
+Educativo de Arrancada com Cone|X|Pliometria|Cones|B
+Saltos Unilaterais Progressivos|X|Pliometria|Cones|B
+Salto Lateral Unilateral|X|Pliometria|Cones|B
+Salto Unilateral na Caixa (lateral)|X|Pliometria|Caixa|B
+Salto em Distância Parado|X|Pliometria|Peso corporal|B
+Salto Estrela|X|Pliometria|Peso corporal|B
+Salto Cruzado sobre a Caixa|X|Pliometria|Caixa|B
+Arremesso de Medicine Ball para Trás|X|Pliometria|Medicine ball|B
+Educativo de Braços Ajoelhado|X|Pliometria|Peso corporal|B
+Arremesso de Medicine Ball de Baixo para Cima|X|Pliometria|Medicine ball|B
+Passe de Retorno a partir da Base|X|Pliometria|Medicine ball|B
+Arremesso em Pé acima da Cabeça|X|Pliometria|Medicine ball|B
+Arremesso de Peito Deitado|X|Pliometria|Medicine ball|B
+Patinação|C|Cardio|Patins|A
+Boxe de Sombra (shadow boxing)|C|Cardio|Peso corporal|A
+Extensão Lombar no Solo|S|Core|Peso corporal|T
+Alongamento com Braços acima da Cabeça|S|Core|Peso corporal|T
+Abdominal Tesoura|K|Core|Peso corporal|B
+Alongamento Lateral Sentado|S|Core|Peso corporal|T
+Alongamento Lateral em Pé|S|Core|Peso corporal|T
+Vácuo Abdominal|K|Core|Peso corporal|T
+Abdominal Toque nos Pés|K|Core|Peso corporal|B
+Rotação de Tronco com Bola|S|Core|Bola suíça|T
+Círculos de Quadril em Quatro Apoios|S|Glúteos|Peso corporal|T
+Alongamento de Banda Iliotibial e Glúteo|S|Glúteos|Faixa|T
+Liberação da Banda Iliotibial com Rolo|S|Glúteos|Rolo de liberação|T
+Alongamento Cruzado Deitado|S|Glúteos|Peso corporal|T
+Círculos de Quadril em Pé|S|Glúteos|Peso corporal|T
+Moinho Deitado (rotação de quadril)|S|Glúteos|Peso corporal|T
+Liberação de Adutores com Rolo|S|Adutores|Rolo de liberação|T
+Alongamento de Adutores com Parceiro|S|Adutores|Peso corporal|T
+Alongamento de Virilha e Costas|S|Adutores|Peso corporal|T
+Groiners (avanço saltado de virilha)|S|Adutores|Peso corporal|B
+Alongamento de Virilha Deitado|S|Adutores|Outros|T
+Elevação Lateral de Perna (balanço)|S|Adutores|Peso corporal|B
+Alongamento de Virilha Deitado de Lado|S|Adutores|Peso corporal|T
+Liberação do Braquial com Rolo|S|Bíceps|Rolo de liberação|T
+Alongamento de Bíceps Sentado com Parceiro|S|Bíceps|Peso corporal|T
+Alongamento de Bíceps em Pé|S|Bíceps|Peso corporal|T
+Círculos de Tornozelo|S|Panturrilha|Peso corporal|B
+Liberação do Tibial Anterior com Rolo|S|Panturrilha|Rolo de mão|T
+Alongamento de Panturrilha com Antebraços na Parede|S|Panturrilha|Peso corporal|T
+Alongamento de Panturrilha com Mãos na Parede|S|Panturrilha|Peso corporal|T
+Liberação de Panturrilha com Rolo|S|Panturrilha|Rolo de liberação|T
+Liberação da Sola do Pé|S|Panturrilha|Bolinha|T
+Círculos de Joelho|S|Panturrilha|Peso corporal|B
+Alongamento dos Fibulares|S|Panturrilha|Faixa|T
+Liberação dos Fibulares com Rolo|S|Panturrilha|Rolo de liberação|T
+Alongamento do Tibial Posterior|S|Panturrilha|Faixa|T
+Alongamento de Panturrilha Sentado|S|Panturrilha|Peso corporal|T
+Alongamento de Panturrilha em Pé (gastrocnêmio)|S|Panturrilha|Peso corporal|T
+Alongamento de Sóleo e Tendão de Aquiles|S|Panturrilha|Peso corporal|T
+Alongamento de Peito com Mãos na Nuca|S|Peito|Peso corporal|T
+Alongamento de Peito e Ombro com Bastão|S|Peito|Bastão|T
+Alongamento de Peito na Bola Suíça|S|Peito|Bola suíça|T
+Alongamento Dinâmico de Peito|S|Peito|Peso corporal|B
+Alongamento Cotovelos para Trás|S|Peito|Peso corporal|T
+Alongamento de Antebraço Ajoelhado|S|Antebraço|Peso corporal|T
+Círculos de Punho|S|Antebraço|Peso corporal|B
+Alongamento de Glúteo (tornozelo no joelho)|S|Glúteos|Peso corporal|T
+Joelho Cruzado sobre o Corpo|S|Glúteos|Peso corporal|T
+Alongamento de Glúteo Deitado com Parceiro|S|Glúteos|Peso corporal|T
+Joelho ao Peito|S|Glúteos|Peso corporal|T
+Liberação do Piriforme com Rolo|S|Glúteos|Rolo de liberação|T
+Alongamento de Glúteo Sentado|S|Glúteos|Peso corporal|T
+Alongamento 90/90 do Posterior|S|Posterior|Peso corporal|B
+Alongamento de Perna Estendida na Cadeira|S|Posterior|Cadeira|T
+Balanço de Perna à Frente|S|Posterior|Peso corporal|B
+Alongamento de Posterior com Faixa|S|Posterior|Faixa|T
+Liberação de Posterior com Rolo|S|Posterior|Rolo de liberação|T
+Minhoca (inchworm)|S|Posterior|Peso corporal|B
+Alongamento de Virilha com Faixa|S|Posterior|Faixa|T
+Alongamento de Posterior com Perna Elevada|S|Posterior|Peso corporal|T
+Alongamento de Posterior com Parceiro|S|Posterior|Peso corporal|T
+Alongamento do Corredor|S|Posterior|Peso corporal|T
+Alongamento de Posterior Sentado|S|Posterior|Peso corporal|T
+Alongamento de Posterior e Panturrilha com Faixa|S|Posterior|Faixa|T
+Avanço Alternado Saltado (dinâmico)|S|Posterior|Peso corporal|B
+Alongamento de Posterior e Panturrilha em Pé|S|Posterior|Faixa|T
+Toque nos Pés em Pé|S|Posterior|Peso corporal|T
+Alongamento de Pernas Abertas (straddle)|S|Posterior|Peso corporal|T
+Abraço nas Pernas Sentado|S|Posterior|Peso corporal|T
+O Melhor Alongamento do Mundo|S|Posterior|Peso corporal|B
+Alongamento Lateral na Cadeira|S|Costas|Cadeira|T
+Alongamento Dinâmico de Costas|S|Costas|Peso corporal|B
+Liberação do Dorsal com Rolo|S|Costas|Rolo de liberação|T
+Alongamento de Dorsal na Parede|S|Costas|Peso corporal|T
+Suspensão com Uma Mão|S|Costas|Barra fixa|T
+Alongamento de Dorsal com Parceiro|S|Costas|Peso corporal|T
+Alongamento Lateral Deitado no Chão|S|Costas|Peso corporal|T
+Alongamento do Gato|S|Costas|Peso corporal|T
+Postura da Criança|S|Costas|Peso corporal|T
+Passada Reversa Cruzada|S|Costas|Peso corporal|B
+Alongamento do Bailarino (torção sentado)|S|Costas|Peso corporal|T
+Abraço na Bola Suíça|S|Costas|Bola suíça|T
+Joelhos ao Peito|S|Costas|Peso corporal|T
+Liberação da Lombar com Rolo|S|Costas|Rolo de liberação|T
+Retroversão até a Ponte|S|Costas|Peso corporal|B
+Pirâmide na Bola Suíça|S|Costas|Bola suíça|T
+Báscula de Quadril em Pé|S|Costas|Peso corporal|B
+Torção de Tronco em Pé|S|Costas|Peso corporal|T
+Liberação dos Romboides com Rolo|S|Costas|Rolo de liberação|T
+Torção de Coluna Sentado|S|Costas|Peso corporal|T
+Alongamento da Parte Alta das Costas|S|Costas|Peso corporal|T
+Queixo ao Peito|S|Pescoço|Peso corporal|T
+Liberação do Pescoço com Rolo|S|Pescoço|Rolo de mão|T
+Alongamento Lateral de Pescoço|S|Pescoço|Peso corporal|T
+Alongamento de Quadríceps em Quatro Apoios|S|Quadríceps|Peso corporal|T
+Salto de Sapo|X|Pliometria|Peso corporal|B
+Alongamento de Flexor do Quadril e Quadríceps com Faixa|S|Quadríceps|Faixa|T
+Cruz de Ferro (alongamento de bruços)|S|Quadríceps|Peso corporal|B
+Alongamento de Flexor do Quadril Ajoelhado|S|Quadríceps|Peso corporal|T
+Olhando para o Teto|S|Quadríceps|Peso corporal|T
+Alongamento de Quadríceps de Bruços com Parceiro|S|Quadríceps|Peso corporal|T
+Alongamento de Quadríceps Deitado de Lado|S|Quadríceps|Peso corporal|T
+Alongamento de Quadríceps na Beira do Banco|S|Quadríceps|Banco|T
+Meio Gafanhoto|S|Quadríceps|Peso corporal|T
+Alongamento de Quadríceps com Faixa|S|Quadríceps|Faixa|T
+Liberação de Quadríceps com Rolo|S|Quadríceps|Rolo de liberação|T
+Elevação de Perna para Trás em Quatro Apoios|S|Quadríceps|Peso corporal|B
+Agachamento Sentado (aquecimento)|S|Quadríceps|Peso corporal|B
+Alongamento de Quadríceps com Pé no Banco|S|Quadríceps|Banco|T
+Alongamento de Flexor do Quadril em Pé|S|Quadríceps|Peso corporal|T
+Círculos de Braço|S|Ombros|Peso corporal|B
+Alongamento de Peito na Cadeira|S|Ombros|Cadeira|T
+Círculos de Cotovelo|S|Ombros|Peso corporal|B
+Volta ao Mundo com Bastão|S|Ombros|Bastão|B
+Alongamento de Ombro Anterior com Parceiro|S|Ombros|Peso corporal|T
+Círculos de Ombro|S|Ombros|Peso corporal|B
+Elevação de Ombros (soltura)|S|Ombros|Peso corporal|B
+Alongamento de Ombro Cruzado|S|Ombros|Peso corporal|T
+Puxada de Punho Lateral|S|Ombros|Peso corporal|T
+Alongamento para Cima|S|Ombros|Peso corporal|T
+Alongamento de Tríceps Cruzado|S|Tríceps|Peso corporal|T
+Alongamento de Tríceps atrás da Cabeça|S|Tríceps|Peso corporal|T`;
+const KIND={L:'load',B:'bw',T:'time',A:'cardio',W:'wod'},CATN={M:'Musculação',C:'Cardio',K:'Core',X:'Crossfit',S:'Alongamento'};
 const KIND_LABEL={load:'Carga × reps',bw:'Peso corporal (reps)',time:'Tempo (segundos)',cardio:'Cardio (tempo/distância)',wod:'WOD (pontuação)'};
 const KIND_ICON={load:'🏋️',bw:'🤸',time:'⏱️',cardio:'🏃',wod:'🔥'};
 const CATALOG=CATALOG_RAW.split('\n').map((l,i)=>{const[n,c,g,e,k]=l.split('|');return{id:'c_'+n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),name:n,cat:CATN[c],grp:g,eq:e,kind:KIND[k]}});
+/* Os 300 primeiros são o catálogo original do app; os seguintes vieram da base aberta (dez/2026) e ficam marcados com ext. */
+const CATALOG_ORIG=300;CATALOG.forEach((c,i)=>{if(i>=CATALOG_ORIG)c.ext=1});
 
 /* ===== Modelos de treinos (sequências prontas) =====
    Cada exercício: [nome no banco, séries, reps, descanso(seg)] — RIR padrão 2 (core sem RIR). */
