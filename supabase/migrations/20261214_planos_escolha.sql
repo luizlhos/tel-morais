@@ -57,12 +57,13 @@ create trigger fin_sub_choice after insert on public.fin_subscriptions for each 
 -- 5) my_billing: tudo o que já tinha (teste grátis incluso) + planos ativos + escolha atual
 create or replace function public.my_billing() returns json
 language plpgsql security definer set search_path to 'public' as $$
-declare uid uuid := auth.uid(); st public.fin_settings; r json; has_sub boolean; tend date;
+declare uid uuid := auth.uid(); st public.fin_settings; r json; has_sub boolean; tend date; psub public.fin_subscriptions;
 begin
   if uid is null then raise exception 'Sessão inválida'; end if;
   if exists (select 1 from public.profiles where id = uid and role = 'user') then perform public.fin_job(uid); end if;
   select * into st from public.fin_settings where id = 1;
   has_sub := exists (select 1 from public.fin_subscriptions fs where fs.user_id = uid and fs.active);
+  select * into psub from public.fin_subscriptions fs where fs.user_id = uid and fs.active order by fs.start_date desc limit 1;
   if st.trial_days is not null and not has_sub then
     select coalesce(ci.trial_until, (p.created_at at time zone 'America/Recife')::date + st.trial_days - 1) into tend
     from public.profiles p left join public.client_info ci on ci.user_id = p.id where p.id = uid and p.role = 'user';
@@ -75,6 +76,7 @@ begin
     'blocked', coalesce((select billing_blocked from public.client_info where user_id = uid), false),
     'trial_blocked', coalesce((select trial_blocked from public.client_info where user_id = uid), false),
     'trial_end', tend, 'has_sub', has_sub, 'coach_whatsapp', st.coach_whatsapp,
+    'plan_name', psub.plan_name, 'plan_start', psub.start_date, 'plan_end', psub.end_date,
     'plans', coalesce((select json_agg(x) from (
         select id, name, price, months from public.fin_plans where active order by months, price) x), '[]'::json),
     'plan_choice', (select json_build_object('id', plan_choice_id, 'name', plan_choice_name, 'price', plan_choice_price, 'at', plan_choice_at)
