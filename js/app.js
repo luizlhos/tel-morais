@@ -1,4 +1,4 @@
-const APP_VERSION='2.34.0';
+const APP_VERSION='2.35.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -358,8 +358,15 @@ function wkFocus(A){const n=A.exercises.length;if(A.focus!=null&&A.focus>=0&&A.f
 function setsGrid(ax,e,i,k){const[lo,hi]=range(e.reps);const adv=true; /* Tel: coluna RIR sempre visível */const cols=adv?'40px 1fr 1fr 1fr 52px':'40px 1fr 1fr 52px';
   if(k==='time')return`<div class="sg4 hd2" style="grid-template-columns:40px 1fr 1fr 52px"><span>Série</span><span>kg (opc.)</span><span>Segundos</span><span>Feita</span></div>${ax.sets.map((x,j)=>`<div class="sg4 ${x.done?'done':''}" style="grid-template-columns:40px 1fr 1fr 52px"><span class="n">${j+1}</span><input aria-label="Carga da série ${j+1}" data-wf="kg" data-i="${i}" data-j="${j}" inputmode="decimal" value="${x.kg??''}" placeholder="—"><input aria-label="Segundos da série ${j+1}" data-wf="sec" data-i="${i}" data-j="${j}" inputmode="numeric" value="${x.sec??''}" placeholder="${esc(e.reps||'')}"><button class="chk" data-act="setDone" data-i="${i}" data-j="${j}" aria-label="Série ${j+1} feita">✓</button></div>`).join('')}`;
   return`<div class="sg4 hd2" style="grid-template-columns:${cols}"><span>Série</span><span>${k==='bw'?'Lastro':'kg'}</span><span>Repetições</span>${adv?'<span>RIR</span>':''}<span>Feita</span></div>${ax.sets.map((x,j)=>`<div class="sg4 ${x.done?'done':''} ${x.t&&x.t!=='v'?'st-'+x.t:''}" style="grid-template-columns:${cols}"><span class="n">${setLbl(ax.sets,j)}</span><input aria-label="Carga da série ${j+1}" data-wf="kg" data-i="${i}" data-j="${j}" inputmode="decimal" value="${x.kg??''}" placeholder="${x.t&&x.t!=='v'&&x.f?Math.round(x.f*100)+'%':(k==='bw'?'0':'kg')}"><input aria-label="Repetições da série ${j+1}" data-wf="reps" data-i="${i}" data-j="${j}" inputmode="numeric" value="${x.reps??''}" placeholder="${x.rp||(lo===hi?lo:lo+'–'+hi)}">${adv?`<input aria-label="RIR da série ${j+1}" data-wf="rir" data-i="${i}" data-j="${j}" inputmode="numeric" value="${x.rir??''}" placeholder="${x.t==='a'||x.t==='p'?'—':x.t==='b'||x.t==='d'?'0':esc(String(e.rir||'').replace(/RIR\s*/,''))}">`:''}<button class="chk" data-act="setDone" data-i="${i}" data-j="${j}" aria-label="Série ${j+1} feita">✓</button></div>`).join('')}`}
+const WKD=new Set(); // demonstrações abertas no treino (índice do exercício)
+function wkFotos(ax,k2){const I=ax.cat&&demoInfo(ax.cat);if(I&&I.fotos.length)return{f:I.fotos,aprox:I.aprox,video:I.video};
+  const m=k2&&MIDIA[k2];if(m&&m.f)return{f:[0,1].slice(0,Math.min(m.n||1,2)).map(j=>fotoDe(k2,j)),aprox:!!(m.tel&&m.aprox),video:I?I.video:''};return{f:[],aprox:false,video:I?I.video:''}}
+function demoBig(ax,i,D){const two=D.f.length>=2;
+  return`<div class="demobox"><button class="demobig ${two?'anim':''}" data-act="demoT" data-i="${i}" aria-label="Fechar demonstração"><span class="fr"><img src="${D.f[0]}" alt="Posição inicial">${two?`<img class="b" src="${D.f[1]}" alt="Posição final">`:''}</span></button>
+    <div class="mu xs cap">${two?'Exemplo de execução: início e fim do movimento.':'Exemplo de execução.'} Toque na foto para fechar.${D.aprox?' A imagem mostra uma variação próxima deste exercício.':''}</div>
+    ${D.video?`<button class="btn smb" data-act="demo" data-c="${esc(ax.cat||'')}" data-n="${esc(ax.name)}" style="margin-top:8px">▶ Vídeo do coach</button>`:''}</div>`}
 function wkSimple(ax,e,i,f,p,w,ch,inCh){
-  const k=ax.kind,all=exDone(ax),k2=midiaKey(e),foto=k2&&fotoDe(k2,0),lp=lastPerf(ax.exId,S.active.id);
+  const k=ax.kind,all=exDone(ax),k2=midiaKey(e),D=wkFotos(ax,k2),foto=D.f[0]||null,lp=lastPerf(ax.exId,S.active.id),dOpen=!!foto&&WKD.has(i);
   const nS=ax.sets.filter(isValid).length,j0=ax.sets.findIndex(isValid),kg=j0>=0?ax.sets[j0].kg:null;
   const rr=String(e.rir||'').replace(/RIR\s*/i,'').trim()||String((p&&phaseAt(p,w).rir)||'').trim();
   const rg=String(e.reps||'').replace(/\s*[–—]\s*/g,'-').replace(/\s+a\s+/,'-').trim();
@@ -373,7 +380,8 @@ function wkSimple(ax,e,i,f,p,w,ch,inCh){
       <label class="xk"><span>${k==='bw'?'Lastro (kg)':k==='time'?'Carga (kg, opcional)':'Carga (kg)'}</span><input data-xkg="1" data-i="${i}" inputmode="decimal" value="${kg??''}" placeholder="kg" aria-label="Carga usada em ${esc(ax.name)}"></label>
       ${info?`<span class="mu sm" style="margin-top:8px">${info}</span>`:''}
       ${f?`<button class="lnk" ${link}>Como fazer ›</button>`:''}</div>
-    ${foto?`<button class="dthumb" data-act="exPrev" data-k="${esc(k2)}" data-nm="${esc(ax.name)}" aria-label="Ver como fazer: ${esc(ax.name)}"><img src="${foto}" alt="" loading="lazy"><span class="play" aria-hidden="true">▶</span></button>`:''}</div>
+    ${foto?`<button class="dthumb" data-act="demoT" data-i="${i}" aria-expanded="${dOpen}" aria-label="${dOpen?'Fechar':'Ver'} demonstração: ${esc(ax.name)}"><img src="${foto}" alt="" loading="lazy"><span class="ver" aria-hidden="true">${dOpen?'Fechar':'Ver'}</span></button>`:''}</div>
+    ${dOpen?demoBig(ax,i,D):''}
     ${lp?`<div class="last">Última vez (${dshort(lp.log.date)}): ${esc(exSummary(lp.ex))}</div>`:''}
     ${metOn(S.lib)&&e.met&&METODOS[e.met]?`<div class="met" data-act="go" data-v="metodos"><b>⚡ ${esc(METODOS[e.met].nm)}</b> <span class="mu xs">${esc(METODOS[e.met].al)}</span><div class="sm">${esc(METODOS[e.met].ex)}</div></div>`:''}${e.why?`<div class="why">${esc(e.why)}</div>`:''}${k==='load'&&p&&f&&planEmpty(e)?`<div class="mu xs" style="margin:4px 0 2px">Sem carga no plano: a carga que você usar hoje vira a base do plano ao finalizar.</div>`:''}</div>`}
 function restTxt(e){if(e.rest)return e.rest;const s=+e.restSec||0;if(!s)return'';const m=Math.floor(s/60),r=s%60;return m?(m+'min'+(r?String(r).padStart(2,'0'):'')):r+'s'}
@@ -417,7 +425,7 @@ function viewWorkout(){
   h+=`<label class="f"><span>Observações do treino</span><textarea id="wnote" rows="2" data-wnote="1">${esc(A.note||'')}</textarea></label>
     <button class="btn pri block" data-act="finish">Finalizar treino</button><div style="height:10px"></div><button class="btn block" data-act="discard" style="color:var(--bad)">Descartar treino</button>`;
   return h}
-function startWorkout(id,opt){const A=buildActive(id);if(!A)return;{const p=myActive();if(isSem(p)){A.day=SEMDAY!=null?SEMDAY:semDayOf(p,id)}SEMDAY=null}if(opt&&opt.min)shortenActive(A,opt.min,opt.mode);S.active=A;
+function startWorkout(id,opt){const A=buildActive(id);if(!A)return;{const p=myActive();if(isSem(p)){A.day=SEMDAY!=null?SEMDAY:semDayOf(p,id)}SEMDAY=null}if(opt&&opt.min)shortenActive(A,opt.min,opt.mode);WKD.clear();S.active=A;
   save();V.tab='hoje';V.stack=[];render();scrollTo(0,0);wake()}
 function buildActive(id){const p=myActive();const s=sessIn(p,id);if(!s)return null;const w=clampW(progOf(p).week,p);
   return{id:'L'+Date.now(),planId:p.id,planName:p.name,round:progOf(p).round||1,sessionId:id,name:s.name,date:iso(new Date()),week:w,startedAt:Date.now(),note:'',
@@ -2161,6 +2169,7 @@ Object.assign(ACT,{
 
 /* ---------- eventos ---------- */
 document.addEventListener('touchend',()=>{if(S&&S.active)audio()},{passive:true});
+ACT.demoT=d=>{const i=+d.i;if(WKD.has(i))WKD.delete(i);else WKD.add(i);render()};
 ACT.demo=d=>{const I=demoInfo(d.c),t=esc(d.n||'Exercício');
   if(!I){modal(t,'<p class="mu">Demonstração em breve para este exercício. Em caso de dúvida na execução, fale com o seu treinador.</p>',[{label:'Fechar',cls:'pri'}]);return}
   const vid=I.video?demoVideo(I.video):'';
