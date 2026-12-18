@@ -417,3 +417,36 @@ nav button.dot{position:relative}nav button.dot::after{content:'';position:absol
 .demobox .cap{margin-top:6px}
 @keyframes demoSwap{0%,40%{opacity:0}50%,90%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.demobig.anim .fr{aspect-ratio:3/1}.demobig.anim img{width:50%}.demobig.anim img.b{left:50%;animation:none;opacity:1}}
+
+/* ---------- 2.36 — modo Avançado do treino (modelo do app Treino) ---------- */
+.wkmode{margin-top:10px}
+.rps{color:var(--tx);font-weight:800}
+.exon .exh2 .rps{font-size:16px;color:var(--ac2)}
+.tiles{display:grid;gap:8px;margin-top:12px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:72px;border-radius:14px;border:1.5px solid var(--s3);background:var(--s2);color:var(--tx);font:inherit;cursor:pointer;padding:6px 2px}
+.tile small{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile b{font-size:27px;line-height:1;font-weight:800}
+.tile i{font-style:normal;font-size:11px;font-weight:700}
+.tile .tr{font-size:12px;color:var(--ac2)}
+.tile.tx{border-style:dashed}
+.tile.cur{border-color:var(--ac2);background:color-mix(in srgb,var(--ac) 16%,var(--s2))}
+.tile.cur small{color:var(--ac2)}
+.tile.done{background:var(--ac);border-color:var(--ac);border-style:solid;color:var(--onac)}
+.tile.done small,.tile.done i{color:var(--onac);opacity:.85}
+.tile:active{transform:scale(.97)}
+.kgrir{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.kgrir.one{grid-template-columns:1fr}
+.kgrir .kc{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:14px;background:var(--s2);border:1.5px solid var(--s3);min-width:0;margin:0}
+.kgrir .kc.ask{border-color:var(--ac2);background:color-mix(in srgb,var(--ac) 18%,var(--s2))}
+.kgrir .kc.ask .xs{color:var(--ac2)}
+.kgrir .lb{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.kgrir .iw{display:flex;align-items:center;gap:6px}
+.kgrir input{flex:1;min-width:0;width:100%;font-size:22px;font-weight:800;padding:2px 0;min-height:34px;border:0;background:transparent;color:var(--tx);box-shadow:none;border-radius:0}
+.kgrir input:focus{outline:none}
+.kgrir .kc:focus-within{border-color:var(--ac2)}
+.kgrir .u{color:var(--mu);font-weight:600}
+.kgrir .rc{position:relative;cursor:pointer}
+.kgrir .rc select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.kgrir .rv{font-size:22px;font-weight:800;line-height:34px}
+.kgrir .rl{font-size:12px;font-weight:700;color:var(--mu);line-height:1.1}
+.kgrir .rc::after{content:"";position:absolute;right:12px;top:50%;width:8px;height:8px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:translateY(-70%) rotate(45deg);pointer-events:none}
