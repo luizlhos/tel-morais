@@ -672,8 +672,8 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
   function pendOf(aid) { return AV.pend[aid] || {}; }
   function pendN(aid) { return Object.keys(AV.pend[aid] || {}).length; }
   function nPh(row) { const P = AV.cache.pf && AV.cache.pf[row.id]; return P && P.names ? P.names.length : (row.photos_n != null ? row.photos_n : 0); }
-  const dtTxt = t => t ? new Date(t).toLocaleDateString('pt-BR') : '';
-  const dhTxt = t => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  const dtTxt = t => t ? new Date(t).toLocaleDateString(LOC()) : '';
+  const dhTxt = t => t ? new Date(t).toLocaleString(LOC(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
   const ST_TXT = { rascunho: ['Rascunho', 'warn'], enviada: ['Enviada', 'ac'], analisada: ['Analisada', 'ok'] };
   function stChip(st) { const x = ST_TXT[st] || ST_TXT.rascunho; return `<span class="av-chip ${x[1]}">${x[0]}</span>`; }
 
@@ -869,7 +869,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
   /* ---------- telas LOGADAS ---------- */
   function listCard(row) {
     const a = row.answers || {}, alert = (a.parq || []).some(x => x === true);
-    return `<div class="li tap row" data-act="avOpenDet" data-id="${row.id}" data-uid="${row.user_id}" style="padding:10px 0;border-top:1px solid var(--s3)"><span class="sp"><b>${esc(new Date(row.created_at).toLocaleDateString('pt-BR'))}</b> ${stChip(row.status)}${alert ? ' <span class="pill" style="background:var(--warn);color:#201800">PAR-Q</span>' : ''}<div class="mu xs">${[row.weight_kg && f1(row.weight_kg) + ' kg', 'fotos ' + (row.photos_n || 0) + ' de 4', row.bf_scale_pct != null && f1(row.bf_scale_pct) + '% (balança)', row.source === 'master' ? 'pelo coach' : row.source === 'public' ? 'formulário público' : null].filter(Boolean).join(' · ') || '—'}</div></span><span class="mu">›</span></div>`;
+    return `<div class="li tap row" data-act="avOpenDet" data-id="${row.id}" data-uid="${row.user_id}" style="padding:10px 0;border-top:1px solid var(--s3)"><span class="sp"><b>${esc(new Date(row.created_at).toLocaleDateString(LOC()))}</b> ${stChip(row.status)}${alert ? ' <span class="pill" style="background:var(--warn);color:#201800">PAR-Q</span>' : ''}<div class="mu xs">${[row.weight_kg && f1(row.weight_kg) + ' kg', 'fotos ' + (row.photos_n || 0) + ' de 4', row.bf_scale_pct != null && f1(row.bf_scale_pct) + '% (balança)', row.source === 'master' ? 'pelo coach' : row.source === 'public' ? 'formulário público' : null].filter(Boolean).join(' · ') || '—'}</div></span><span class="mu">›</span></div>`;
   }
 
   function detBody(row) {
@@ -899,7 +899,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     if (!row) { SB.from('assessments').select(COLS).eq('id', id).maybeSingle().then(({ data }) => { if (data) { AV.cache.det[id] = data; render(); } else { toast('Avaliação não encontrada'); } }); return hdr('Avaliação', '', true) + '<div class="empty">Carregando…</div>'; }
     const coach = isMaster(), mine = row.user_id === ME.id;
     const who = coach && !mine ? ' · ' + esc((USERS && USERS.list && (USERS.list.find(u => u.id === row.user_id) || {}).name) || 'aluno') : '';
-    return hdr(mine ? 'Minha avaliação' : 'Avaliação', esc(new Date(row.created_at).toLocaleDateString('pt-BR')) + who, true) + detBody(row);
+    return hdr(mine ? 'Minha avaliação' : 'Avaliação', esc(new Date(row.created_at).toLocaleDateString(LOC())) + who, true) + detBody(row);
   }
 
   /* histórico com fotos e comparação de duas datas */
@@ -964,7 +964,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     if (!c.list.length) return h + '<div class="empty">Nenhuma avaliação recebida ainda.</div>';
     return h + `<div class="card" style="padding:0 14px">${c.list.map(r => {
       const alert = Array.isArray(r.parq) && r.parq.some(x => x === true);
-      return `<div class="li tap row" data-act="avOpenDet" data-id="${r.id}" data-uid="${r.user_id}" style="padding:10px 0;border-top:1px solid var(--s3)"><span class="sp"><b>${esc((r.profiles && r.profiles.name) || '—')}</b> ${stChip(r.status)}${alert ? ' <span class="pill" style="background:var(--warn);color:#201800">PAR-Q</span>' : ''}<div class="mu xs">${esc(new Date(r.created_at).toLocaleDateString('pt-BR'))} · ${esc(optLabel(QMAP.goal, r.goal) || '—')}${r.weight_kg ? ' · ' + f1(r.weight_kg) + ' kg' : ''}${r.bf_scale_pct != null ? ' · ' + f1(r.bf_scale_pct) + '% (balança)' : ''}${r.source === 'public' ? ' · público' : ''}</div></span><span class="mu">›</span></div>`;
+      return `<div class="li tap row" data-act="avOpenDet" data-id="${r.id}" data-uid="${r.user_id}" style="padding:10px 0;border-top:1px solid var(--s3)"><span class="sp"><b>${esc((r.profiles && r.profiles.name) || '—')}</b> ${stChip(r.status)}${alert ? ' <span class="pill" style="background:var(--warn);color:#201800">PAR-Q</span>' : ''}<div class="mu xs">${esc(new Date(r.created_at).toLocaleDateString(LOC()))} · ${esc(optLabel(QMAP.goal, r.goal) || '—')}${r.weight_kg ? ' · ' + f1(r.weight_kg) + ' kg' : ''}${r.bf_scale_pct != null ? ' · ' + f1(r.bf_scale_pct) + '% (balança)' : ''}${r.source === 'public' ? ' · público' : ''}</div></span><span class="mu">›</span></div>`;
     }).join('')}</div>`;
   }
 
