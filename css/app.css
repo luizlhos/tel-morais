@@ -450,3 +450,8 @@ nav button.dot{position:relative}nav button.dot::after{content:'';position:absol
 .kgrir .rv{font-size:22px;font-weight:800;line-height:34px}
 .kgrir .rl{font-size:12px;font-weight:700;color:var(--mu);line-height:1.1}
 .kgrir .rc::after{content:"";position:absolute;right:12px;top:50%;width:8px;height:8px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+
+/* Idioma */
+.lck{width:22px;height:22px;border-radius:11px;border:2px solid var(--s3);flex:none;display:flex;align-items:center;justify-content:center}
+.lck.on{background:var(--ac);border-color:var(--ac)}
+.lck.on::after{content:"";width:6px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}

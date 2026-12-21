@@ -1,13 +1,10 @@
 // Testes do módulo de idiomas (node tests/i18n.test.mjs)
 import fs from 'node:fs'; import vm from 'node:vm'; import assert from 'node:assert/strict';
 const ctx = {}; vm.createContext(ctx);
-const SRC = fs.readFileSync(new URL('../js/i18n.js', import.meta.url), 'utf8').replace("const AVAIL=['pt'];", "const AVAIL=['pt','en','es','fr','it'];");
+const SRC = fs.readFileSync(new URL('../js/i18n.js', import.meta.url), 'utf8');
 vm.runInContext(SRC + ';this.I=I18N', ctx);
 const I = ctx.I; let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
-// enquanto só o português está pronto, o app não muda de idioma
-{ const c2 = {}; vm.createContext(c2); vm.runInContext(fs.readFileSync(new URL('../js/i18n.js', import.meta.url), 'utf8') + ';this.I=I18N', c2);
-  ok(c2.I.resolve('auto', ['en-US']) === 'pt' && c2.I.resolve('en', []) === 'pt', 'só português disponível: fica em português'); }
 // idioma efetivo (com os 5 idiomas)
 ok(I.resolve('auto', ['de-DE', 'es-AR']) === 'es', 'Automático pega o primeiro idioma suportado');
 ok(I.resolve('auto', ['de-DE']) === 'pt', 'sem idioma suportado fica em português');
@@ -30,6 +27,18 @@ ok(I.tr('Treino de Pernas', 'en') === 'Pernas workout', 'trecho sem tradução f
 ok(I.tr('12', 'en') === '12' && I.tr('—', 'en') === '—', 'números e símbolos não mudam');
 I.lang = 'en'; ok(I.t('{n} em andamento', { n: 5 }) === '5 in progress', 't() com variável');
 I.lang = 'pt'; ok(I.t('{n} em andamento', { n: 5 }) === '5 em andamento', 't() em português');
+
+// dicionários reais: carregam, têm as telas principais e não quebram números
+for (const l of ['en', 'es', 'fr', 'it']) {
+  const c = {}; vm.createContext(c); vm.runInContext(SRC + ';this.I=I18N', c);
+  vm.runInContext(fs.readFileSync(new URL(`../js/i18n/${l}.js`, import.meta.url), 'utf8'), c);
+  const T = s => c.I.tr(s, l);
+  ok(['Hoje', 'Treinos', 'Ajustes', 'Idioma', 'Salvar'].every(k => T(k) !== k || l === 'es' && ['Ajustes', 'Idioma'].includes(k)), l + ': menu e Ajustes traduzidos');
+  ok((l === 'es' || T('Semana 2 de 8') !== 'Semana 2 de 8') && /2/.test(T('Semana 2 de 8')) && /8/.test(T('Semana 2 de 8')), l + ': modelo de semana mantém números');
+  ok(T('Supino Reto com Barra') !== 'Supino Reto com Barra', l + ': nome de exercício do catálogo');
+  ok(T('Treino A') !== 'Treino A' && T('Treino A').endsWith('A'), l + ': Treino A mantém a letra');
+  ok(T('Minha anotação livre do coach') === 'Minha anotação livre do coach', l + ': texto livre fica como está');
+}
 
 // na tela (jsdom, se instalado)
 let JSDOM = null; try { ({ JSDOM } = await import('jsdom')) } catch (e) { }
