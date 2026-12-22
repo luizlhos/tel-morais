@@ -162,5 +162,35 @@
     saude: { name: 'Saúde e condicionamento', period: 'man4', reps: '10–15', setsMax: 3, restMin: 60, restMax: 90 },
     iniciante: { name: 'Estou começando agora', period: 'ini4', reps: '12–15', setsMax: 3, restMin: 60, restMax: 90, rir: 'RIR 3' }
   };
+  // ---------- SÓ PARA O TREINADOR (não entra no assistente) ----------
+  // 5 dias: Seg, Ter, Qua, Sex e Sáb (Qui e Dom descanso), a partir da divisão do Tel "Minha divisão de treino — masculino".
+  const cz = '25–30 min de cardio leve (zona 2) no final: esteira, bike ou escada';
+  const inf5A = S('Quadríceps, posterior e glúteo', 'Quadríceps · Posterior · Glúteos', '60–70 min', [
+    ['Agachamento Livre com Barra', 4, '6–10', 150], ['Levantamento Terra Romeno (Stiff)', 4, '8–10', 120], ['Leg Press 45°', 3, '10–12', 120],
+    ['Mesa Flexora (deitado)', 3, '10–12', 60], ['Cadeira Extensora', 3, '12–15', 60], ['Abdução de Quadril na Máquina', 2, '15–20', 45],
+    ['Elevação Pélvica (glute bridge)', 2, '15–20', 45]]);
+  inf5A.notes = 'Quadríceps e posterior pesado. Finalizar com glúteo leve.';
+  const sup5A = S('Superior A + cardio', 'Peito · Costas · Ombros · Braços', '60–70 min', [
+    ['Supino Reto com Barra', 4, '6–10', 120], ['Puxada Frontal Pronada', 4, '8–12', 90], ['Desenvolvimento com Halteres', 3, '8–12', 90],
+    ['Remada Curvada com Barra Pronada', 3, '8–12', 90], ['Elevação Lateral com Halteres', 3, '12–15', 60], ['Rosca Direta com Barra', 3, '10–12', 60],
+    ['Tríceps Pulley (corda)', 3, '10–12', 60]]);
+  sup5A.cardio = cz;
+  const inf5B = S('Posterior, glúteo e quadríceps', 'Posterior · Glúteos · Quadríceps', '60–70 min', [
+    ['Levantamento Terra Romeno (Stiff)', 4, '6–10', 150], ['Hip Thrust com Barra', 4, '8–10', 120], ['Cadeira Flexora (sentado)', 3, '10–12', 60],
+    ['Agachamento Búlgaro', 3, '8–12', 90], ['Cadeira Extensora', 2, '15–20', 45], ['Leg Press 45°', 2, '15', 60]]);
+  inf5B.notes = 'Posterior e glúteo pesado. Finalizar com quadríceps leve.';
+  const sup5B = S('Superior B + cardio', 'Peito · Costas · Ombros · Braços', '60–70 min', [
+    ['Supino Inclinado com Halteres', 4, '8–12', 90], ['Remada Sentada na Polia (triângulo)', 4, '8–12', 90], ['Desenvolvimento com Barra (militar)', 3, '8–10', 90],
+    ['Crossover Polia Média', 3, '12–15', 60], ['Face Pull na Polia', 3, '12–15', 60], ['Rosca Martelo', 3, '10–12', 60],
+    ['Tríceps Francês com Halter', 3, '10–12', 60]]);
+  sup5B.cardio = cz;
+  const inf5C = S('Glúteo, posterior e quadríceps', 'Glúteos · Posterior · Quadríceps', '60–70 min', [
+    ['Hip Thrust com Barra', 4, '6–10', 120], ['Stiff com Halteres', 4, '8–10', 120], ['Mesa Flexora (deitado)', 3, '10–12', 60],
+    ['Glúteo na Polia (coice)', 3, '12–15', 60], ['Abdução de Quadril na Máquina', 3, '15–20', 45], ['Cadeira Extensora', 2, '15–20', 45],
+    ['Agachamento Goblet', 2, '12–15', 60]]);
+  inf5C.notes = 'Glúteo e posterior pesado. Finalizar com quadríceps leve.';
+  list.push({ id: 'd5-acad-inf3', name: 'Inferiores 3× + Superiores 2× (masculino)', days: 5, place: 'academia', level: 'normal',
+    coach: true, wd: [0, 1, 2, 4, 5], sessions: [inf5A, sup5A, inf5B, sup5B, inf5C] });
+
   w.MODELOS = { list, GOALS };
 })(window);
