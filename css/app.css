@@ -455,3 +455,8 @@ nav button.dot{position:relative}nav button.dot::after{content:'';position:absol
 .lck{width:22px;height:22px;border-radius:11px;border:2px solid var(--s3);flex:none;display:flex;align-items:center;justify-content:center}
 .lck.on{background:var(--ac);border-color:var(--ac)}
 .lck.on::after{content:"";width:6px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+
+/* Aviso de versão nova */
+#upd{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:55;max-width:616px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--s1);color:var(--tx);border:1px solid var(--ac);box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:15px;font-weight:600}
+#upd span{flex:1;min-width:0}
+#upd .btn{flex:none;margin:0}
