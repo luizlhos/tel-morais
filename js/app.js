@@ -1,4 +1,4 @@
-const APP_VERSION='2.37.0';
+const APP_VERSION='2.37.1';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -37,7 +37,7 @@ const METODOS={
  cluster:{nm:'Cluster set',al:'Rajada controlada',ex:'Quebre a série em mini-blocos com pausas curtas (10–15 s).',ap:'Levantamento terra, supino pesado'},
  falha:{nm:'Falha total',al:'Sem retirada',ex:'Continue até não conseguir mais executar com técnica mínima.',ap:'Qualquer exercício finalizador'},
  pre:{nm:'Pré-exaustão',al:'Enfraquecer pra destruir',ex:'Isolador antes do composto.',ap:'Crucifixo → supino / extensora → agacho'}};
-function metOn(lib){lib=lib||LIB();return!!(lib&&lib.opts&&lib.opts.met)}
+function metOn(lib){lib=lib||LIB();return!(lib&&lib.opts&&lib.opts.met===false)} // ligado por padrão; só desliga se o treinador desligar
 function prepOn(lib){lib=lib||LIB();return!!(lib&&lib.opts&&lib.opts.prep)}
 function isValid(st){return!st.t||st.t==='v'}
 function rKg(x){if(x==null||!isFinite(x))return null;return x>=20?Math.round(x/2.5)*2.5:Math.round(x)}
