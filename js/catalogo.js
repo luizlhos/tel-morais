@@ -299,8 +299,43 @@ Benchmark Karen (150 Wall Ball)|X|WOD|Medicine ball|W
 Benchmark Diane (21-15-9 Deadlift 102kg + HSPU)|X|WOD|Barra|W
 Benchmark Annie (50-40-30-20-10 Double Under + Sit-up)|X|WOD|Corda|W
 Benchmark Isabel (30 Snatch 61kg)|X|WOD|Barra|W
-Benchmark Jackie (1000m remo, 50 thruster 20kg, 30 pull-up)|X|WOD|Remo|W`;
-const KIND={L:'load',B:'bw',T:'time',A:'cardio',W:'wod'},CATN={M:'Musculação',C:'Cardio',K:'Core',X:'Crossfit'};
+Benchmark Jackie (1000m remo, 50 thruster 20kg, 30 pull-up)|X|WOD|Remo|W
+Alongamento do Flexor do Quadril Ajoelhado|O|Quadril|Peso corporal|T
+Círculos de Quadril em Pé|O|Quadril|Peso corporal|B
+Círculos de Quadril em 4 Apoios|O|Quadril|Peso corporal|B
+Cruz de Ferro Deitado (rotação de quadril)|O|Quadril|Peso corporal|B
+Melhor Alongamento do Mundo (world's greatest stretch)|O|Quadril|Peso corporal|B
+Alongamento de Adutores Deitado de Lado|O|Quadril|Peso corporal|T
+Alongamento do Corredor|O|Quadril|Peso corporal|T
+Alongamento de Glúteo e Piriforme Deitado|O|Glúteos|Peso corporal|T
+Gato-Vaca|O|Coluna|Peso corporal|B
+Postura da Criança|O|Coluna|Peso corporal|T
+Rotação de Tronco em Pé|O|Coluna|Peso corporal|T
+Rotação Torácica Sentado|O|Coluna|Banco|B
+Inchworm (caminhada com as mãos)|O|Corpo inteiro|Peso corporal|B
+Joelhos ao Peito Deitado|O|Coluna|Peso corporal|T
+Retroversão Pélvica até a Ponte|O|Coluna|Peso corporal|B
+Inclinação Lateral em Pé|O|Coluna|Peso corporal|T
+Alongamento da Parte Alta das Costas|O|Coluna|Peso corporal|T
+Círculos de Braço|O|Ombros|Peso corporal|B
+Rolamento de Ombros|O|Ombros|Peso corporal|B
+Elevação de Bastão por Trás|O|Ombros|Bastão|B
+Passagem de Bastão por Cima da Cabeça|O|Ombros|Bastão|B
+Abertura Dinâmica de Peitoral|O|Peito|Peso corporal|B
+Alongamento de Tríceps|O|Tríceps|Peso corporal|T
+Alongamento de Ombro com Braço Cruzado|O|Ombros|Peso corporal|T
+Alongamento de Quadríceps em 4 Apoios|O|Quadríceps|Peso corporal|T
+Alongamento de Posterior Sentado|O|Posterior|Peso corporal|T
+Extensão de Perna 90/90 Deitado|O|Posterior|Peso corporal|B
+Alongamento de Panturrilha na Parede|O|Panturrilha|Parede|T
+Círculos de Tornozelo|O|Tornozelo|Peso corporal|B
+Alongamento Lateral do Pescoço|O|Pescoço|Peso corporal|T
+Liberação de Posterior com Rolo|O|Posterior|Rolo|T
+Liberação de Quadríceps com Rolo|O|Quadríceps|Rolo|T
+Liberação de Dorsal com Rolo|O|Costas|Rolo|T
+Liberação de Glúteo com Rolo|O|Glúteos|Rolo|T
+Liberação da Lateral da Coxa com Rolo|O|Quadril|Rolo|T`;
+const KIND={L:'load',B:'bw',T:'time',A:'cardio',W:'wod'},CATN={M:'Musculação',C:'Cardio',K:'Core',X:'Crossfit',O:'Mobilidade'};
 const KIND_LABEL={load:'Carga × reps',bw:'Peso corporal (reps)',time:'Tempo (segundos)',cardio:'Cardio (tempo/distância)',wod:'WOD (pontuação)'};
 const KIND_ICON={load:'🏋️',bw:'🤸',time:'⏱️',cardio:'🏃',wod:'🔥'};
 const CATALOG=CATALOG_RAW.split('\n').map((l,i)=>{const[n,c,g,e,k]=l.split('|');return{id:'c_'+n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),name:n,cat:CATN[c],grp:g,eq:e,kind:KIND[k]}});
