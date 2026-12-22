@@ -1,4 +1,4 @@
-const APP_VERSION='2.37.1';
+const APP_VERSION='2.38.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -115,7 +115,8 @@ function fillPlanFromLog(p,L){const out=[];if(!p||phaseAt(p,L.week).mode==='delo
 function shiftFuture(e,p,from,delta){const N=weeksOf(p);for(let w=Math.max(1,from);w<=N;w++){if(phaseAt(p,w).mode==='deload')continue;const v=e.plan[w-1];if(v!=null)e.plan[w-1]=Math.max(0,r2(v+delta))}recalcDeload(e,p)}
 
 /* ---------- planos ---------- */
-function usesLoad(e){return e.kind==='load'||e.kind==='bw'}
+function usesLoad(e){return(e.kind==='load'||e.kind==='bw')&&!e.mob}
+function isMob(x){if(x.mob)return true;const c=x.cat&&CATALOG.find(k=>k.id===x.cat);return!!(c&&c.cat==='Mobilidade')}
 /* Origem do plano: o aluno só exclui os planos que ele mesmo criou (p.by='aluno'). Sem marca = prescrito pelo treinador. */
 function byAluno(){return typeof ME!=='undefined'&&!!ME&&ME.role!=='master'&&!(typeof CTX!=='undefined'&&CTX&&(CTX.uid||CTX.tpl))}
 function isPresc(p){return!!ME&&ME.role!=='master'&&!!p&&p.by!=='aluno'}
@@ -139,6 +140,7 @@ function defaultsFor(kind){switch(kind){
   case'wod':return{sets:1,reps:'',rir:'',rest:'',restSec:0,wod:{format:'AMRAP',cap:12,desc:''}};
   default:return{sets:3,reps:'8–12',rir:'RIR 2',rest:'90 s',restSec:90,inc:2.5}}}
 function makeItem(c,p){const d=defaultsFor(c.kind);const it=Object.assign({id:uid36('e'),cat:c.id,name:c.name,kind:c.kind,grp:c.grp||'',why:'',base:null},d);
+  if(c.cat==='Mobilidade')Object.assign(it,{mob:true,sets:2,reps:c.kind==='time'?'30':'8–10',rir:'',rest:'15 s',restSec:15});
   if(usesLoad(it))it.plan=Array(weeksOf(p)).fill(null);
   if(it.kind==='wod'){const n=c.name;if(/For Time|Fran|Grace|Helen|Murph|Karen|Diane|Annie|Isabel|Jackie|Chipper/i.test(n))it.wod.format='ForTime';if(/EMOM/.test(n))it.wod.format='EMOM';if(/RM|máxima/i.test(n))it.wod.format='MaxLoad';if(/Tabata/i.test(n)){it.wod.format='AMRAP';it.wod.cap=4}
     const m=n.match(/\((.*)\)/);if(m)it.wod.desc=m[1]}
@@ -198,7 +200,7 @@ function exSummary(x){if(x.kind==='cardio'&&x.cardio){const c=x.cardio;return[c.
   return ds.map(s=>`${s.kg?fkg(s.kg):(x.kind==='bw'?'PC':'—')}×${s.reps??'?'}`).join(' · ')}
 function rirTxt(r){return r==null||r===''?'':(+r>=4?'4+':String(r))}
 function simplesSummary(x,ds){const kgs=[...new Set(ds.map(s=>s.kg==null?null:+s.kg))];
-  const kt=kgs.length===1?(kgs[0]?fkg(kgs[0])+' kg':(x.kind==='bw'?'PC':'')):ds.map(s=>s.kg!=null?fkg(s.kg):'—').join('/')+' kg';
+  const kt=kgs.length===1?(kgs[0]?fkg(kgs[0])+' kg':(x.kind==='bw'&&!isMob(x)?'PC':'')):ds.map(s=>s.kg!=null?fkg(s.kg):'—').join('/')+' kg';
   const r=x.rir!=null?x.rir:(ds.find(s=>s.rir!=null)||{}).rir;
   return[`${ds.length} série${ds.length===1?'':'s'}`,kt,r!=null?'RIR '+rirTxt(r):''].filter(Boolean).join(' · ')}
 function exDone(x){return x.kind==='cardio'||x.kind==='wod'?!!x.done:(x.sets||[]).length>0&&x.sets.every(s=>s.done)}
@@ -382,7 +384,7 @@ function demoBig(ax,i,D){const two=D.f.length>=2;
     <div class="mu xs cap">${two?'Exemplo de execução: início e fim do movimento.':'Exemplo de execução.'} Toque na foto para fechar.${D.aprox?' A imagem mostra uma variação próxima deste exercício.':''}</div>
     ${D.video?`<button class="btn smb" data-act="demo" data-c="${esc(ax.cat||'')}" data-n="${esc(ax.name)}" style="margin-top:8px">▶ Vídeo do coach</button>`:''}</div>`}
 function wkIsAdv(){return!!(S&&S.settings&&S.settings.wkMode==='avancado')}
-function needsRir(x){return wkIsAdv()&&(x.kind==='load'||x.kind==='bw')&&exDone(x)&&x.rir==null&&!x.rirSkip}
+function needsRir(x){return wkIsAdv()&&(x.kind==='load'||x.kind==='bw')&&!isMob(x)&&exDone(x)&&x.rir==null&&!x.rirSkip}
 const RIR_OPTS=[[0,'Falha'],[1,'Muito difícil'],[2,'Difícil'],[3,'Moderado'],[4,'Fácil']];
 function kgOfAx(ax){const o=ax.sets.find(s=>isValid(s)&&!s.done)||ax.sets.filter(isValid).slice(-1)[0]||ax.sets[0];return o?o.kg:null}
 function wkAdvCard(ax,e,i,f,p,w,ch,inCh,fch){
@@ -405,17 +407,19 @@ function wkAdvCard(ax,e,i,f,p,w,ch,inCh,fch){
   h+=`<div class="tiles" style="grid-template-columns:repeat(${Math.min(n,4)},minmax(0,1fr))">${ax.sets.map((x,j)=>{const v=isValid(x);if(v)vn++;const I=v?null:ST_INFO[x.t];
     const sm=v?'Série':({a:'Aquec.',p:'Prep.',b:'Back off',d:'Drop'}[x.t]||I.nm),big=x.done?'✓':(v?vn:I.lb),bot=x.done?((!v||showKg)&&x.kg!=null?`<i>${fkg(x.kg)} kg</i>`:''):(v?(tr?`<i class="tr">${tr}</i>`:''):`<i class="tr">${x.kg!=null?fkg(x.kg)+' kg':esc(I.rp)}</i>`);
     return`<button class="tile ${v?'':'tx'} ${x.done?'done':j===firstOpen?'cur':''}" data-act="setDone" data-s="1" data-i="${i}" data-j="${j}" aria-label="${v?'Série '+vn:I.nm}${x.done?' feita. Toque para desmarcar':''}"><small>${sm}</small><b>${big}</b>${bot}</button>`}).join('')}</div>`;
+  if(!isMob(ax)){
   const kv=kgOfAx(ax),lb=k==='bw'?'Lastro':'Carga',hasRir=k==='load'||k==='bw',ask=hasRir&&all&&ax.rir==null;
   h+=`<div class="kgrir ${hasRir?'':'one'}"><label class="kc"><span class="lb">${lb}</span><span class="iw"><input data-wk="kg" data-i="${i}" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="${lb} em kg de ${esc(ax.name)}" value="${kv??''}" placeholder="${pl!=null?fkg(pl):(k==='bw'?'0':k==='time'?'opcional':'kg')}"><span class="u">kg</span></span>${pl!=null?`<span class="mu xs">plano ${fkg(pl)} kg</span>`:''}</label>`;
   if(hasRir)h+=`<label class="kc rc ${ask?'ask':''}" id="rir${i}"><span class="lb">RIR</span><span class="iw"><b class="rv">${ax.rir==null?'—':rirTxt(ax.rir)}</b>${ax.rir!=null?`<span class="rl">${RIR_OPTS[Math.min(4,ax.rir)][1]}</span>`:''}<select data-wk="rir" data-i="${i}" aria-label="RIR do exercício ${esc(ax.name)}"><option value=""${ax.rir==null?' selected':''}>—</option>${RIR_OPTS.map(([v,l])=>`<option value="${v}"${ax.rir===v?' selected':''}>${v===4?'4+':v} · ${l}</option>`).join('')}</select></span><span class="mu xs">${ask?'informe o RIR':rr?'meta '+esc(rr):'reps sobrando'}</span></label>`;
   h+=`</div>`;
+  }
   if(k==='load'&&p&&f&&planEmpty(e))h+=`<div class="mu xs" style="margin:8px 0 2px">Sem carga no plano: a carga que você usar hoje vira a base do plano ao finalizar.</div>`;
   h+=`<div class="row" style="margin-top:8px"><button class="btn ghost smb sp" data-act="addSet" data-i="${i}">+ Série</button>${ax.sets.filter(isValid).length>1?`<button class="btn ghost smb sp" data-act="rmSet" data-i="${i}" style="color:var(--mu)">− Série</button>`:''}</div></div>`;
   return h}
 function wkSimple(ax,e,i,f,p,w,ch,inCh){
   const k=ax.kind,all=exDone(ax),k2=midiaKey(e),D=wkFotos(ax,k2),foto=D.f[0]||null,lp=lastPerf(ax.exId,S.active.id),dOpen=!!foto&&WKD.has(i);
   const nS=ax.sets.filter(isValid).length,j0=ax.sets.findIndex(isValid),kg=j0>=0?ax.sets[j0].kg:null;
-  const rr=String(e.rir||'').replace(/RIR\s*/i,'').trim()||String((p&&phaseAt(p,w).rir)||'').trim();
+  const rr=isMob(ax)?'':String(e.rir||'').replace(/RIR\s*/i,'').trim()||String((p&&phaseAt(p,w).rir)||'').trim();
   const rg=String(e.reps||'').replace(/\s*[–—]\s*/g,'-').replace(/\s+a\s+/,'-').trim();
   const serTxt=`${nS}${rg?' x '+esc(rg)+(k==='time'?' s':''):''}`;
   const info=[rr?'RIR '+esc(rr):'',restTxt(e)?'descanso '+esc(restTxt(e)):''].filter(Boolean).join(' · ');
@@ -424,7 +428,7 @@ function wkSimple(ax,e,i,f,p,w,ch,inCh){
     <div class="xrow"><button class="xchk ${all?'on':''}" data-act="exCheck" data-i="${i}" aria-pressed="${all}" aria-label="${all?'Desmarcar':'Concluir'} ${esc(ax.name)}">${all?'✓':''}</button>
     <div class="t"><b class="nm">${i+1}. ${esc(ax.name)}</b>
       <div class="xk xs"><span>Séries</span><b class="xv">${serTxt}</b></div>
-      <label class="xk"><span>${k==='bw'?'Lastro (kg)':k==='time'?'Carga (kg, opcional)':'Carga (kg)'}</span><input data-xkg="1" data-i="${i}" inputmode="decimal" value="${kg??''}" placeholder="kg" aria-label="Carga usada em ${esc(ax.name)}"></label>
+      ${isMob(ax)?'':`<label class="xk"><span>${k==='bw'?'Lastro (kg)':k==='time'?'Carga (kg, opcional)':'Carga (kg)'}</span><input data-xkg="1" data-i="${i}" inputmode="decimal" value="${kg??''}" placeholder="kg" aria-label="Carga usada em ${esc(ax.name)}"></label>`}
       ${info?`<span class="mu sm" style="margin-top:8px">${info}</span>`:''}
       ${f?`<button class="lnk" ${link}>Como fazer ›</button>`:''}</div>
     ${foto?`<button class="dthumb" data-act="demoT" data-i="${i}" aria-expanded="${dOpen}" aria-label="${dOpen?'Fechar':'Ver'} demonstração: ${esc(ax.name)}"><img src="${foto}" alt="" loading="lazy"><span class="ver" aria-hidden="true">${dOpen?'Fechar':'Ver'}</span></button>`:''}</div>
@@ -763,7 +767,7 @@ function pkList(prm){const r=pkResults();const a=`data-pid="${prm.pid}" data-sid
   let sel;const row=c=>{const u=fotoDe(c.id,0),has=!fixed&&inS.has(c.id),lu=lastUsed(c.id);
     return`<div class="li3">${pvBtn(c.id,c.name,u?`<img class="thumb" src="${u}" alt="" loading="lazy" style="width:52px;height:52px">`:`<span class="thumb ph" style="width:52px;height:52px">${KIND_ICON[c.kind]}</span>`,`data-cid="${esc(c.id)}" data-pk="${has?'':fixed?'fix':'sel'}" ${a}`)}<span class="t"><b>${esc(c.name)}</b><span class="mu sm">${esc([c.grp,c.eq].filter(Boolean).join(' · '))}${lu?' · '+agoTxt(lu):''}${c.custom?' · ★ personalizado':''}</span></span>${has?`<span class="addb ok" aria-label="Já está no treino">✓</span>`:fixed?`<button class="addb" data-act="pick" data-cid="${esc(c.id)}" ${a} aria-label="${prm.mode==='swap'?'Trocar por':'Adicionar'} ${esc(c.name)}">${prm.mode==='swap'?'⇄':'+'}</button>`:(sel=PK.sel.includes(c.id),`<button class="addb${sel?' ok':''}" data-act="pkTog" data-cid="${esc(c.id)}" aria-pressed="${sel}" aria-label="${sel?'Desmarcar':'Selecionar'} ${esc(c.name)}">${sel?'✓':'+'}</button>`)}</div>`};
   return`<div class="mu sm b" style="margin:2px 2px 6px">${r.length} resultado${r.length===1?'':'s'}${r.length?'<span style="font-weight:400"> · toque na foto para ver o exercício</span>':''}</div>`+(r.length?'':'<div class="empty">Nada encontrado.</div>')+(r.length?`<div class="card list">${r.slice(0,120).map(row).join('')}</div>`:'')+(r.length>120?`<div class="mu sm">+${r.length-120} resultados — refine a busca</div>`:'')+(fixed?'':`<div style="height:72px"></div><div class="pkbar"><button class="btn pri block big" data-act="pkAdd" data-pid="${prm.pid}" data-sid="${prm.sid}" ${ua()} ${PK.sel.length?'':'disabled'}>Adicionar${PK.sel.length?' ('+PK.sel.length+')':''}</button></div>`)}
-VIEWS.picker=function(prm){const cats=['','Musculação','Cardio','Core','Crossfit'].concat(CUSTOM_CAT.length?['Meus']:[]);const base=pkBase();
+VIEWS.picker=function(prm){const cats=['','Musculação','Cardio','Core','Crossfit','Mobilidade'].concat(CUSTOM_CAT.length?['Meus']:[]);const base=pkBase();
   const grps=[...new Set(base.map(c=>c.grp).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'pt'));
   const eqs=[...new Set(base.filter(c=>!PK.grp||c.grp===PK.grp).map(c=>c.eq).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'pt'));
   const p=planById(prm.pid),s=p&&sessIn(p,prm.sid),sw=prm.mode==='swap'&&p&&exIn(p,prm.eid);
