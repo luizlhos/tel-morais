@@ -2374,7 +2374,29 @@ function seMove(X,i,k){if(i===k||i<0||k<0||i>=X.length||k>=X.length)return false
   document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end)})();
 /* v4: ao terminar o exercício em foco, o foco volta a seguir a ordem do treino */
 {const _sd=ACT.setDone,_xd=ACT.xDone;ACT.setDone=d=>{_sd(d);_wkRefocus(+d.i)};ACT.xDone=d=>{_xd(d);_wkRefocus(+d.i)}}
-if('serviceWorker'in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW',e));let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(!S||!S.active){saveNow();location.reload()}else toast('Nova versão instalada — será aplicada ao reabrir')})}
+/* ---------- Atualização do app ----------
+   Procura versão nova ao abrir, ao voltar para o app e a cada 30 min. Quando ela termina de instalar:
+   app parado numa aba principal → recarrega sozinho; treino, formulário ou edição em andamento → barra com botão. */
+let UPD=false;
+function updIdle(){
+  if(S&&S.active||!$('#modal').hidden||V.stack.length||window.AV&&AV.state)return false;
+  return![...document.querySelectorAll('#app input,#app textarea')].some(i=>i===document.activeElement||(!/^(checkbox|radio|button|submit|hidden|range)$/.test(i.type)&&i.value!==i.defaultValue))}
+function updNow(){saveNow();location.reload()}
+function updBar(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.setAttribute('role','status');
+  d.innerHTML='<span>Nova versão disponível</span><button class="btn pri smb" id="updGo">Atualizar agora</button><button class="btn smb" id="updX" aria-label="Fechar">✕</button>';
+  document.body.appendChild(d);$('#updGo').onclick=updNow;$('#updX').onclick=()=>d.remove()}
+async function updReady(){if(updIdle())return updNow();
+  const w=navigator.serviceWorker.controller; // espera a ativação terminar (é quando o cache antigo é apagado)
+  if(w&&w.state!=='activated')await new Promise(ok=>{w.addEventListener('statechange',ok,{once:true});setTimeout(ok,5000)});
+  if(await caches.has('telm-'+APP_VERSION).catch(()=>false))return; // esta tela já abriu na versão nova
+  UPD=true;updBar()}
+if('serviceWorker'in navigator&&location.protocol!=='file:'){
+  let had=!!navigator.serviceWorker.controller,reg=null,last=Date.now();
+  const check=min=>{if(!reg||!navigator.onLine||Date.now()-last<min)return;last=Date.now();reg.update().catch(()=>{})};
+  navigator.serviceWorker.register('sw.js').then(r=>{reg=r}).catch(e=>console.warn('SW',e));
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}updReady()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(UPD&&updIdle())updNow();else check(60e3)});
+  setInterval(()=>{if(!document.hidden)check(0)},30*60e3)}
 
 /* ===================== ALIMENTAÇÃO (coach: gerar, revisar, publicar) =====================
    Recomendação geral com base em metas (não é prescrição dietética individual). O plano fica em lib.diet do aluno:
