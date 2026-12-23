@@ -1,4 +1,4 @@
-const CACHE='telm-2.38.1';
+const CACHE='telm-2.39.0';
 const ASSETS=['./','./index.html','./manifest-escuro.webmanifest','./manifest-claro.webmanifest','./icons/icon-escuro-192.png','./icons/icon-claro-192.png','./icons/logo-tm.png','./icons/logo-main-2.png','./supabase.min.js','./css/app.css','./js/i18n.js','./js/catalogo.js','./js/midia.js','./js/taco.js','./js/dieta.js','./js/app.js','./js/rotina.js','./js/series.js','./js/importar.js','./avaliacao.js','./modelos.js','./exercicios.js','./guia-fotos/m-frente.jpg','./guia-fotos/m-costas.jpg','./guia-fotos/m-esq.jpg','./guia-fotos/m-dir.jpg','./guia-fotos/f-frente.jpg','./guia-fotos/f-costas.jpg','./guia-fotos/f-esq.jpg','./guia-fotos/f-dir.jpg','./fonts/anton.woff2','./fonts/barlow-400.woff2','./fonts/barlow-600.woff2','./fonts/barlow-700.woff2','./fonts/barlow-condensed-700i.woff2'];
 // cache:'reload' = baixa do servidor, sem usar cópia antiga guardada pelo navegador
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});

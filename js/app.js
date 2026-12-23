@@ -1,4 +1,4 @@
-const APP_VERSION='2.38.1';
+const APP_VERSION='2.39.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -792,7 +792,7 @@ function planOf(d){return planById(d.pid)}
 function bestInRange(itemId,planId,e,p){const[lo]=range(e.reps);let best=null;S.logs.filter(L=>L.planId===planId).forEach(L=>{if(phaseAt(p,L.week).mode==='deload')return;const x=L.exercises.find(x=>x.exId===itemId);if(x)doneSets(x).forEach(s=>{if(s.reps>=lo&&s.kg!=null&&(best==null||s.kg>best))best=s.kg})});return best}
 
 Object.assign(ACT,{
-  newPlan:()=>{const lib=LIB();const G=(window.MODELOS&&MODELOS.GOALS)||{};const T=tplPlans();
+  newPlan:()=>{const lib=LIB();const G=(window.MODELOS&&MODELOS.GOALS)||{};const T=tplVis();
     const src=[['blank','Em branco (eu monto)']].concat(T.map(t=>['m:'+t.tpl.id,'Modelo: '+tplLabel(t)+' — '+t.name])).concat(lib.plans.map(p=>[p.id,'Copiar treinos de: '+p.name])).concat(U()&&myActive()?[['mine','Copiar treinos do MEU plano ativo']]:[]);
     modal('Novo plano',`<label class="f"><span>Nome</span><input id="npName" placeholder="ex: Hipertrofia 2027 — Bloco 1"></label><label class="f"><span>Objetivo</span>${sel('',Object.entries(G).map(([k,g])=>[k,g.name]),'massa','id="npGoal"')}</label><label class="f"><span>Organização</span>${sel('',[['semana','Por dia da semana (padrão)'],['ciclo','Por ciclo A, B, C… (avançado)']],'semana','id="npMode"')}</label><label class="f"><span>Treinos</span>${sel('',src,'blank','id="npSrc"')}</label><label class="f"><span>Periodização</span><select id="npTpl"><option value="auto">Automática pelo objetivo</option>${Object.entries(PERIOD_TEMPLATES).map(([k,t])=>`<option value="${k}">${esc(t.name)}</option>`).join('')}</select></label><p class="mu xs">O objetivo ajusta séries, repetições e descanso dos modelos. Depois você pode trocar exercícios, cargas e repetições à vontade.</p>`,
     [{label:'Cancelar'},{label:'Criar',cls:'pri',fn:()=>{const gk=$('#npGoal').value,pv=$('#npTpl').value,per=pv==='auto'?((G[gk]||{}).period||'hip12'):pv,sv=$('#npSrc').value,nm=$('#npName').value.trim();let p;
@@ -1221,7 +1221,7 @@ function onImport(inp){const file=inp.files[0];inp.value='';if(!file)return;cons
 const TPL={lib:{v:3,plans:[],activeId:null},rows:{},loaded:false,snap:{},rebuild:true};
 function tplMeta(){const L=((window.MODELOS&&MODELOS.list)||[]).slice();[['d5-acad','split5',5],['d7-acad','hip7',7]].forEach(([id,k,d])=>{const t=WORKOUT_TEMPLATES[k];if(t)L.push({id,name:t.name,days:d,place:'academia',level:'normal',sessions:t.sessions})});
   return L.sort((a,b)=>a.place.localeCompare(b.place)||a.days-b.days||(a.level===b.level?0:a.level==='iniciante'?1:-1))}
-function tplPlans(){if(TPL.rebuild){TPL.lib.plans=tplMeta().map(m=>{const meta={id:m.id,days:m.days,place:m.place,level:m.level};const r=TPL.rows[m.id];let p;
+function tplPlans(){if(TPL.rebuild){TPL.lib.plans=tplMeta().map(m=>{const meta={id:m.id,days:m.days,place:m.place,level:m.level};if(m.coach)meta.coach=true;if(m.wd)meta.wd=m.wd.slice();const r=TPL.rows[m.id];let p;
     if(r&&r.data&&Array.isArray(r.data.sessions)){p=clone(r.data);meta.custom=true}else{p=newPlan(m.name,'hip12');try{p.sessions=sessionsFromRaw(m,p)}catch(e){console.error(e);p.sessions=[]}}
     p.id='tpl_'+m.id;p.tpl=meta;return p});TPL.rebuild=false;TPL.lib.plans.forEach(p=>TPL.snap[p.id]=p.name+JSON.stringify(p.sessions))}return TPL.lib.plans}
 async function loadTpl(){if(!SB||TPL.loading)return;TPL.loading=true;try{const{data,error}=await SB.from('workout_templates').select('id,data,updated_at');if(error){TPL.err=error.message;return}TPL.rows={};(data||[]).forEach(x=>TPL.rows[x.id]=x);TPL.rebuild=true;TPL.loaded=true}finally{TPL.loading=false}}
@@ -1230,6 +1230,7 @@ function tplSave(){clearTimeout(tplT);tplT=setTimeout(async()=>{for(const p of T
     const{error}=await SB.from('workout_templates').upsert({id:p.tpl.id,data,updated_by:ME.id,updated_at:new Date().toISOString()});
     if(error){toast('Não salvou o modelo: '+friendlyErr(error));return}TPL.snap[p.id]=k;p.tpl.custom=true;TPL.rows[p.tpl.id]={id:p.tpl.id,data}}
   toast('Modelo salvo para todos');render()},900)}
+function tplVis(){const m=!!(ME&&ME.role==='master');return tplPlans().filter(t=>!t.tpl.coach||m)} // modelos só do treinador ficam fora para o aluno
 function tplLabel(p){const t=p.tpl||{};return`${t.days} dia${t.days===1?'':'s'} · ${t.place==='casa'?'casa':'academia'}${t.level==='iniciante'?' · iniciante':''}`}
 function applyGoal(p,gk){const g=(window.MODELOS&&MODELOS.GOALS[gk])||null;if(!g)return p;
   p.sessions.forEach(s=>{if(g.cardio&&!s.cardio)s.cardio=g.cardio;s.exercises.forEach(e=>{if(e.kind==='cardio'||e.kind==='wod')return;
@@ -1254,7 +1255,7 @@ const WZ_GOAL_FROM={hipertrofia:'massa',recomposicao:'massa',emagrecimento:'gord
 function wzPrefill(a){const w={step:1,goal:'massa',days:3,time:'60',place:'academia'};if(!a)return w;
   if(WZ_GOAL_FROM[a.goal])w.goal=WZ_GOAL_FROM[a.goal];const d=+a.train_days;if(d>=2)w.days=Math.min(6,d);if(a.train_place==='casa')w.place='casa';if(d===0&&a.goal!=='hipertrofia')w.goal='iniciante';return w}
 function wzModelId(w){if(w.days===7)return w.place==='casa'?'d6-casa':'d7-acad';if(w.days===5)return w.place==='casa'?'d4-casa':'d5-acad';const ini=w.goal==='iniciante'&&w.days<=4;return`d${w.days}-${w.place==='casa'?'casa':'acad'}${ini?'-ini':''}`}
-function wzBuild(w){const T=tplPlans(),tp=T.find(t=>t.tpl.id===wzModelId(w))||T.find(t=>t.tpl.id==='d3-acad');const G=MODELOS.GOALS[w.goal]||{};
+function wzBuild(w){const T=tplPlans().filter(t=>!t.tpl.coach),tp=T.find(t=>t.tpl.id===wzModelId(w))||T.find(t=>t.tpl.id==='d3-acad');const G=MODELOS.GOALS[w.goal]||{};
   const p=planFromTpl(tp,`${({massa:'Hipertrofia',gordura:'Emagrecimento',saude:'Condicionamento',iniciante:'Iniciante'})[w.goal]||'Treino'} · ${w.days}×/semana · ${w.place==='casa'?'casa':'academia'}`,w.goal);
   if(w.time==='45')p.sessions.forEach(x=>{if(x.exercises.length>5)x.exercises=x.exercises.slice(0,5)});
   if(w.time==='90'||w.time==='120'){const c=w.time==='120'?'30–40 min':'15–20 min';p.sessions.forEach(x=>{x.cardio=(x.cardio?x.cardio+' · ':'')+`Tempo extra: ${c} de cardio leve ou mobilidade no final`})}
@@ -1796,6 +1797,7 @@ document.addEventListener('change',async ev=>{const t=ev.target;if(t.id!=='manua
   toast('Enviando o manual…');const{error}=await SB.storage.from(MANUAL_BUCKET).upload(MANUAL_PATH,f,{upsert:true,contentType:'application/pdf',cacheControl:'60'});
   if(error){toast('Erro ao enviar: '+friendlyErr(error));return}MANUAL=null;manualPrefetch(true);toast('Manual atualizado ✓')});
 document.addEventListener('change',ev=>{const t=ev.target;if(t.id==='uGrp'){UF.g=t.value;render()}});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.id!=='rfModel'||!RF)return;rfSync();const tp=tplPlans().find(x=>x.tpl.id===t.value);if(tp&&tp.tpl.wd){RF.mode='semana';RF.days=tp.tpl.wd.slice();render()}});
 Object.assign(ACT,{
   reloadUsers:()=>{USERS=null;for(const k in UB)delete UB[k];for(const k in UH)delete UH[k];for(const k in NOTES)delete NOTES[k];render()},
   openWa:d=>openWa(d.u),
