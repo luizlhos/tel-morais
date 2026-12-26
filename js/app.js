@@ -1,4 +1,4 @@
-const APP_VERSION='2.40.1';
+const APP_VERSION='2.41.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -287,7 +287,7 @@ function demoInfo(c){if(!c)return null;const x=DEMO()[c],m=MEDIA[c],f=MID()[c];i
   else if(f&&f.f&&typeof fotoDe==='function'){fotos=[0,1].slice(0,Math.min(f.n||1,2)).map(i=>fotoDe(c,i));fonte='fedb'}
   const musc=x?x.m:(f?[...(f.p||[]),...(f.s||[])].join(', ').toLowerCase():'');
   const passos=m&&m.t?m.t.split(/\n+/).map(q=>q.trim()).filter(Boolean):(x?x.p:(f&&f.c)||[]);
-  return{video:m&&m.v?m.v:'',fotos,fonte,musc,passos,evite:(!(m&&m.t)&&!x&&f&&f.e)||[],aprox:x?!x.a:false}}
+  return{id:c,video:m&&m.v?m.v:'',fotos,fonte,musc,passos,evite:(!(m&&m.t)&&!x&&f&&f.e)||[],aprox:x?!x.a:false}}
 function demoVideo(u){u=String(u||'');if(!/^https:\/\//.test(u))return'';
   const y=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
   if(y)return`<div class="dvid"><iframe src="https://www.youtube-nocookie.com/embed/${y[1]}?rel=0&playsinline=1&loop=1&playlist=${y[1]}" title="Vídeo do exercício" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
@@ -319,10 +319,10 @@ function midiaItem(e){if(!e||typeof MIDIA==='undefined')return null;let m=e.cat&
 function midiaKey(e){if(e.cat&&typeof MIDIA!=='undefined'&&MIDIA[e.cat])return e.cat;const c=CATALOG.find(x=>x.name===e.name);return c?c.id:null}
 function thumbHTML(e,sz){const k=midiaKey(e),u=k&&fotoDe(k,0);return u?`<img class="thumb" src="${u}" alt="" loading="lazy" style="width:${sz||48}px;height:${sz||48}px">`:''}
 function midiaBlock(e){const m=midiaItem(e);if(!m)return'';const k=midiaKey(e);let h='';
-  if(m.f){const n=Math.min(m.n||1,2);h+=`<div class="mfotos">${[0,1].slice(0,n).map(i=>`<figure><img src="${fotoDe(k,i)}" alt="${i?'Posição final':'Posição inicial'}" loading="lazy"><figcaption>${i?'2 · Fim':'1 · Início'}</figcaption></figure>`).join('')}</div>`}
+  if(m.f){const n=Math.min(m.n||1,2);h+=`<div class="mfotos">${[0,1].slice(0,n).map(i=>`<figure><img src="${fotoDe(k,i)}" alt="${i?'Posição final':'Posição inicial'}" loading="lazy"><figcaption>${n<2?'Posição':i?'2 · Fim':'1 · Início'}</figcaption></figure>`).join('')}</div>`}
   if((m.p&&m.p.length)||(m.s&&m.s.length))h+=`<div class="mmus">${(m.p||[]).map(x=>`<span class="chip on">${esc(x)}</span>`).join('')}${(m.s||[]).map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`;
   if(m.c&&m.c.length)h+=`<div class="card"><b>Como fazer</b><ol class="mpassos">${m.c.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${m.e&&m.e.length?`<b>Evite</b><ul class="mpassos">${m.e.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>`;
-  if(m.f)h+=`<p class="mu xs" style="margin:2px 2px 10px">${esc(MIDIA_CREDITO)}</p>`;
+  if(m.f)h+=`<p class="mu xs" style="margin:2px 2px 10px">${esc(creditoDe(m))}</p>`;
   return h}
 /* ---------- HOJE ---------- */
 function itemTarget(e,p,w){const k=e.kind;
@@ -682,7 +682,7 @@ VIEWS.sessedit=function({id,pid}){const p=planById(pid),s=sessIn(p,id);if(!s)ret
 const MT={t:'video'};ACT.mTab=d=>{MT.t=d.t;render()};
 function midiaDetail(k,m){if(!m)return'';let h='';const vu=videoOf(k);
   if(vu){h+=`<div class="seg mtabs" role="tablist"><button class="${MT.t!=='fotos'||!m.f?'on':''}" data-act="mTab" data-t="video">Vídeo</button>${m.f?`<button class="${MT.t==='fotos'?'on':''}" data-act="mTab" data-t="fotos">Fotos</button>`:''}</div>`;if(MT.t!=='fotos'||!m.f)h+=videoHTML(vu)}
-  if(m.f&&(!vu||MT.t==='fotos')){const n=Math.min(m.n||1,2);h+=`<div class="mfotos">${[0,1].slice(0,n).map(i=>`<figure><img src="${fotoDe(k,i)}" alt="${i?'Posição final':'Posição inicial'}" loading="lazy"><figcaption>${i?'2 · Fim':'1 · Início'}</figcaption></figure>`).join('')}</div>`}
+  if(m.f&&(!vu||MT.t==='fotos')){const n=Math.min(m.n||1,2);h+=`<div class="mfotos">${[0,1].slice(0,n).map(i=>`<figure><img src="${fotoDe(k,i)}" alt="${i?'Posição final':'Posição inicial'}" loading="lazy"><figcaption>${n<2?'Posição':i?'2 · Fim':'1 · Início'}</figcaption></figure>`).join('')}</div>`}
   if(m.tel&&m.aprox&&(!vu||MT.t==='fotos'))h+='<p class="mu xs" style="margin:-4px 2px 10px">A imagem mostra uma variação próxima deste exercício.</p>';
   return h+midiaInfo(k,m)}
 function midiaInfo(k,m){let h='';
@@ -695,12 +695,12 @@ function midiaInfo(k,m){let h='';
 /* prévia do exercício: abre por cima ao tocar na foto, sem sair da tela (lista de adicionar, editar treino, janela do exercício, execução) */
 function pvBtn(k,nm,inner,extra){return`<button class="thb" data-act="exPrev" data-k="${esc(k||'')}" data-nm="${esc(nm)}" ${extra||''} aria-label="Ver o exercício: ${esc(nm)}">${inner}${k&&videoOf(k)?'<span class="vb" aria-hidden="true">▶</span>':''}</button>`}
 function exPrevHTML(k,meta){const m=k&&MIDIA[k],vu=k&&videoOf(k);let h=meta?`<div class="mu sm" style="margin:-6px 0 10px">${esc(meta)}</div>`:'';
-  if(m&&m.f){const n=Math.min(m.n||1,2);h+=`<div class="mfotos">${[0,1].slice(0,n).map(i=>`<figure><img src="${fotoDe(k,i)}" alt="${i?'Posição final':'Posição inicial'}" loading="lazy"><figcaption>${i?'2 · Fim':'1 · Início'}</figcaption></figure>`).join('')}</div>`;
+  if(m&&m.f){const n=Math.min(m.n||1,2);h+=`<div class="mfotos">${[0,1].slice(0,n).map(i=>`<figure><img src="${fotoDe(k,i)}" alt="${i?'Posição final':'Posição inicial'}" loading="lazy"><figcaption>${n<2?'Posição':i?'2 · Fim':'1 · Início'}</figcaption></figure>`).join('')}</div>`;
     if(m.tel&&m.aprox)h+='<p class="mu xs" style="margin:-4px 2px 10px">A imagem mostra uma variação próxima deste exercício.</p>'}
   if(vu)h+=`<div style="margin:2px 0 10px"><b class="sm">Vídeo do coach</b>${videoHTML(vu)}</div>`;
   if(m)h+=midiaInfo(k,m);
   if(!m&&!vu)h+='<div class="empty" style="padding:18px 0">Este exercício ainda não tem fotos nem vídeo.</div>';
-  if(m&&m.f&&!m.tel)h+=`<p class="mu xs" style="margin:2px 2px 0">${esc(MIDIA_CREDITO)}</p>`;
+  if(m&&m.f&&!m.tel)h+=`<p class="mu xs" style="margin:2px 2px 0">${esc(creditoDe(m))}</p>`;
   return h}
 ACT.exPrev=d=>{const k=d.k||'',c=k&&allCatalog().find(x=>x.id===k),meta=c?[c.grp,c.eq].filter(x=>x&&x!=='—').join(' · '):'';
   const back=d.back==='se'?()=>seSheet(d.pid,d.eid):null;let btns,body=exPrevHTML(k,meta);
@@ -712,7 +712,7 @@ ACT.exPrev=d=>{const k=d.k||'',c=k&&allCatalog().find(x=>x.id===k),meta=c?[c.grp
 VIEWS.catex=function({cid}){const c=allCatalog().find(x=>x.id===cid);if(!c)return hdr('Exercício','',true)+'<div class="empty">Não encontrado</div>';const m=MIDIA[cid];
   let h=hdr(c.name,esc([c.cat,c.grp,c.eq].filter(Boolean).join(' · ')),true);
   h+=m?midiaDetail(cid,m):'<div class="empty">Sem fotos ou instruções para este exercício.</div>';
-  if(m&&m.f&&!m.tel)h+=`<p class="mu xs" style="margin:2px 2px 10px">${esc(MIDIA_CREDITO)}</p>`;
+  if(m&&m.f&&!m.tel)h+=`<p class="mu xs" style="margin:2px 2px 10px">${esc(creditoDe(m))}</p>`;
   return h};
 function afterAdd(it,p){const t=topV();if(t&&t.view==='sessedit'){SE.open=it.id;render();toast('Adicionado: '+it.name)}else{go('exedit',{id:it.id,pid:p.id,uid:U()});toast('Adicionado — ajuste séries e cargas')}}
 function sparkSVG(vals){const v=vals.filter(x=>x!=null);if(v.length<2)return'';const mn=Math.min(...v),mx=Math.max(...v),W=320,H=64,r=mx-mn||1;const pts=v.map((x,i)=>`${Math.round(i*(W-8)/(v.length-1))+4},${Math.round(H-6-(x-mn)*(H-14)/r)}`);return`<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução da carga: de ${fkg(v[0])} a ${fkg(v[v.length-1])} kg"><path d="M${pts.join(' L')}" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${pts[pts.length-1].split(',')[0]}" cy="${pts[pts.length-1].split(',')[1]}" r="4" fill="var(--ac)"/></svg>`}
@@ -732,7 +732,7 @@ VIEWS.exercise=function({id,pid}){const p=planById(pid),f=exIn(p,id);if(!f)retur
   if(e.kind==='load'||e.kind==='bw'||e.kind==='time')h+=`<div class="stat3"><div><span>Séries</span><b>${setsFor(e,p,w)}</b></div><div><span>${e.kind==='time'?'Segundos':'Repetições'}</span><b>${esc(String(e.reps||'—').replace('-',' a ').replace('–',' a '))}</b></div><div><span>Descanso</span><b>${esc(restTxt(e)||'—')}</b></div></div>${sobraTxt(e.rir)?`<p class="mu sm" style="margin:8px 0 0">${sobraTxt(e.rir)}${usesLoad(e)?' Ao completar o topo da faixa em todas as séries, a carga sobe na próxima vez.':''}</p>`:''}`;
   else h+=`<p class="sm" style="margin:6px 0 0">${tg.filter(Boolean).join(' · ')}</p>`;
   h+=`</div>`;
-  if(m&&m.f&&!m.tel)h+=`<p class="mu xs" style="margin:2px 2px 10px">${esc(MIDIA_CREDITO)}</p>`;
+  if(m&&m.f&&!m.tel)h+=`<p class="mu xs" style="margin:2px 2px 10px">${esc(creditoDe(m))}</p>`;
   return h};
 VIEWS.exedit=function({id,pid}){const p=planById(pid),f=exIn(p,id);if(!f)return hdr('Exercício','',true)+'<div class="empty">Não encontrado</div>';const e=f.e,w=U()?0:progOf(p).week,N=weeksOf(p);
   const a=`data-eid="${e.id}" data-pid="${p.id}"`;
@@ -1213,7 +1213,7 @@ VIEWS.backup=function(){const st=S.settings;let h=hdr('Backup','Cópia extra dos
   h+=`<div class="card"><p class="sm mu" style="margin-top:0">Seus dados ficam na nuvem e neste aparelho. O arquivo é uma cópia extra.${st.lastBackup?` Último: ${new Date(st.lastBackup).toLocaleDateString(LOC())}.`:''}</p>
     <button class="btn block" data-act="exportJSON">Exportar backup (.json)</button><div style="height:8px"></div><button class="btn block" data-act="importJSON">Importar backup</button><div style="height:8px"></div><button class="btn block" data-act="exportCSV">Exportar histórico (.csv / Excel)</button></div>`;
   return h};
-VIEWS.creditos=function(){return hdr('Créditos','Fotos e textos dos exercícios',true)+`<div class="card"><p class="sm" style="margin-top:0"><b>Fotos dos exercícios:</b> Free Exercise DB (github.com/yuhonas/free-exercise-db), domínio público (licença Unlicense).</p><p class="sm"><b>Passo a passo, “evite” e textos do app:</b> escritos para o app Treino.</p><p class="sm" style="margin-bottom:0"><b>Vídeos:</b> links adicionados pelo master; o conteúdo pertence aos respectivos autores e é exibido pelo player do YouTube.</p></div>`};
+VIEWS.creditos=function(){return hdr('Créditos','Fotos e textos dos exercícios',true)+`<div class="card"><p class="sm" style="margin-top:0"><b>Fotos dos exercícios:</b> Free Exercise DB (github.com/yuhonas/free-exercise-db), domínio público (licença Unlicense).</p><p class="sm"><b>Ilustrações:</b> <a href="https://repdb.co" target="_blank" rel="noopener nofollow" style="color:var(--ac2)" data-notr>Exercise data by RepDB (repdb.co)</a></p><p class="sm"><b>Passo a passo, “evite” e textos do app:</b> escritos para o app Treino.</p><p class="sm" style="margin-bottom:0"><b>Vídeos:</b> links adicionados pelo master; o conteúdo pertence aos respectivos autores e é exibido pelo player do YouTube.</p></div>`};
 
 function share(name,text,type){const blob=new Blob([text],{type});let file=null;try{file=new File([blob],name,{type})}catch(e){}
   if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}
@@ -2252,7 +2252,7 @@ ACT.demo=d=>{const I=demoInfo(d.c),t=esc(d.n||'Exercício');
   if(!I){modal(t,'<p class="mu">Demonstração em breve para este exercício. Em caso de dúvida na execução, fale com o seu treinador.</p>',[{label:'Fechar',cls:'pri'}]);return}
   const vid=I.video?demoVideo(I.video):'';
   const media=vid||(I.fotos.length?`<div class="demo">${I.fotos.map((u,k)=>`<img src="${u}" alt="${k?'Posição final':'Posição inicial'}" loading="lazy">`).join('')}</div>`:'');
-  modal(t,`${media}${I.musc?`<div class="mu sm"><b>Trabalha:</b> ${esc(I.musc)}</div>`:''}${I.passos.length?`<ol class="dsteps">${I.passos.map(q=>`<li>${esc(q)}</li>`).join('')}</ol>`:''}${I.evite.length?`<div class="mu sm"><b>Evite:</b></div><ul class="dsteps">${I.evite.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>`:''}${I.aprox&&!vid?'<p class="mu xs">A imagem mostra uma variação próxima deste exercício.</p>':''}${I.fonte==='fedb'&&!vid?`<p class="mu xs">${esc(MIDIA_CREDITO)}</p>`:''}`,[{label:'Fechar',cls:'pri'}])};
+  modal(t,`${media}${I.musc?`<div class="mu sm"><b>Trabalha:</b> ${esc(I.musc)}</div>`:''}${I.passos.length?`<ol class="dsteps">${I.passos.map(q=>`<li>${esc(q)}</li>`).join('')}</ol>`:''}${I.evite.length?`<div class="mu sm"><b>Evite:</b></div><ul class="dsteps">${I.evite.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>`:''}${I.aprox&&!vid?'<p class="mu xs">A imagem mostra uma variação próxima deste exercício.</p>':''}${I.fonte==='fedb'&&!vid?`<p class="mu xs">${esc(creditoDe(MID()[I.id]))}</p>`:''}`,[{label:'Fechar',cls:'pri'}])};
 ACT.demoSave=async d=>{const u=($('#dmUrl').value||'').trim(),t=($('#dmTxt').value||'').trim();
   if(u&&!/^https:\/\/\S+$/.test(u)){toast('O link precisa começar com https://');return}
   if(!SB||!navigator.onLine){toast('Sem conexão: tente de novo quando estiver online');return}
