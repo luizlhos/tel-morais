@@ -1,6 +1,19 @@
 /* Tradução (it) do app Tel Morais. Chave = texto em português exatamente como aparece na tela.
    Gerado a partir de i18n/pt.json; para acrescentar, inclua a chave aqui. Modelos: {n} = número, {x} = trecho. */
-I18N.add('it',{"Alongamento do Flexor do Quadril Ajoelhado":"Allungamento del flessore dell'anca in ginocchio",
+I18N.add('it',{"A letra (A, B, C…) segue a ordem dos dias da semana.":"La lettera (A, B, C…) segue l'ordine dei giorni della settimana.",
+"✓ O coach dispensou as fotos que faltam. Você não precisa enviar.":"✓ Il coach ha ignorato le foto mancanti. Non devi inviarle.",
+"Quero enviar mesmo assim":"Voglio inviarle comunque",
+"Dispensadas pelo coach":"Ignorate dal coach",
+"fotos dispensadas":"foto non richieste",
+"Fotos dispensadas":"Foto non richieste",
+"📷 Fotos dispensadas":"📷 Foto non richieste",
+"O coach recebe um aviso no Painel.":"Il coach riceve un avviso nel Pannello.",
+"Continuar: envio ao coach ›":"Continua: invio al coach ›",
+"Questionário respondido. Falta só enviar ao coach; não precisa de mais fotos.":"Questionario compilato. Manca solo l'invio al coach; non servono altre foto.",
+"Enviar o questionário para o seu coach? Depois do envio, as respostas ficam travadas.":"Inviare il questionario al tuo coach? Dopo l'invio, le risposte vengono bloccate.",
+"Muda a ordem de treinos, exercícios e fases. Na rotina por dia da semana, os treinos seguem a ordem dos dias.":"Cambia l'ordine di allenamenti, esercizi e fasi. Nella routine per giorno della settimana, gli allenamenti seguono l'ordine dei giorni.",
+"A mesma grade vale para todas as semanas. A letra (A, B, C…) segue a ordem dos dias. Treino atrasado pode ser feito ou pulado até domingo; depois fica como perdido.":"La stessa griglia vale per tutte le settimane. La lettera (A, B, C…) segue l'ordine dei giorni. Un allenamento in ritardo si può fare o saltare fino a domenica; poi risulta perso.",
+"Alongamento do Flexor do Quadril Ajoelhado":"Allungamento del flessore dell'anca in ginocchio",
 "Círculos de Quadril em Pé":"Circonduzioni dell'anca in piedi",
 "Círculos de Quadril em 4 Apoios":"Circonduzioni dell'anca in quadrupedia",
 "Cruz de Ferro Deitado (rotação de quadril)":"Croce di ferro a terra",
@@ -2825,4 +2838,5 @@ I18N.add('it',{"Alongamento do Flexor do Quadril Ajoelhado":"Allungamento del fl
 ["Medição em {x}","Misurato il {x}"],
 ["Automático · {x}","Automatica · {x}"],
 ["Último: {x}","Ultimo: {x}"],
-["Pedido enviado em {x}","Richiesta inviata il {x}"]]);
+["Pedido enviado em {x}","Richiesta inviata il {x}"],
+["Dias trocados: {x} e {y}","Giorni scambiati: {x} e {y}"]]);

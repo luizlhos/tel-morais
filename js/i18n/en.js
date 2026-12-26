@@ -1,6 +1,19 @@
 /* Tradução (en) do app Tel Morais. Chave = texto em português exatamente como aparece na tela.
    Gerado a partir de i18n/pt.json; para acrescentar, inclua a chave aqui. Modelos: {n} = número, {x} = trecho. */
-I18N.add('en',{"Alongamento do Flexor do Quadril Ajoelhado":"Kneeling Hip Flexor Stretch",
+I18N.add('en',{"A letra (A, B, C…) segue a ordem dos dias da semana.":"The letter (A, B, C…) follows the order of the weekdays.",
+"✓ O coach dispensou as fotos que faltam. Você não precisa enviar.":"✓ The coach dismissed the missing photos. You don't need to send them.",
+"Quero enviar mesmo assim":"I want to send them anyway",
+"Dispensadas pelo coach":"Dismissed by the coach",
+"fotos dispensadas":"photos not required",
+"Fotos dispensadas":"Photos not required",
+"📷 Fotos dispensadas":"📷 Photos not required",
+"O coach recebe um aviso no Painel.":"The coach gets a notice on the Dashboard.",
+"Continuar: envio ao coach ›":"Continue: send to coach ›",
+"Questionário respondido. Falta só enviar ao coach; não precisa de mais fotos.":"Questionnaire answered. Just send it to the coach; no more photos needed.",
+"Enviar o questionário para o seu coach? Depois do envio, as respostas ficam travadas.":"Send the questionnaire to your coach? After sending, the answers are locked.",
+"Muda a ordem de treinos, exercícios e fases. Na rotina por dia da semana, os treinos seguem a ordem dos dias.":"Changes the order of workouts, exercises and phases. In a weekday routine, workouts follow the order of the days.",
+"A mesma grade vale para todas as semanas. A letra (A, B, C…) segue a ordem dos dias. Treino atrasado pode ser feito ou pulado até domingo; depois fica como perdido.":"The same week applies to every week. The letter (A, B, C…) follows the order of the days. A late workout can be done or skipped until Sunday; after that it counts as missed.",
+"Alongamento do Flexor do Quadril Ajoelhado":"Kneeling Hip Flexor Stretch",
 "Círculos de Quadril em Pé":"Standing Hip Circles",
 "Círculos de Quadril em 4 Apoios":"Quadruped Hip Circles",
 "Cruz de Ferro Deitado (rotação de quadril)":"Iron Cross Stretch",
@@ -2838,4 +2851,5 @@ I18N.add('en',{"Alongamento do Flexor do Quadril Ajoelhado":"Kneeling Hip Flexor
 ["Medição em {x}","Measured on {x}"],
 ["Automático · {x}","Automatic · {x}"],
 ["Último: {x}","Last: {x}"],
-["Pedido enviado em {x}","Request sent on {x}"]]);
+["Pedido enviado em {x}","Request sent on {x}"],
+["Dias trocados: {x} e {y}","Days swapped: {x} and {y}"]]);

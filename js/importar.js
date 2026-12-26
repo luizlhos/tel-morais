@@ -112,7 +112,7 @@ Object.assign(ACT,{
         const e=makeItem(c,p);if(it.sets)e.sets=it.sets;if(it.reps)e.reps=it.reps;if(it.restSec!=null){e.restSec=it.restSec;e.rest=''}if(it.kg!=null&&usesLoad(e))e.base=it.kg;if(it.note)e.why=it.note;if(it.link)e.link=true;
         if(usesLoad(e))e.plan=e.base!=null?genPlan(e.base,e.inc,p):Array(weeksOf(p)).fill(null);ses.exercises.push(e);n++});
       if(ses.exercises.length){const last=ses.exercises[ses.exercises.length-1];delete last.link;p.sessions.push(ses);if(isSem(p)&&days.length){g[days.shift()]=sid;p.grade=g}}});
-    psave();const k=IMP.res.length;IMP=null;V.stack=V.stack.filter(x=>x.view!=='colar'&&x.view!=='colarrev'&&x.view!=='novotreino');render();
+    semOrder(p);psave();const k=IMP.res.length;IMP=null;V.stack=V.stack.filter(x=>x.view!=='colar'&&x.view!=='colarrev'&&x.view!=='novotreino');render();
     toast(`${k===1?'Treino criado':k+' treinos criados'} com ${n} exercício${n===1?'':'s'} ✔${isSem(p)?' Confira os dias na rotina.':''}`)}
 });
 /* escolha no catálogo para uma linha (picker em modo "imp") */

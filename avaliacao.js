@@ -677,6 +677,11 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
   const ST_TXT = { rascunho: ['Rascunho', 'warn'], enviada: ['Enviada', 'ac'], analisada: ['Analisada', 'ok'] };
   function stChip(st) { const x = ST_TXT[st] || ST_TXT.rascunho; return `<span class="av-chip ${x[1]}">${x[0]}</span>`; }
 
+  /* fotos em uma linha; dispensadas pelo coach não aparecem como pendência */
+  function phTxt(row, cap) {
+    const n = nPh(row), t = n < 4 && row.photos_skip ? 'fotos dispensadas' : `fotos ${n} de 4`;
+    return cap ? t[0].toUpperCase() + t.slice(1) : t;
+  }
   function photosHtml(row) {
     const coach = isCoachOf(row), stu = isStu(row), edit = coach || stu;
     const P = pf(row), pd = pendOf(row.id), sx = (row.answers && row.answers.sex) || '';
@@ -701,6 +706,10 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
       const input = edit && !saved.has(k) ? `<input type="file" accept="image/*" id="avf_${k}" data-avph="${k}" ${a} hidden>` : '';
       return `<div class="slot"><div class="ph">${st}${img}</div><div class="sm" style="margin-top:6px"><b>${l}</b></div><div class="hint">${HINT_PH[k]}</div>${btns}${input}</div>`;
     };
+    if (stu && row.photos_skip && saved.size < 4) { // dispensadas: só as que já existem; enviar mais é opcional
+      const has = ([k]) => saved.has(k) || pd[k], on = VIEWS_PH.filter(has), off = VIEWS_PH.filter(x => !has(x));
+      return `<h3 id="avFotos">Fotos</h3><div class="card"><div class="sm">✓ O coach dispensou as fotos que faltam. Você não precisa enviar.</div>${on.length ? `<div class="av-ph" style="margin-top:10px">${on.map(slot).join('')}</div>` : ''}${np ? `<div class="av-2" style="margin-top:10px"><button class="btn" data-act="avPhCancel" ${a}>Cancelar</button><button class="btn pri" data-act="avPhSaveAll" ${a}>Salvar ${np === 1 ? 'a foto' : 'todas (' + np + ')'}</button></div>` : ''}${off.length ? `<details style="margin-top:10px"><summary class="mu sm">Quero enviar mesmo assim</summary><div style="margin-top:10px">${guide}<div class="av-ph">${off.map(slot).join('')}</div></div></details>` : ''}</div>`;
+    }
     let h = `<h3 id="avFotos">Fotos <span class="mu sm" style="letter-spacing:0;text-transform:none;font-style:normal">· ${saved.size} de 4 salvas</span></h3><div class="card">${guide}<div class="av-ph">${VIEWS_PH.map(slot).join('')}</div>`;
     if (stu) h += `<p class="mu xs" style="margin-top:10px">Salve uma foto de cada vez ou todas juntas. Depois de salva, só o coach pode remover. Foto não salva fica só neste aparelho e some se você fechar o app.</p>`;
     else if (coach) h += `<p class="mu xs" style="margin-top:10px">Só você remove fotos salvas. Ao remover, a vaga reabre para o aluno enviar outra (é assim que se libera a troca de uma foto).</p>`;
@@ -717,11 +726,11 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     const st = row.status || 'rascunho', n = nPh(row), miss = 4 - n, skip = !!row.photos_skip, a = `data-id="${row.id}" data-uid="${row.user_id}"`;
     let h = `<div class="card av-stat"><div class="row" style="gap:8px"><b class="sp" style="font-size:17px">Avaliação de ${dtTxt(row.created_at)}</b>${stChip(st)}</div>`;
     if (isStu(row)) {
-      const ph = n >= 4 ? '4 de 4 salvas' : skip ? `${n} de 4 salvas · o coach dispensou as que faltam` : st === 'rascunho' ? `${n} de 4 salvas · as outras podem ir depois` : `${n} de 4 salvas · falta${miss === 1 ? '' : 'm'} ${miss}, em aberto`;
+      const ph = n >= 4 ? '4 de 4 salvas' : skip ? 'Dispensadas pelo coach' : st === 'rascunho' ? `${n} de 4 salvas · as outras podem ir depois` : `${n} de 4 salvas · falta${miss === 1 ? '' : 'm'} ${miss}, em aberto`;
       h += stepHtml(1, 'Questionário', 'Respondido em ' + dtTxt(row.created_at), 'done', `<button class="lnk" data-act="avGoResp">Ver respostas ›</button>`);
       h += stepHtml(2, 'Fotos', ph, n >= 4 || skip ? 'done' : st === 'rascunho' ? 'now' : 'wait', n < 4 && !skip ? `<button class="btn smb" data-act="avGoFotos" style="margin-top:6px">${st === 'rascunho' ? 'Adicionar fotos' : 'Enviar as que faltam'}</button>` : '');
       h += st === 'rascunho'
-        ? stepHtml(3, 'Enviar para avaliação', 'O coach recebe um aviso no Painel. Pode enviar com as fotos que tiver.', 'now', `<button class="btn pri block" data-act="avSend" ${a} style="margin-top:8px">Enviar para avaliação</button>`)
+        ? stepHtml(3, 'Enviar para avaliação', skip ? 'O coach recebe um aviso no Painel.' : 'O coach recebe um aviso no Painel. Pode enviar com as fotos que tiver.', 'now', `<button class="btn pri block" data-act="avSend" ${a} style="margin-top:8px">Enviar para avaliação</button>`)
         : stepHtml(3, 'Enviada para o coach', dhTxt(row.sent_at), 'done');
       h += st === 'analisada' ? stepHtml(4, 'Analisada pelo coach', row.reviewed_at ? 'Em ' + dtTxt(row.reviewed_at) : '', 'done') : stepHtml(4, 'Analisada pelo coach', st === 'enviada' ? 'Aguardando. Você vê aqui quando ele marcar.' : 'Depois do envio', st === 'enviada' ? 'wait' : 'next');
       if (row.req_open) h += `<div class="av-note" style="margin-top:10px">📝 <b>Pedido de alteração enviado</b> em ${dtTxt(row.req_at)}<div class="mu xs" style="margin-top:2px">"${esc(row.req_msg || '')}"</div></div>`;
@@ -731,7 +740,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
       return h + '</div>';
     }
     // coach
-    h += `<div class="mu sm">${st === 'rascunho' ? 'O aluno ainda não enviou (rascunho).' : 'Enviada em ' + dhTxt(row.sent_at)}${st === 'analisada' && row.reviewed_at ? ' · analisada em ' + dtTxt(row.reviewed_at) : ''} · fotos ${n} de 4</div>`;
+    h += `<div class="mu sm">${st === 'rascunho' ? 'O aluno ainda não enviou (rascunho).' : 'Enviada em ' + dhTxt(row.sent_at)}${st === 'analisada' && row.reviewed_at ? ' · analisada em ' + dtTxt(row.reviewed_at) : ''} · ${phTxt(row)}</div>`;
     if (st === 'enviada') h += `<button class="btn pri block" data-act="avReview" ${a} style="margin-top:10px">✓ Marcar como analisada</button><div class="mu xs" style="margin-top:4px">O aluno vê "Analisada pelo coach" com a data.</div>`;
     if (row.photos_new) h += `<div class="av-note" style="margin-top:10px">📷 <b>Fotos novas</b> depois do envio${row.photos_at ? ' (' + dhTxt(row.photos_at) + ')' : ''}.<div style="margin-top:6px"><button class="btn smb" data-act="avSeen" ${a}>Já vi as fotos</button></div></div>`;
     if (row.req_open) h += `<div class="av-note" style="margin-top:10px;border-left-color:var(--warn)">📝 <b>Pedido de alteração</b> em ${dhTxt(row.req_at)}<div class="sm" style="margin-top:4px">"${esc(row.req_msg || '')}"</div><div class="mu xs" style="margin-top:6px">Para liberar a troca de uma foto, toque em Remover nela. Para corrigir uma resposta, use "Editar respostas".</div><div class="av-2" style="margin-top:8px"><button class="btn smb" data-act="avReqWa" ${a}>Responder no WhatsApp</button><button class="btn smb pri" data-act="avReqDone" ${a}>Pedido resolvido</button></div></div>`;
@@ -866,10 +875,22 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
     return slot;
   }
 
+  /* aluno: busca de novo as próprias avaliações ao voltar para o app (sem "Carregando…") e redesenha só se algo mudou */
+  let freshAt = 0;
+  function refreshMine() {
+    const c = AV.cache.mine; if (!ME || !SB || isMaster() || !c || c.loading || !navigator.onLine || Date.now() - freshAt < 15e3) return;
+    freshAt = Date.now(); const uid = ME.id;
+    SB.from('assessments').select(COLS).eq('user_id', uid).order('created_at', { ascending: false }).limit(50).then(({ data, error }) => {
+      if (error || !data || !ME || ME.id !== uid || AV.cache.mine !== c || JSON.stringify(data) === JSON.stringify(c.list)) return;
+      AV.cache.mine = { list: data }; data.forEach(x => { AV.cache.det[x.id] = x; });
+      const e = document.activeElement; if (!AV.state && !(S && S.active) && $('#modal').hidden && !(e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName))) render();
+    });
+  }
+
   /* ---------- telas LOGADAS ---------- */
   function listCard(row) {
     const a = row.answers || {}, alert = (a.parq || []).some(x => x === true);
-    return `<div class="li tap row" data-act="avOpenDet" data-id="${row.id}" data-uid="${row.user_id}" style="padding:10px 0;border-top:1px solid var(--s3)"><span class="sp"><b>${esc(new Date(row.created_at).toLocaleDateString(LOC()))}</b> ${stChip(row.status)}${alert ? ' <span class="pill" style="background:var(--warn);color:#201800">PAR-Q</span>' : ''}<div class="mu xs">${[row.weight_kg && f1(row.weight_kg) + ' kg', 'fotos ' + (row.photos_n || 0) + ' de 4', row.bf_scale_pct != null && f1(row.bf_scale_pct) + '% (balança)', row.source === 'master' ? 'pelo coach' : row.source === 'public' ? 'formulário público' : null].filter(Boolean).join(' · ') || '—'}</div></span><span class="mu">›</span></div>`;
+    return `<div class="li tap row" data-act="avOpenDet" data-id="${row.id}" data-uid="${row.user_id}" style="padding:10px 0;border-top:1px solid var(--s3)"><span class="sp"><b>${esc(new Date(row.created_at).toLocaleDateString(LOC()))}</b> ${stChip(row.status)}${alert ? ' <span class="pill" style="background:var(--warn);color:#201800">PAR-Q</span>' : ''}<div class="mu xs">${[row.weight_kg && f1(row.weight_kg) + ' kg', phTxt(row), row.bf_scale_pct != null && f1(row.bf_scale_pct) + '% (balança)', row.source === 'master' ? 'pelo coach' : row.source === 'public' ? 'formulário público' : null].filter(Boolean).join(' · ') || '—'}</div></span><span class="mu">›</span></div>`;
   }
 
   function detBody(row) {
@@ -1019,7 +1040,8 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
         const row = AV.cache.det[d.id]; if (!row) return; const n = nPh(row), np = pendN(d.id);
         const go2 = async () => { try { const { error } = await SB.rpc('assessment_send', { p_id: d.id }); if (error) throw error; refreshRow(d.id); toast('Enviada ao coach ✔'); } catch (e) { toast('Não enviou: ' + friendlyErr(e)); } };
         const warn = np ? `<p class="sm" style="color:var(--warn)">Você tem ${np === 1 ? '1 foto que não foi salva' : np + ' fotos que não foram salvas'}. Salve antes, se quiser mandá-las agora.</p>` : '';
-        if (n < 4) confirmBox(`Enviar com ${n} de 4 fotos?`, `<p>As fotos que faltam ficam em aberto. Você recebe um lembrete em Hoje até enviar.</p>${warn}`, 'Enviar assim', go2);
+        if (n < 4 && row.photos_skip) confirmBox('Enviar para avaliação', `<p>Enviar o questionário para o seu coach? Depois do envio, as respostas ficam travadas.</p>${warn}`, 'Enviar', go2);
+        else if (n < 4) confirmBox(`Enviar com ${n} de 4 fotos?`, `<p>As fotos que faltam ficam em aberto. Você recebe um lembrete em Hoje até enviar.</p>${warn}`, 'Enviar assim', go2);
         else confirmBox('Enviar para avaliação', `<p>Enviar o questionário e as 4 fotos para o seu coach? Depois do envio, as respostas ficam travadas.</p>${warn}`, 'Enviar', go2);
       },
       avReq: d => {
@@ -1076,7 +1098,7 @@ html[data-theme=light] .av-q{box-shadow:0 1px 2px rgba(16,24,40,.06)}
   AV.mine = () => (ME && SB ? loadList('mine', ME.id) : null);
   AV.byUser = uid => (ME && SB && uid ? loadList('user', uid) : null);
   AV.CFG = CFG; AV.install = install; AV.takeover = takeover; AV.analyze = analyze; AV.SECTIONS = SECTIONS; AV.PARQ = PARQ; AV.collect = collect;
-  AV.photoStatus = photoStatus; AV.stChip = stChip; AV.pendN = pendN; AV.loadLgpd = loadLgpd; AV.applyLgpd = applyLgpd;
+  AV.phTxt = phTxt; AV.refreshMine = refreshMine; AV.photoStatus = photoStatus; AV.stChip = stChip; AV.pendN = pendN; AV.loadLgpd = loadLgpd; AV.applyLgpd = applyLgpd;
   if (typeof window !== 'undefined') window.AV = AV;
   if (typeof module !== 'undefined' && module.exports) module.exports = AV;
 })();
