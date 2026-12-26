@@ -1,6 +1,9 @@
 /* Tradução (it) do app Tel Morais. Chave = texto em português exatamente como aparece na tela.
    Gerado a partir de i18n/pt.json; para acrescentar, inclua a chave aqui. Modelos: {n} = número, {x} = trecho. */
-I18N.add('it',{"A letra (A, B, C…) segue a ordem dos dias da semana.":"La lettera (A, B, C…) segue l'ordine dei giorni della settimana.",
+I18N.add('it',{"Posição":"Posizione",
+"Ilustrações":"Illustrazioni",
+"Ilustração: RepDB (repdb.co).":"Illustrazione: RepDB (repdb.co).",
+"A letra (A, B, C…) segue a ordem dos dias da semana.":"La lettera (A, B, C…) segue l'ordine dei giorni della settimana.",
 "✓ O coach dispensou as fotos que faltam. Você não precisa enviar.":"✓ Il coach ha ignorato le foto mancanti. Non devi inviarle.",
 "Quero enviar mesmo assim":"Voglio inviarle comunque",
 "Dispensadas pelo coach":"Ignorate dal coach",
