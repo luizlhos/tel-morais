@@ -1,4 +1,4 @@
-const APP_VERSION='2.41.0';
+const APP_VERSION='2.42.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -287,7 +287,7 @@ function demoInfo(c){if(!c)return null;const x=DEMO()[c],m=MEDIA[c],f=MID()[c];i
   else if(f&&f.f&&typeof fotoDe==='function'){fotos=[0,1].slice(0,Math.min(f.n||1,2)).map(i=>fotoDe(c,i));fonte='fedb'}
   const musc=x?x.m:(f?[...(f.p||[]),...(f.s||[])].join(', ').toLowerCase():'');
   const passos=m&&m.t?m.t.split(/\n+/).map(q=>q.trim()).filter(Boolean):(x?x.p:(f&&f.c)||[]);
-  return{id:c,video:m&&m.v?m.v:'',fotos,fonte,musc,passos,evite:(!(m&&m.t)&&!x&&f&&f.e)||[],aprox:x?!x.a:false}}
+  return{id:c,video:m&&m.v?m.v:'',fotos,fonte,musc,passos,evite:(!(m&&m.t)&&!x&&f&&f.e)||[],aprox:x?!x.a:!!(f&&f.aprox)}}
 function demoVideo(u){u=String(u||'');if(!/^https:\/\//.test(u))return'';
   const y=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
   if(y)return`<div class="dvid"><iframe src="https://www.youtube-nocookie.com/embed/${y[1]}?rel=0&playsinline=1&loop=1&playlist=${y[1]}" title="Vídeo do exercício" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
@@ -383,7 +383,7 @@ function setsGrid(ax,e,i,k){const[lo,hi]=range(e.reps);const adv=true; /* Tel: c
   return`<div class="sg4 hd2" style="grid-template-columns:${cols}"><span>Série</span><span>${k==='bw'?'Lastro':'kg'}</span><span>Repetições</span>${adv?'<span>RIR</span>':''}<span>Feita</span></div>${ax.sets.map((x,j)=>`<div class="sg4 ${x.done?'done':''} ${x.t&&x.t!=='v'?'st-'+x.t:''}" style="grid-template-columns:${cols}"><span class="n">${setLbl(ax.sets,j)}</span><input aria-label="Carga da série ${j+1}" data-wf="kg" data-i="${i}" data-j="${j}" inputmode="decimal" value="${x.kg??''}" placeholder="${x.t&&x.t!=='v'&&x.f?Math.round(x.f*100)+'%':(k==='bw'?'0':'kg')}"><input aria-label="Repetições da série ${j+1}" data-wf="reps" data-i="${i}" data-j="${j}" inputmode="numeric" value="${x.reps??''}" placeholder="${x.rp||(lo===hi?lo:lo+'–'+hi)}">${adv?`<input aria-label="RIR da série ${j+1}" data-wf="rir" data-i="${i}" data-j="${j}" inputmode="numeric" value="${x.rir??''}" placeholder="${x.t==='a'||x.t==='p'?'—':x.t==='b'||x.t==='d'?'0':esc(String(e.rir||'').replace(/RIR\s*/,''))}">`:''}<button class="chk" data-act="setDone" data-i="${i}" data-j="${j}" aria-label="Série ${j+1} feita">✓</button></div>`).join('')}`}
 const WKD=new Set(); // demonstrações abertas no treino (índice do exercício)
 function wkFotos(ax,k2){const I=ax.cat&&demoInfo(ax.cat);if(I&&I.fotos.length)return{f:I.fotos,aprox:I.aprox,video:I.video};
-  const m=k2&&MIDIA[k2];if(m&&m.f)return{f:[0,1].slice(0,Math.min(m.n||1,2)).map(j=>fotoDe(k2,j)),aprox:!!(m.tel&&m.aprox),video:I?I.video:''};return{f:[],aprox:false,video:I?I.video:''}}
+  const m=k2&&MIDIA[k2];if(m&&m.f)return{f:[0,1].slice(0,Math.min(m.n||1,2)).map(j=>fotoDe(k2,j)),aprox:!!m.aprox,video:I?I.video:''};return{f:[],aprox:false,video:I?I.video:''}}
 function demoBig(ax,i,D){const two=D.f.length>=2;
   return`<div class="demobox"><button class="demobig ${two?'anim':''}" data-act="demoT" data-i="${i}" aria-label="Fechar demonstração"><span class="fr"><img src="${D.f[0]}" alt="Posição inicial">${two?`<img class="b" src="${D.f[1]}" alt="Posição final">`:''}</span></button>
     <div class="mu xs cap">${two?'Exemplo de execução: início e fim do movimento.':'Exemplo de execução.'} Toque na foto para fechar.${D.aprox?' A imagem mostra uma variação próxima deste exercício.':''}</div>
@@ -683,7 +683,7 @@ const MT={t:'video'};ACT.mTab=d=>{MT.t=d.t;render()};
 function midiaDetail(k,m){if(!m)return'';let h='';const vu=videoOf(k);
   if(vu){h+=`<div class="seg mtabs" role="tablist"><button class="${MT.t!=='fotos'||!m.f?'on':''}" data-act="mTab" data-t="video">Vídeo</button>${m.f?`<button class="${MT.t==='fotos'?'on':''}" data-act="mTab" data-t="fotos">Fotos</button>`:''}</div>`;if(MT.t!=='fotos'||!m.f)h+=videoHTML(vu)}
   if(m.f&&(!vu||MT.t==='fotos')){const n=Math.min(m.n||1,2);h+=`<div class="mfotos">${[0,1].slice(0,n).map(i=>`<figure><img src="${fotoDe(k,i)}" alt="${i?'Posição final':'Posição inicial'}" loading="lazy"><figcaption>${n<2?'Posição':i?'2 · Fim':'1 · Início'}</figcaption></figure>`).join('')}</div>`}
-  if(m.tel&&m.aprox&&(!vu||MT.t==='fotos'))h+='<p class="mu xs" style="margin:-4px 2px 10px">A imagem mostra uma variação próxima deste exercício.</p>';
+  if(m.aprox&&(!vu||MT.t==='fotos'))h+='<p class="mu xs" style="margin:-4px 2px 10px">A imagem mostra uma variação próxima deste exercício.</p>';
   return h+midiaInfo(k,m)}
 function midiaInfo(k,m){let h='';
   if(m.tm)h+=`<div class="card mus"><b>Músculos</b><div class="row sm"><i class="dot on"></i><span>${esc(m.tm.charAt(0).toUpperCase()+m.tm.slice(1))}</span></div></div>`;
@@ -696,7 +696,7 @@ function midiaInfo(k,m){let h='';
 function pvBtn(k,nm,inner,extra){return`<button class="thb" data-act="exPrev" data-k="${esc(k||'')}" data-nm="${esc(nm)}" ${extra||''} aria-label="Ver o exercício: ${esc(nm)}">${inner}${k&&videoOf(k)?'<span class="vb" aria-hidden="true">▶</span>':''}</button>`}
 function exPrevHTML(k,meta){const m=k&&MIDIA[k],vu=k&&videoOf(k);let h=meta?`<div class="mu sm" style="margin:-6px 0 10px">${esc(meta)}</div>`:'';
   if(m&&m.f){const n=Math.min(m.n||1,2);h+=`<div class="mfotos">${[0,1].slice(0,n).map(i=>`<figure><img src="${fotoDe(k,i)}" alt="${i?'Posição final':'Posição inicial'}" loading="lazy"><figcaption>${n<2?'Posição':i?'2 · Fim':'1 · Início'}</figcaption></figure>`).join('')}</div>`;
-    if(m.tel&&m.aprox)h+='<p class="mu xs" style="margin:-4px 2px 10px">A imagem mostra uma variação próxima deste exercício.</p>'}
+    if(m.aprox)h+='<p class="mu xs" style="margin:-4px 2px 10px">A imagem mostra uma variação próxima deste exercício.</p>'}
   if(vu)h+=`<div style="margin:2px 0 10px"><b class="sm">Vídeo do coach</b>${videoHTML(vu)}</div>`;
   if(m)h+=midiaInfo(k,m);
   if(!m&&!vu)h+='<div class="empty" style="padding:18px 0">Este exercício ainda não tem fotos nem vídeo.</div>';
@@ -1213,7 +1213,7 @@ VIEWS.backup=function(){const st=S.settings;let h=hdr('Backup','Cópia extra dos
   h+=`<div class="card"><p class="sm mu" style="margin-top:0">Seus dados ficam na nuvem e neste aparelho. O arquivo é uma cópia extra.${st.lastBackup?` Último: ${new Date(st.lastBackup).toLocaleDateString(LOC())}.`:''}</p>
     <button class="btn block" data-act="exportJSON">Exportar backup (.json)</button><div style="height:8px"></div><button class="btn block" data-act="importJSON">Importar backup</button><div style="height:8px"></div><button class="btn block" data-act="exportCSV">Exportar histórico (.csv / Excel)</button></div>`;
   return h};
-VIEWS.creditos=function(){return hdr('Créditos','Fotos e textos dos exercícios',true)+`<div class="card"><p class="sm" style="margin-top:0"><b>Fotos dos exercícios:</b> Free Exercise DB (github.com/yuhonas/free-exercise-db), domínio público (licença Unlicense).</p><p class="sm"><b>Ilustrações:</b> <a href="https://repdb.co" target="_blank" rel="noopener nofollow" style="color:var(--ac2)" data-notr>Exercise data by RepDB (repdb.co)</a></p><p class="sm"><b>Passo a passo, “evite” e textos do app:</b> escritos para o app Treino.</p><p class="sm" style="margin-bottom:0"><b>Vídeos:</b> links adicionados pelo master; o conteúdo pertence aos respectivos autores e é exibido pelo player do YouTube.</p></div>`};
+VIEWS.creditos=function(){return hdr('Créditos','Fotos e textos dos exercícios',true)+`<div class="card"><p class="sm" style="margin-top:0"><b>Fotos dos exercícios:</b> Free Exercise DB (github.com/yuhonas/free-exercise-db), domínio público (licença Unlicense).</p><p class="sm"><b>Ilustrações:</b> <a href="https://repdb.co" target="_blank" rel="noopener nofollow" style="color:var(--ac2)" data-notr>Exercise data by RepDB (repdb.co)</a> · <a href="https://github.com/hitmanrepo/open-exercise-illustrations" target="_blank" rel="noopener nofollow" style="color:var(--ac2)" data-notr>Open Exercise Illustrations</a> (CC0)</p><p class="sm"><b>Rosca Bayesian:</b> <a href="https://github.com/AlexMollard/Open-Exercise-Art" target="_blank" rel="noopener nofollow" style="color:var(--ac2)" data-notr>Open Exercise Art, Alex Mollard</a> · <a href="https://github.com/InlitX/GymMane" target="_blank" rel="noopener nofollow" style="color:var(--ac2)" data-notr>GymMane</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener nofollow" style="color:var(--ac2)" data-notr>CC BY-SA 4.0</a> · <span>cores e enquadramento alterados</span></p><p class="sm"><b>Passo a passo, “evite” e textos do app:</b> escritos para o app Treino.</p><p class="sm" style="margin-bottom:0"><b>Vídeos:</b> links adicionados pelo master; o conteúdo pertence aos respectivos autores e é exibido pelo player do YouTube.</p></div>`};
 
 function share(name,text,type){const blob=new Blob([text],{type});let file=null;try{file=new File([blob],name,{type})}catch(e){}
   if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return}

@@ -11,6 +11,12 @@ Object.assign(MIDIA,{"c_alongamento-do-flexor-do-quadril-ajoelhado":{"f":"Kneeli
 /* Ilustrações RepDB (repdb.co): uso gratuito em aplicativos com crédito visível (tela Créditos). Não republicar como base de imagens. id: nº de imagens */
 const REPDB={"elevacao-lateral-na-maquina":2,"hip-thrust-na-maquina":2,"triceps-coice-na-polia":2,"thruster-com-halteres":2,"suspensao-na-barra-dead-hang":1,"bird-dog-perdigueiro":2,"dragon-flag":2,"prancha-dinamica-sobe-e-desce":2,"hollow-hold-canoa":1,"l-sit":1};
 for(const k in REPDB)Object.assign(MIDIA['c_'+k],{f:k,n:REPDB[k],r:1});
-function creditoDe(m){return m&&m.r?'Ilustração: RepDB (repdb.co).':MIDIA_CREDITO}
+/* Open Exercise Illustrations (github.com/hitmanrepo/open-exercise-illustrations), CC0 */
+for(const k of ["agachamento-pendulo","abducao-na-polia","panturrilha-no-degrau-peso-corporal","tibial-anterior-elevacao-de-ponta-de-pe"])Object.assign(MIDIA['c_'+k],{f:k,n:2,r:2});
+/* Open Exercise Art (Alex Mollard), adaptado por GymMane, CC BY-SA 4.0: manter crédito e licença */
+Object.assign(MIDIA['c_rosca-bayesian-polia-por-tras'],{f:'rosca-bayesian-polia-por-tras',n:2,r:3});
+Object.assign(MIDIA['c_y-raise-no-banco-inclinado'],{f:'Straight_Raises_on_Incline_Bench',n:2,aprox:true});
+const FONTES={1:['exercicios/repdb/','Ilustração: RepDB (repdb.co).'],2:['exercicios/oei/','Ilustração: Open Exercise Illustrations (CC0).'],3:['exercicios/oea/','Ilustração: Open Exercise Art, Alex Mollard, e GymMane (CC BY-SA 4.0).']};
+function creditoDe(m){return m&&m.r?FONTES[m.r][1]:MIDIA_CREDITO}
 function midiaDe(id){return MIDIA[id]||null}
-function fotoDe(id,i){const m=MIDIA[id];return m&&m.f?(m.r?'exercicios/repdb/':MIDIA_BASE)+encodeURIComponent(m.f)+'/'+(i||0)+'.jpg':null}
+function fotoDe(id,i){const m=MIDIA[id];return m&&m.f?(m.r?FONTES[m.r][0]:MIDIA_BASE)+encodeURIComponent(m.f)+'/'+(i||0)+'.jpg':null}
