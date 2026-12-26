@@ -1,6 +1,9 @@
 /* Tradução (es) do app Tel Morais. Chave = texto em português exatamente como aparece na tela.
    Gerado a partir de i18n/pt.json; para acrescentar, inclua a chave aqui. Modelos: {n} = número, {x} = trecho. */
-I18N.add('es',{"Posição":"Posición",
+I18N.add('es',{"Ilustração: Open Exercise Illustrations (CC0).":"Ilustración: Open Exercise Illustrations (CC0).",
+"Ilustração: Open Exercise Art, Alex Mollard, e GymMane (CC BY-SA 4.0).":"Ilustración: Open Exercise Art, Alex Mollard, GymMane (CC BY-SA 4.0).",
+"cores e enquadramento alterados":"colores y encuadre modificados",
+"Posição":"Posición",
 "Ilustrações":"Ilustraciones",
 "Ilustração: RepDB (repdb.co).":"Ilustración: RepDB (repdb.co).",
 "A letra (A, B, C…) segue a ordem dos dias da semana.":"La letra (A, B, C…) sigue el orden de los días de la semana.",
