@@ -45,7 +45,7 @@ VIEWS.novarotina=function(prm){const uid=prm.uid||'',edit=prm.id||'';if(!RF||RF.
   h+=`<div style="height:14px"></div><button class="btn pri block" data-act="rfSave">${edit?'Salvar alterações':'Salvar rotina'}</button>`;
   return h};
 /* por dia da semana (mode 'semana', dias e grade) ou por ciclo (sem mode: treinos em sequência; freq só para o acompanhamento) */
-function rotMode(p,r){if(r.mode==='ciclo'){delete p.mode;p.days=[];if(r.freq)p.freq=+r.freq;else delete p.freq}else{p.mode='semana';p.days=r.days.slice();delete p.freq;rotGrade(p)}}
+function rotMode(p,r){if(r.mode==='ciclo'){delete p.mode;p.days=[];if(r.freq)p.freq=+r.freq;else delete p.freq}else{p.mode='semana';p.days=r.days.slice();delete p.freq;rotGrade(p);semOrder(p)}}
 ACT.rfSet=d=>{rfSync();RF[d.k]=d.k==='ncyc'||d.k==='freq'?+d.v:d.v;render()};
 ACT.rfDay=d=>{rfSync();const i=+d.d,a=RF.days;RF.days=a.includes(i)?a.filter(x=>x!==i):a.concat(i).sort((x,y)=>x-y);render()};
 ACT.rfDur=d=>{rfSync();if(!RF.start)RF.start=todayISO();RF.end=rotEndFor(RF.start,+d.n);render()};
@@ -107,9 +107,9 @@ VIEWS.novotreino=function({pid}){const p=planById(pid);if(!p)return hdr('Novo tr
   const r=NT,g=gradeOf(p),days=p.days&&p.days.length?p.days:[0,1,2,3,4,5,6];
   let h=hdr('Novo treino',esc(p.name),true);
   h+=`<button class="card aitem" data-act="impOpen" data-pid="${p.id}" ${ua()} style="width:100%;margin-top:0"><span class="t"><b>📋 Colar treino escrito</b><span class="mu sm">Tem o treino no papel ou no WhatsApp? Cole o texto e o app monta os treinos para você conferir</span></span><span class="mu" aria-hidden="true">›</span></button>`;
-  h+=`<div class="f" style="margin-top:0"><span>Treino</span><div class="rf-days" style="grid-template-columns:repeat(6,minmax(0,1fr))">${'ABCDEFG'.split('').slice(0,6).map(l=>`<button class="${r.letra===l?'on':''}" data-act="ntSet" data-k="letra" data-v="${l}" style="font-size:16px">${l}</button>`).join('')}</div></div>
+  h+=`${isSem(p)?'':`<div class="f" style="margin-top:0"><span>Treino</span><div class="rf-days" style="grid-template-columns:repeat(6,minmax(0,1fr))">${'ABCDEFG'.split('').slice(0,6).map(l=>`<button class="${r.letra===l?'on':''}" data-act="ntSet" data-k="letra" data-v="${l}" style="font-size:16px">${l}</button>`).join('')}</div></div>`}
   <label class="f"><span>Nome</span><input id="ntNome" value="${esc(r.nome)}" placeholder="ex: Peito, ombro e tríceps" maxlength="60"></label>
-  ${!isSem(p)?`<p class="mu xs" style="margin:6px 2px 0">Rotina por ciclo: o treino entra na sequência pela letra.</p>`:`<div class="f"><span>Em que dia ${U()?'o aluno faz':'você faz'} este treino?</span><div class="rf-days">${DSEM.map((d,i)=>{const ok=days.includes(i),busy=g[i]&&!r.days.includes(i),s=g[i]&&sessIn(p,g[i]);return`<button class="${r.days.includes(i)?'on':''}" data-act="ntDay" data-d="${i}" ${ok?'':'disabled style="opacity:.35"'} title="${busy&&s?'Hoje: '+esc(s.name):''}">${d}${busy&&s?`<small style="display:block;font-size:10px;font-weight:400">${LETRA(p.sessions.indexOf(s))}</small>`:''}</button>`}).join('')}</div><span class="mu xs">${p.days&&p.days.length?'Só os dias de treino da rotina. Pode marcar mais de um; se o dia já tem treino, ele é trocado por este.':'Pode marcar mais de um.'}</span></div>`}`;
+  ${!isSem(p)?`<p class="mu xs" style="margin:6px 2px 0">Rotina por ciclo: o treino entra na sequência pela letra.</p>`:`<div class="f"><span>Em que dia ${U()?'o aluno faz':'você faz'} este treino?</span><div class="rf-days">${DSEM.map((d,i)=>{const ok=days.includes(i),busy=g[i]&&!r.days.includes(i),s=g[i]&&sessIn(p,g[i]);return`<button class="${r.days.includes(i)?'on':''}" data-act="ntDay" data-d="${i}" ${ok?'':'disabled style="opacity:.35"'} title="${busy&&s?'Hoje: '+esc(s.name):''}">${d}${busy&&s?`<small style="display:block;font-size:10px;font-weight:400">${LETRA(p.sessions.indexOf(s))}</small>`:''}</button>`}).join('')}</div><span class="mu xs">${p.days&&p.days.length?'Só os dias de treino da rotina. Pode marcar mais de um; se o dia já tem treino, ele é trocado por este.':'Pode marcar mais de um.'}</span><span class="mu xs">A letra (A, B, C…) segue a ordem dos dias da semana.</span></div>`}`;
   const T=tplVis(),opts=[['','Nenhum — começar vazio']].concat(p.sessions.map((s,i)=>['s:'+s.id,'Desta rotina: '+LETRA(i)+' · '+s.name]));T.forEach(t=>t.sessions.forEach((s,i)=>opts.push(['m:'+t.tpl.id+':'+i,'Modelo '+tplLabel(t)+': '+s.name])));
   h+=`<label class="f"><span>Copiar de <span class="mu" style="font-weight:400">(opcional)</span></span>${sel('',opts,r.copy,'id="ntCopy"')}</label>
   <label class="f"><span>Orientações do treino <span class="mu" style="font-weight:400">(opcional)</span></span><textarea id="ntNotes" rows="3" maxlength="400" placeholder="ex: comece pelo aquecimento na esteira, 5 min">${esc(r.notes)}</textarea></label>
@@ -124,7 +124,7 @@ ACT.ntSave=()=>{ntSync();const r=NT,p=planById(r.pid);if(!p)return;const id=uid3
   const s={id,name:nome,groups:src?src.groups||'':'',duration:src?src.duration||'':'',notes:(r.notes||'').trim(),cardio:src?src.cardio||'':'',letra:r.letra,exercises:src?clone(src.exercises).map(e=>Object.assign(e,{id:uid36('e')})):[]};
   s.exercises.forEach(e=>{if(usesLoad(e))e.plan=e.base!=null?genPlan(e.base,e.inc,p):Array(weeksOf(p)).fill(null)});
   const ix=Math.max(0,Math.min(p.sessions.length,r.letra.charCodeAt(0)-65));p.sessions.splice(ix,0,s);
-  if(isSem(p)){const g=gradeOf(p);r.days.forEach(d=>g[d]=id);p.grade=g}psave();NT=null;
+  if(isSem(p)){const g=gradeOf(p);r.days.forEach(d=>g[d]=id);p.grade=g;semOrder(p)}psave();NT=null;
   V.stack=V.stack.filter(x=>x.view!=='novotreino');toast('Treino criado');go('sessedit',{id,pid:p.id,uid:U()})};
 ACT.rotSess=d=>{NT=null;go('novotreino',{pid:d.pid,uid:U()})};
 /* janela do exercício (substitui o painel aberto na lista) */

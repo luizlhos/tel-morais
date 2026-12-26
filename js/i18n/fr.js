@@ -1,6 +1,19 @@
 /* Tradução (fr) do app Tel Morais. Chave = texto em português exatamente como aparece na tela.
    Gerado a partir de i18n/pt.json; para acrescentar, inclua a chave aqui. Modelos: {n} = número, {x} = trecho. */
-I18N.add('fr',{"Alongamento do Flexor do Quadril Ajoelhado":"Étirement du fléchisseur de hanche à genoux",
+I18N.add('fr',{"A letra (A, B, C…) segue a ordem dos dias da semana.":"La lettre (A, B, C…) suit l'ordre des jours de la semaine.",
+"✓ O coach dispensou as fotos que faltam. Você não precisa enviar.":"✓ Le coach a ignoré les photos manquantes. Tu n'as pas besoin de les envoyer.",
+"Quero enviar mesmo assim":"Je veux les envoyer quand même",
+"Dispensadas pelo coach":"Ignorées par le coach",
+"fotos dispensadas":"photos non requises",
+"Fotos dispensadas":"Photos non requises",
+"📷 Fotos dispensadas":"📷 Photos non requises",
+"O coach recebe um aviso no Painel.":"Le coach reçoit un avis sur le tableau de bord.",
+"Continuar: envio ao coach ›":"Continuer : envoi au coach ›",
+"Questionário respondido. Falta só enviar ao coach; não precisa de mais fotos.":"Questionnaire rempli. Il ne reste qu'à l'envoyer au coach ; plus besoin de photos.",
+"Enviar o questionário para o seu coach? Depois do envio, as respostas ficam travadas.":"Envoyer le questionnaire à ton coach ? Après l'envoi, les réponses sont verrouillées.",
+"Muda a ordem de treinos, exercícios e fases. Na rotina por dia da semana, os treinos seguem a ordem dos dias.":"Change l'ordre des séances, exercices et phases. Dans une routine par jour de la semaine, les séances suivent l'ordre des jours.",
+"A mesma grade vale para todas as semanas. A letra (A, B, C…) segue a ordem dos dias. Treino atrasado pode ser feito ou pulado até domingo; depois fica como perdido.":"La même grille vaut pour toutes les semaines. La lettre (A, B, C…) suit l'ordre des jours. Une séance en retard peut être faite ou sautée jusqu'à dimanche ; ensuite, elle est marquée comme manquée.",
+"Alongamento do Flexor do Quadril Ajoelhado":"Étirement du fléchisseur de hanche à genoux",
 "Círculos de Quadril em Pé":"Cercles de hanche debout",
 "Círculos de Quadril em 4 Apoios":"Cercles de hanche à quatre pattes",
 "Cruz de Ferro Deitado (rotação de quadril)":"Croix de fer au sol",
@@ -2843,4 +2856,5 @@ I18N.add('fr',{"Alongamento do Flexor do Quadril Ajoelhado":"Étirement du fléc
 ["Medição em {x}","Mesuré le {x}"],
 ["Automático · {x}","Automatique · {x}"],
 ["Último: {x}","Dernière : {x}"],
-["Pedido enviado em {x}","Demande envoyée le {x}"]]);
+["Pedido enviado em {x}","Demande envoyée le {x}"],
+["Dias trocados: {x} e {y}","Jours échangés : {x} et {y}"]]);

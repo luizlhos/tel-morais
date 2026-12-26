@@ -1,4 +1,4 @@
-const APP_VERSION='2.39.0';
+const APP_VERSION='2.40.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -217,6 +217,11 @@ let SEMDAY=null;
 function isSem(p){return!!p&&p.mode==='semana'}
 function gradeOf(p){const ids=new Set(p.sessions.map(s=>s.id));let g=Array.isArray(p.grade)&&p.grade.length===7?p.grade.map(x=>ids.has(x)?x:null):null;
   if(!g||!g.some(Boolean)){g=Array(7).fill(null);if(p.days&&p.days.length){if(p.sessions.length)p.days.forEach((d,i)=>{if(i<p.sessions.length)g[d]=p.sessions[i].id})}else(GRADE_AUTO[Math.min(7,p.sessions.length)]||[]).forEach((d,i)=>g[d]=p.sessions[i].id)}return g}
+/* por dia da semana, a letra (A, B, C…) segue o calendário: o treino do primeiro dia da semana é o A, o do próximo é o B…
+   Treino sem dia vai para o fim. Nome automático ("Treino D") acompanha a letra; nome escrito pelo coach não muda. */
+function semOrder(p){if(!isSem(p)||CTX.tpl)return;const g=gradeOf(p),pos=s=>{const i=g.indexOf(s.id);return i<0?9:i};
+  p.grade=g;p.sessions=p.sessions.map((s,i)=>[s,i]).sort((a,b)=>pos(a[0])-pos(b[0])||a[1]-b[1]).map(x=>x[0]);
+  p.sessions.forEach((s,i)=>{if(/^Treino [A-Z]$/.test(s.name))s.name='Treino '+LETRA(i);if(s.letra)s.letra=LETRA(i)})}
 function dIdx(d){return(d.getDay()+6)%7}
 function addDays(s,n){const d=pISO(s);d.setDate(d.getDate()+n);return iso(d)}
 function mondayIso(d){d=new Date(d);d.setDate(d.getDate()-dIdx(d));return iso(d)}
@@ -596,7 +601,7 @@ VIEWS.planos=function(){const lib=LIB(),u=U(),own=!u;
 function modeHTML(p){const sem=isSem(p);let h=`<h3>Como o treino se organiza</h3><div class="seg">${[['semana','Por dia da semana'],['ciclo','Por ciclo (A, B, C…)']].map(([k,l])=>`<button class="${(sem?'semana':'ciclo')===k?'on':''}" data-act="planMode" data-m="${k}" data-pid="${p.id}" ${ua()}>${l}</button>`).join('')}</div>
   <p class="mu xs" style="margin:6px 2px 0">${sem?'Cada dia da semana tem seu treino. A semana do plano segue o calendário.':'Para alunos avançados: os treinos seguem em sequência e a semana avança quando todos forem feitos, em qualquer dia.'}</p>`;
   if(!sem)return h;const g=gradeOf(p);
-  h+=`<h3>Semana do aluno</h3><p class="mu sm" style="margin:-4px 0 0">A mesma grade vale para todas as semanas. Treino atrasado pode ser feito ou pulado até domingo; depois fica como perdido.</p><div class="card" style="padding:4px 14px">${g.map((sid,d)=>{const s=sid&&sessIn(p,sid);
+  h+=`<h3>Semana do aluno</h3><p class="mu sm" style="margin:-4px 0 0">A mesma grade vale para todas as semanas. A letra (A, B, C…) segue a ordem dos dias. Treino atrasado pode ser feito ou pulado até domingo; depois fica como perdido.</p><div class="card" style="padding:4px 14px">${g.map((sid,d)=>{const s=sid&&sessIn(p,sid);
     return`<div class="li"><span class="pill" style="min-width:44px;text-align:center">${DSEM[d]}</span><div class="t">${sel('',[['','Descanso']].concat(p.sessions.map((x,i)=>[x.id,LETRA(i)+' · '+x.name])).concat([['+new','＋ Novo treino'],['+copy','⧉ Copiar de outro dia']]),sid||'',`data-grd="${d}" data-pid="${p.id}" ${ua()} aria-label="Treino de ${DSEML[d]}"`)}</div>${s?`<button class="ib" data-act="go" data-v="session" data-id="${s.id}" data-pid="${p.id}" ${ua()} aria-label="Ver treino de ${DSEML[d]}">›</button>`:''}</div>`}).join('')}</div>`;
   const sem0=p.sessions.filter(x=>!g.includes(x.id));if(sem0.length)h+=`<p class="mu xs" style="margin:-4px 2px 8px">Sem dia na semana: ${sem0.map(x=>esc(x.name)).join(', ')}.</p>`;
   return h}
@@ -611,7 +616,7 @@ VIEWS.plan=function({id}){const p=planById(id);if(!p)return hdr('Plano','',true)
     ${p.tpl?'':`<div class="sw"><span>Repetir automaticamente ao terminar<div class="mu xs">Bom para planos de manutenção contínua</div></span><input type="checkbox" data-plf="repeat" data-pid="${p.id}" ${p.repeat?'checked':''}></div>`}</div>`;
   if(!isTpl)h+=modeHTML(p);
   h+=isSem(p)&&!isTpl?`<h3>Treinos do plano</h3><p class="mu sm" style="margin:-4px 0 0">Os treinos que entram na semana acima. Toque para ver ou editar.</p>`:`<h3>Treinos da semana (sequência)</h3><p class="mu sm" style="margin:-4px 0 0">A semana avança quando todos forem feitos. Para treinar 3×/semana, deixe 3 treinos.</p>`;
-  h+=`<div class="card" style="padding:4px 14px">${p.sessions.length?'':'<div class="li mu sm">Nenhum treino ainda.</div>'}${p.sessions.map((s,i,a)=>`<div class="li"><span class="pill" style="min-width:30px;text-align:center">${i+1}</span><div class="t tap" data-act="go" data-v="session" data-id="${s.id}" data-pid="${p.id}" ${ua()}><b>${esc(s.name)}</b><span class="mu sm">${esc(s.groups||'')}${s.groups?' · ':''}${s.exercises.length} exerc.</span></div><button class="ib" data-act="moveSess" data-pid="${p.id}" data-i="${i}" data-d="-1" ${i?'':'disabled style="opacity:.3"'}>↑</button><button class="ib" data-act="moveSess" data-pid="${p.id}" data-i="${i}" data-d="1" ${i<a.length-1?'':'disabled style="opacity:.3"'}>↓</button></div>`).join('')}</div>
+  h+=`<div class="card" style="padding:4px 14px">${p.sessions.length?'':'<div class="li mu sm">Nenhum treino ainda.</div>'}${p.sessions.map((s,i,a)=>`<div class="li"><span class="pill" style="min-width:30px;text-align:center">${i+1}</span><div class="t tap" data-act="go" data-v="session" data-id="${s.id}" data-pid="${p.id}" ${ua()}><b>${esc(s.name)}</b><span class="mu sm">${esc(s.groups||'')}${s.groups?' · ':''}${s.exercises.length} exerc.</span></div>${isSem(p)&&!CTX.tpl?'':`<button class="ib" data-act="moveSess" data-pid="${p.id}" data-i="${i}" data-d="-1" ${i?'':'disabled style="opacity:.3"'}>↑</button><button class="ib" data-act="moveSess" data-pid="${p.id}" data-i="${i}" data-d="1" ${i<a.length-1?'':'disabled style="opacity:.3"'}>↓</button>`}</div>`).join('')}</div>
     <button class="btn block" data-act="addSess" data-pid="${p.id}" ${ua()}>+ Adicionar treino</button>`;
   if(isTpl)return h;if(!ADV())h+=`<details style="margin-top:14px"><summary>⚙️ Opções avançadas: fases e progressão de cargas</summary>`;let k=0;h+=`<h3>Periodização — ${N} semanas</h3><div class="card" style="padding:8px 10px"><table><tr><th>Sem</th><th>Fase</th><th>RIR</th><th>Séries</th></tr>${p.phases.map(ph=>Array.from({length:ph.weeks},()=>{k++;return`<tr class="pc-${esc(ph.color)} ${k===w?'cur':''}"><td><b>${k}</b></td><td><span class="ph-dot"></span>${esc(ph.name)}${weekFocus(p,k)?`<div class="mu xs">${esc(weekFocus(p,k))}</div>`:''}</td><td>${esc(ph.rir||'—')}</td><td>${Math.round((+ph.vol||1)*100)}%</td></tr>`}).join('')).join('')}</table>
     <div style="height:8px"></div><button class="btn block" data-act="go" data-v="phases" data-id="${p.id}" ${ua()}>Editar periodização</button></div>`;
@@ -809,7 +814,7 @@ Object.assign(ACT,{
     confirmBox('Excluir plano',`Excluir <b>${esc(p.name)}</b>?${nLogs?` Os ${nLogs} treinos já registrados continuam no histórico.`:''}`,'Excluir',()=>{lib.plans=lib.plans.filter(x=>x!==p);if(lib.activeId===p.id)lib.activeId=lib.plans[0]?lib.plans[0].id:null;psave();V.stack.pop();render()},true)},
   addSess:d=>{const p=planOf(d);const id=uid36('s');p.sessions.push({id,name:'Treino '+String.fromCharCode(65+p.sessions.length),groups:'',duration:'',notes:'',cardio:'',exercises:[]});psave();go('sessedit',{id,pid:p.id,uid:U()})},
   dupSess:d=>{const p=planOf(d),s=sessIn(p,d.sid);const c=clone(s);c.id=uid36('s');c.name=s.name.replace(/\s([A-Z])$/,(m,l)=>' '+String.fromCharCode(l.charCodeAt(0)+1));if(c.name===s.name)c.name+=' (2)';c.exercises.forEach(e=>e.id=uid36('e'));
-    p.sessions.splice(p.sessions.indexOf(s)+1,0,c);psave();V.stack.pop();go('session',{id:c.id,pid:p.id,uid:U()});toast('Treino duplicado — renomeie se quiser')},
+    p.sessions.splice(p.sessions.indexOf(s)+1,0,c);semOrder(p);psave();V.stack.pop();go('session',{id:c.id,pid:p.id,uid:U()});toast('Treino duplicado — renomeie se quiser')},
   delSess:d=>{const p=planOf(d),s=sessIn(p,d.sid);confirmBox('Excluir treino',`Remover <b>${esc(s.name)}</b> e seus ${s.exercises.length} exercício(s)? Os registros antigos continuam no histórico.`,'Excluir',()=>{p.sessions=p.sessions.filter(x=>x!==s);psave();while(topV()&&['session','sessedit'].includes(topV().view)&&topV().params.id===s.id)V.stack.pop();render()},true)},
   moveSess:d=>{const a=planOf(d).sessions,i=+d.i,k=i+(+d.d);if(k<0||k>=a.length)return;[a[i],a[k]]=[a[k],a[i]];psave();render()},
   moveEx:d=>{const s=sessIn(planOf(d),d.sid),i=+d.i,k=i+(+d.d);if(k<0||k>=s.exercises.length)return;const X=s.exercises,lo=Math.min(i,k);[lo-1,lo,lo+1].forEach(q=>{if(X[q])delete X[q].link});[X[i],X[k]]=[X[k],X[i]];psave();render()},
@@ -1289,7 +1294,7 @@ function avPendQ(){if(!ME||ME.role==='master'||!window.AV||!AV.mine)return null;
   return Q.status==='rascunho'||((Q.photos_n||0)<4&&!Q.photos_skip)?Q:null}
 function avRemind(){const Q=avPendQ();if(!Q)return'';const n=Q.photos_n||0,np=AV.pendN?AV.pendN(Q.id):0,ras=Q.status==='rascunho';
   const t=ras?'Sua avaliação ainda não foi enviada':`Falta${4-n>1?'m':''} ${4-n} foto${4-n>1?'s':''}`;
-  const sub=ras?`Questionário respondido · fotos ${n} de 4${np?` · ${np} não salva${np>1?'s':''}`:''}. Envie ao coach quando quiser, mesmo sem todas as fotos.`:`Sua avaliação de ${new Date(Q.created_at).toLocaleDateString(LOC())} já foi enviada ao coach. Mande as que faltam quando puder.`;
+  const sub=ras?(Q.photos_skip&&!np?'Questionário respondido. Falta só enviar ao coach; não precisa de mais fotos.':`Questionário respondido · fotos ${n} de 4${np?` · ${np} não salva${np>1?'s':''}`:''}. Envie ao coach quando quiser, mesmo sem todas as fotos.`):`Sua avaliação de ${new Date(Q.created_at).toLocaleDateString(LOC())} já foi enviada ao coach. Mande as que faltam quando puder.`;
   return`<div class="card avrem"><div class="xs b" style="color:var(--warn);letter-spacing:.06em">PENDÊNCIA NA SUA AVALIAÇÃO</div><b style="font-size:17px">${t}</b><div class="mu sm" style="margin-top:2px">${sub}</div><button class="btn pri block" data-act="avOpenDet" data-id="${Q.id}" data-uid="${Q.user_id}" style="margin-top:10px">${ras?'Continuar':'📷 Enviar as fotos'}</button></div>`}
 function firstSteps(){const m=window.AV&&AV.mine?AV.mine():null,d1=!!(m&&m.list&&m.list.length);
   const it=(n,t,d,st,btn)=>`<div class="fs-i ${st}"><span class="fs-n">${st==='done'?'✓':n}</span><div class="sp"><b>${t}</b><div class="mu sm">${d}</div>${btn||''}</div></div>`;
@@ -1332,8 +1337,8 @@ VIEWS.avaliacao=function(){const isM=ME.role==='master';
       <div class="avt">${avTile('Peso',R.kg?fz(R.kg)+' kg':'—',RP?avDelta(R.kg,RP.kg,true,' kg'):'')}${avTile('% de gordura',R.bf?fz(R.bf.v)+' %':'—',RP&&RP.bf&&R.bf?avDelta(R.bf.v,RP.bf.v,true):'')}${avTile('Massa magra',R.lean!=null?fz(R.lean)+' kg':'—',RP&&RP.lean!=null&&R.lean!=null?avDelta(R.lean,RP.lean,false,' kg'):'')}${avTile('Cintura',W?fz(W)+' cm':'—',W&&WP?avDelta(W,WP,true,' cm'):'')}</div>
       <button class="lnk" data-act="anOpen">Ver avaliação completa ›</button></div>`}
   else if(Q||isM)h+=`<div class="card"><div class="av-eyb" style="margin:0 0 4px">Avaliação física</div><p class="mu sm" style="margin:0">${isM?'Nenhuma medição ainda.':'Seu treinador registra aqui as medidas, dobras cutâneas e bioimpedância.'}</p>${isM?'<button class="btn block" data-act="anOpen" style="margin-top:10px">+ Registrar medição</button>':''}</div>`;
-  if(m&&!m.loading){if(Q){const n=Q.photos_n||0,np=AV.pendN?AV.pendN(Q.id):0;
-      h+=`<button class="card avq" data-act="avOpenDet" data-id="${Q.id}" data-uid="${Q.user_id}"><div class="row" style="gap:8px">${IC_Q}<b class="sp">Avaliação de ${new Date(Q.created_at).toLocaleDateString(LOC())}</b>${AV.stChip?AV.stChip(Q.status):''}</div><span class="mu sm">Questionário respondido · fotos ${n} de 4${np?` · <b style="color:var(--warn)">${np} não salva${np>1?'s':''}</b>`:''}</span><span class="lnk">${Q.status==='rascunho'?'Continuar: fotos e envio ao coach ›':'Abrir minha avaliação ›'}</span></button>
+  if(m&&!m.loading){if(Q){const np=AV.pendN?AV.pendN(Q.id):0;
+      h+=`<button class="card avq" data-act="avOpenDet" data-id="${Q.id}" data-uid="${Q.user_id}"><div class="row" style="gap:8px">${IC_Q}<b class="sp">Avaliação de ${new Date(Q.created_at).toLocaleDateString(LOC())}</b>${AV.stChip?AV.stChip(Q.status):''}</div><span class="mu sm">Questionário respondido · ${AV.phTxt(Q)}${np?` · <b style="color:var(--warn)">${np} não salva${np>1?'s':''}</b>`:''}</span><span class="lnk">${Q.status==='rascunho'?(Q.photos_skip?'Continuar: envio ao coach ›':'Continuar: fotos e envio ao coach ›'):'Abrir minha avaliação ›'}</span></button>
       <button class="btn block" data-act="avHist" data-uid="${ME.id}">Histórico e comparar</button>`}
     else h+=`<button class="card avq" data-act="avNew"><div class="row" style="gap:8px">${IC_Q}<b class="sp">Questionário e fotos</b></div><span class="mu sm">Ainda não respondido</span><span class="lnk">Começar ›</span></button>`}
   else if(m&&m.loading)h+='<div class="empty">Carregando…</div>';
@@ -1419,7 +1424,7 @@ VIEWS.ajuda=function(){
     helpRow('<b>Gerar progressão</b>','Gerar progressão','Recalcula as cargas de todas as semanas a partir da carga base, seguindo a periodização. "Regerar de todos" faz isso em todos os exercícios.')+
     helpRow('<b>Novo ciclo</b>','Novo ciclo','Recomeça o plano usando as cargas que você realmente alcançou.')+
     helpRow('<b style="color:var(--ac)">🔗</b>','Bi-set / Tri-set','No treino do plano, toque em <b>＋ combinar exercício</b> entre dois exercícios para executá-los em sequência, sem descanso. Combinando 3 vira tri-set; 4 ou mais, circuito. O descanso vale após o último exercício do grupo. Toque de novo para separar.')+
-    helpRow('<b>↑ ↓</b>','Reordenar','Muda a ordem de treinos, exercícios e fases.')+
+    helpRow('<b>↑ ↓</b>','Reordenar','Muda a ordem de treinos, exercícios e fases. Na rotina por dia da semana, os treinos seguem a ordem dos dias.')+
     helpRow('<b>Duplicar / Excluir</b>','Duplicar ou excluir','Copia ou apaga o plano, o treino ou o exercício.')+
     helpRow('<b>Banco</b>','Banco de exercícios','Cerca de 300 exercícios (musculação, aeróbico, core e crossfit), com busca e filtro por grupo.'));
   h+=sec('📈 Progresso, Avaliação e Perfil',
@@ -1541,9 +1546,11 @@ async function sync(manual){
 function friendlyErr(e){const m=String(e&&(e.message||e.error_description||e)||'');
   if(/JWT|token|401|session/i.test(m))return'sessão expirada — saia e entre novamente';if(/Failed to fetch|NetworkError|network/i.test(m))return'sem conexão com o servidor';return m.slice(0,140)}
 window.addEventListener('online',()=>sync());window.addEventListener('offline',refreshBadges);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync();avFresh()}});
 // busca novidades da nuvem a cada 5 min com o app aberto (fora do treino); também ao abrir/voltar ao app e ao tocar no indicador
-setInterval(()=>{if(!document.hidden&&!(S&&S.active))sync()},300e3);
+setInterval(()=>{if(!document.hidden&&!(S&&S.active)){sync();avFresh()}},300e3);
+// o que o coach mudou na avaliação (análise, fotos dispensadas) chega ao aluno sem precisar fechar o app
+function avFresh(){if(window.AV&&AV.refreshMine)AV.refreshMine()}
 
 /* ---------- abertura: aparelho sem dados ainda (1º acesso, outro aparelho ou cache limpo) ---------- */
 let BOOT_TO=false;
@@ -1635,6 +1642,7 @@ function joinPt(L){L=L.map(x=>x.toLowerCase());return L.length<2?L.join(''):L.sl
 function msgFotos(name,missing){const w=missing&&missing.length&&missing.length<4?joinPt(missing):'frente, costas e os dois lados';return`Olá, ${firstName(name)}! Para eu acompanhar sua evolução, preciso das suas fotos (${w}).\n\nNo app, abra Ajustes › Minha avaliação, toque em "Como tirar as fotos", depois em "Enviar foto" e em "Salvar":\n${appURL()}\n\nQualquer dúvida, é só chamar!`}
 /* aviso de fotos da última avaliação: linha de status + botão "Pedir fotos" (WhatsApp) quando faltam */
 function photoNotice(u,btn){let ph=null;try{ph=typeof AV!=='undefined'&&AV.photoStatus?AV.photoStatus(u.id):null}catch(e){}if(!ph||!ph.aid)return'';
+  {const c=AV.byUser?AV.byUser(u.id):null,Q=c&&c.list&&c.list[0];if(ph.n<4&&Q&&Q.photos_skip)return`<div class="mu sm" style="margin-top:8px">📷 ${AV.phTxt(Q,true)}</div>`}
   const ok=ph.n===4,txt=ok?'Fotos 4/4 ✓':ph.n===0?'Nenhuma foto enviada ainda':`Fotos ${ph.n}/4 · faltam ${joinPt(ph.missing)}`;
   const ask=!ok&&btn&&uStatus(u)==='ativo'&&u.info&&u.info.phone?`<button class="btn smb" style="margin-top:8px;min-height:44px" data-act="photoAsk" data-id="${u.id}">💬 Pedir fotos</button>`:'';
   return`<div class="sm" style="margin-top:8px${ok?'':';color:var(--warn)'}">📷 ${esc(txt)}</div>${ask}`}
@@ -1659,7 +1667,7 @@ function userAlim(u){if(!DLIST&&navigator.onLine)loadDList();const dr=DLIST&&DLI
   if(dr&&dr.rq)h+=`<div class="sm" style="margin-top:10px;border-radius:12px;border:1px solid var(--warn);padding:10px 12px">🍽 Pedido de alteração em ${new Date(dr.rq.at).toLocaleDateString(LOC())}${dr.rq.msg?': '+esc(dr.rq.msg):''}</div><button class="btn block" style="margin-top:8px" data-act="reqDone" data-id="${dr.rq.id}">Pedido atendido</button>`;
   return h+`<button class="btn pri block" style="margin-top:10px" data-act="dietOpenUser" data-id="${u.id}">${dr&&dr.st!=='sem'?'Abrir plano alimentar':'Montar plano alimentar'}</button></div>`}
 function userAv(u){const pn=photoNotice(u,true),c=window.AV&&AV.byUser?AV.byUser(u.id):null,Q=c&&c.list&&c.list[0];
-  const qc=Q?`<button class="card avq" data-act="avOpenDet" data-id="${Q.id}" data-uid="${Q.user_id}" style="margin-bottom:10px"><div class="row" style="gap:8px"><b class="sp">Última avaliação · ${new Date(Q.created_at).toLocaleDateString(LOC())}</b>${AV.stChip?AV.stChip(Q.status):''}</div><span class="mu sm">Fotos ${Q.photos_n||0} de 4${Q.req_open?' · <b style="color:var(--warn)">pedido de alteração</b>':''}${Q.photos_new?' · fotos novas':''}</span><span class="lnk">Abrir avaliação ›</span></button>`:'';
+  const qc=Q?`<button class="card avq" data-act="avOpenDet" data-id="${Q.id}" data-uid="${Q.user_id}" style="margin-bottom:10px"><div class="row" style="gap:8px"><b class="sp">Última avaliação · ${new Date(Q.created_at).toLocaleDateString(LOC())}</b>${AV.stChip?AV.stChip(Q.status):''}</div><span class="mu sm">${AV.phTxt(Q,true)}${Q.req_open?' · <b style="color:var(--warn)">pedido de alteração</b>':''}${Q.photos_new?' · fotos novas':''}</span><span class="lnk">Abrir avaliação ›</span></button>`:'';
   return qc+(pn&&!Q?`<div class="card" style="margin-bottom:10px">${pn}</div>`:'')+`<div class="ubig" style="margin-top:0"><button class="btn" data-act="avOpenUser" data-id="${u.id}">Questionário</button><button class="btn" data-act="anOpenUser" data-id="${u.id}">Avaliação física</button></div>`+userBody(u)}
 VIEWS.user=function({id}){const u=USERS&&USERS.list&&USERS.list.find(x=>x.id===id);if(!u){loadUsers();return hdr('Usuário','',true)+'<div class="empty">Carregando…</div>'}
   const me=u.id===ME.id;
@@ -2221,8 +2229,8 @@ Object.assign(ACT,{
   testSound:()=>{audio();beep('warn');setTimeout(()=>beep('end'),900)},
   advWeek:()=>{const p=myActive(),pr=progOf(p),done=doneThisWeek(p),miss=p.sessions.filter(s=>!done.has(s.id)).map(s=>esc(s.name));const N=weeksOf(p);
     confirmBox(`Encerrar semana ${pr.week}`,`<p>Ir para a <b>semana ${pr.week+1}</b>${pr.week<N?' ('+esc(phaseAt(p,pr.week+1).name)+')':''} sem fazer: ${miss.join(', ')||'—'}?</p>`,'Avançar semana',()=>{pr.week++;if(pr.week>N&&p.repeat){pr.week=1;pr.round=(pr.round||1)+1}save();render();toast(pr.week>N?'Plano concluído':'Semana '+pr.week+' · '+phaseAt(p,pr.week).name)})},
-  planMode:d=>{const p=planOf(d);if(!p)return;if(d.m==='semana'){p.mode='semana';p.grade=gradeOf(p)}else{delete p.mode}psave();render();toast(d.m==='semana'?'Agora por dia da semana':'Agora por ciclo (sequência)')},
-  grdCopyGo:d=>{const p=planOf(d);const g=gradeOf(p),s0=sessIn(p,g[+d.from]);if(!s0)return;const c=clone(s0);c.id=uid36('s');c.name=s0.name+' ('+DSEM[+d.to]+')';c.exercises.forEach(e=>e.id=uid36('e'));p.sessions.push(c);g[+d.to]=c.id;p.grade=g;$('#modal').hidden=true;psave();render();toast('Copiado para '+DSEML[+d.to])},
+  planMode:d=>{const p=planOf(d);if(!p)return;if(d.m==='semana'){p.mode='semana';semOrder(p)}else{delete p.mode}psave();render();toast(d.m==='semana'?'Agora por dia da semana':'Agora por ciclo (sequência)')},
+  grdCopyGo:d=>{const p=planOf(d);const g=gradeOf(p),s0=sessIn(p,g[+d.from]);if(!s0)return;const c=clone(s0);c.id=uid36('s');c.name=s0.name+' ('+DSEM[+d.to]+')';c.exercises.forEach(e=>e.id=uid36('e'));p.sessions.push(c);g[+d.to]=c.id;p.grade=g;semOrder(p);$('#modal').hidden=true;psave();render();toast('Copiado para '+DSEML[+d.to])},
   reqPlan:()=>{if(!MYBILL)loadMyBill();modal('Pedir plano novo ao coach',`<p class="sm" style="margin-top:0">O pedido aparece para o seu coach no app${coachWa()?' e abre uma conversa com ele no WhatsApp':''}.</p><label class="f"><span>O que você gostaria de mudar? (opcional)</span><textarea id="reqMsg" rows="3" maxlength="300" placeholder="Ex.: treinar 4 vezes por semana, focar em pernas, treinar em casa"></textarea></label>`,[{label:'Cancelar'},{label:'Enviar pedido',cls:'pri',fn:()=>{const msg=($('#reqMsg')&&$('#reqMsg').value||'').trim().slice(0,300);S.req={id:uid36('r'),at:Date.now(),msg};save();render();toast('Pedido enviado ao coach');const u=reqWa(msg);if(u)window.open(u,'_blank','noopener')}}])},
   reqCancel:()=>confirmBox('Cancelar pedido','Cancelar o pedido de plano novo?','Cancelar pedido',()=>{S.req=null;save();render()},true),
   reqDone:d=>{S.reqDone=Object.assign({},S.reqDone||{});S.reqDone[d.id]=Date.now();const ks=Object.keys(S.reqDone);if(ks.length>200)ks.sort((a,b)=>S.reqDone[a]-S.reqDone[b]).slice(0,ks.length-200).forEach(k=>delete S.reqDone[k]);save();if(ACOMP&&ACOMP.rows)ACOMP.rows.forEach(r=>{r.alerts=r.alerts.filter(a=>a[2]!==d.id)});render();toast('Pedido marcado como atendido')},
@@ -2278,8 +2286,11 @@ document.addEventListener('change',ev=>{const t=ev.target,d=t.dataset;
   if(t.id==='pkGrp'){PK.grp=t.value;refreshPicker();return}
   if(d.libopt){const L=LIB();L.opts=Object.assign({},L.opts,{[d.libopt]:t.checked});psave();toast(t.checked?'Ativado: aparece nos próximos treinos':'Desativado');return}
   if(d.grd!=null&&d.grd!==''){const p=planOf(d),k=+d.grd,g=gradeOf(p);if(t.value==='+copy'){grdCopy(p,k);return}
-    if(t.value==='+new'){const id=uid36('s');p.sessions.push({id,name:'Treino de '+DSEML[k],groups:'',duration:'',notes:'',cardio:'',exercises:[]});g[k]=id;p.grade=g;psave();go('sessedit',{id,pid:p.id,uid:U()});return}
-    g[k]=t.value||null;p.grade=g;psave();render();return}
+    if(t.value==='+new'){const id=uid36('s');p.sessions.push({id,name:'Treino de '+DSEML[k],groups:'',duration:'',notes:'',cardio:'',exercises:[]});g[k]=id;p.grade=g;semOrder(p);psave();go('sessedit',{id,pid:p.id,uid:U()});return}
+    // o treino escolhido já tem dia e o que estava aqui ficaria sem nenhum: os dois trocam de dia
+    const old=g[k],nv=t.value||null,at=nv?g.map((x,i)=>x===nv&&i!==k?i:-1).filter(i=>i>=0):[],sw=old&&old!==nv&&at.length===1&&g.filter(x=>x===old).length===1;
+    g[k]=nv;if(sw)g[at[0]]=old;p.grade=g;semOrder(p);psave();render();
+    if(sw)toast(`Dias trocados: ${DSEML[k]} e ${DSEML[at[0]]}`);return}
   if(d.plf){const p=planOf(d);p[d.plf]=t.type==='checkbox'?t.checked:t.value;psave();return}
   if(d.phf){const p=planOf(d),ph=p.phases[+d.k],f=d.phf;let v=t.value;
     if(f==='weeks'||f==='hold'){v=Math.round(num(v)??0);if(f==='weeks'&&(v<1||v>52)){toast('Semanas: entre 1 e 52');render();return}if(v<0)v=0}
