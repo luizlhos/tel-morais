@@ -1555,7 +1555,7 @@ function avFresh(){if(window.AV&&AV.refreshMine)AV.refreshMine()}
 /* ---------- abertura: aparelho sem dados ainda (1º acesso, outro aparelho ou cache limpo) ---------- */
 let BOOT_TO=false;
 function bootWait(){return!!(ME&&SB&&!PULLED&&!SYNC_ERR&&!BOOT_TO&&navigator.onLine&&!(S&&S.active)&&!(S&&S._sync&&S._sync.lastSync))}
-function viewLoading(){return`<div class="login" role="status" aria-live="polite"><img class="tm-main" src="icons/logo-main-2.png" alt="Tel Morais · Consultoria On-line &amp; Personal Trainer" width="336" height="321"><p class="b" style="margin:18px 0 4px">Carregando seus dados…</p><p class="mu sm" style="margin:0">Só alguns segundos</p></div>`}
+function viewLoading(){return`<div class="ldscr" role="status" aria-live="polite"><div><img class="tm-main" src="icons/logo-main-2.png" alt="Tel Morais · Consultoria On-line &amp; Personal Trainer" width="336" height="321"><div class="ldtx"><p class="b" style="margin:18px 0 4px">Carregando seus dados…</p><p class="mu sm" style="margin:0">Só alguns segundos</p></div></div></div>`}
 /* ---------- login ---------- */
 function viewLogin(){const last=localStorage.getItem('telm.lastEmail')||'';
   return`<div class="login"><img class="tm-main" src="icons/logo-main-2.png" alt="Tel Morais · Consultoria On-line &amp; Personal Trainer" width="336" height="321"><h1 class="sr">Tel Morais</h1><p class="mu">Entre com o usuário criado pelo administrador.</p>
