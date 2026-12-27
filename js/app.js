@@ -1,4 +1,4 @@
-const APP_VERSION='2.42.0';
+const APP_VERSION='2.42.1';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -276,7 +276,7 @@ function stopMedia(el){el.querySelectorAll('iframe,video').forEach(x=>x.remove()
 const DEMO=()=>typeof EXDEMO!=='undefined'?EXDEMO:{};
 /* Tel: as demonstrações revisadas (EXDEMO + fotos em exercicios/) entram no lugar das da v4 (MIDIA) */
 (function(){if(typeof MIDIA==='undefined')return;const D=DEMO();for(const id in D){const x=D[id],b=MIDIA[id]||{};
-  MIDIA[id]={f:'tel',n:2,tel:true,tm:x.m||'',c:x.p||[],e:[],p:[],s:[],aprox:!x.a,base:b}}
+  MIDIA[id]={f:'tel',n:2,tel:true,tm:x.m||'',c:x.p||[],e:[],p:[],s:[],aprox:!x.a,r:x.r,base:b}}
   const _f=fotoDe;fotoDe=function(id,i){const m=MIDIA[id];if(m&&m.tel)return EXDIR+String(id).slice(2).replace(/[^a-z0-9-]/g,'')+'/'+(i||0)+'.jpg';return _f(id,i)}})();
 function demoBtn(ax){if(!['load','bw','time'].includes(ax.kind))return'';const x=ax.cat&&demoInfo(ax.cat);return`<button class="demob${x?'':' off'}" data-act="demo" data-c="${esc(ax.cat||'')}" data-n="${esc(ax.name)}" aria-label="Como fazer: ${esc(ax.name)}">▶</button>`}
 /* Mídia unificada: 1º vídeo/texto do Tel (exercise_media) · 2º fotos revisadas do Tel (exercicios/) · 3º Free Exercise DB (js/midia.js) */

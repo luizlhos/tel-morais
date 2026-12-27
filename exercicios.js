@@ -306,6 +306,7 @@ const EXDEMO={
 "Puxe a barra até a base do abdômen, cotovelos junto ao corpo, e desça devagar.",
 "Mantenha o tronco quase paralelo ao chão e a coluna neutra."
 ],
+"r": 2,
 "a": true
 },
 "c_remada-unilateral-com-halter-serrote": {
