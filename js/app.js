@@ -1,4 +1,4 @@
-const APP_VERSION='2.42.0';
+const APP_VERSION='2.42.1';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -276,7 +276,7 @@ function stopMedia(el){el.querySelectorAll('iframe,video').forEach(x=>x.remove()
 const DEMO=()=>typeof EXDEMO!=='undefined'?EXDEMO:{};
 /* Tel: as demonstrações revisadas (EXDEMO + fotos em exercicios/) entram no lugar das da v4 (MIDIA) */
 (function(){if(typeof MIDIA==='undefined')return;const D=DEMO();for(const id in D){const x=D[id],b=MIDIA[id]||{};
-  MIDIA[id]={f:'tel',n:2,tel:true,tm:x.m||'',c:x.p||[],e:[],p:[],s:[],aprox:!x.a,base:b}}
+  MIDIA[id]={f:'tel',n:2,tel:true,tm:x.m||'',c:x.p||[],e:[],p:[],s:[],aprox:!x.a,r:x.r,base:b}}
   const _f=fotoDe;fotoDe=function(id,i){const m=MIDIA[id];if(m&&m.tel)return EXDIR+String(id).slice(2).replace(/[^a-z0-9-]/g,'')+'/'+(i||0)+'.jpg';return _f(id,i)}})();
 function demoBtn(ax){if(!['load','bw','time'].includes(ax.kind))return'';const x=ax.cat&&demoInfo(ax.cat);return`<button class="demob${x?'':' off'}" data-act="demo" data-c="${esc(ax.cat||'')}" data-n="${esc(ax.name)}" aria-label="Como fazer: ${esc(ax.name)}">▶</button>`}
 /* Mídia unificada: 1º vídeo/texto do Tel (exercise_media) · 2º fotos revisadas do Tel (exercicios/) · 3º Free Exercise DB (js/midia.js) */
@@ -1555,7 +1555,7 @@ function avFresh(){if(window.AV&&AV.refreshMine)AV.refreshMine()}
 /* ---------- abertura: aparelho sem dados ainda (1º acesso, outro aparelho ou cache limpo) ---------- */
 let BOOT_TO=false;
 function bootWait(){return!!(ME&&SB&&!PULLED&&!SYNC_ERR&&!BOOT_TO&&navigator.onLine&&!(S&&S.active)&&!(S&&S._sync&&S._sync.lastSync))}
-function viewLoading(){return`<div class="login" role="status" aria-live="polite"><img class="tm-main" src="icons/logo-main-2.png" alt="Tel Morais · Consultoria On-line &amp; Personal Trainer" width="336" height="321"><p class="b" style="margin:18px 0 4px">Carregando seus dados…</p><p class="mu sm" style="margin:0">Só alguns segundos</p></div>`}
+function viewLoading(){return`<div class="ldscr" role="status" aria-live="polite"><div><img class="tm-main" src="icons/logo-main-2.png" alt="Tel Morais · Consultoria On-line &amp; Personal Trainer" width="336" height="321"><div class="ldtx"><p class="b" style="margin:18px 0 4px">Carregando seus dados…</p><p class="mu sm" style="margin:0">Só alguns segundos</p></div></div></div>`}
 /* ---------- login ---------- */
 function viewLogin(){const last=localStorage.getItem('telm.lastEmail')||'';
   return`<div class="login"><img class="tm-main" src="icons/logo-main-2.png" alt="Tel Morais · Consultoria On-line &amp; Personal Trainer" width="336" height="321"><h1 class="sr">Tel Morais</h1><p class="mu">Entre com o usuário criado pelo administrador.</p>
