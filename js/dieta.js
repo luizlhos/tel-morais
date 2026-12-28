@@ -2,7 +2,7 @@
    Recomendação geral com base em metas de calorias e macros (não é prescrição dietética individual).
    Referências de método: wger (plano = refeições → alimentos com quantidade, somatório por refeição e no total),
    meal_composer (quantidades a partir de metas de macros, com limites), Fitness-Tools (metas divididas entre refeições).
-   Valores dos alimentos: js/taco.js (TACO 4ª ed., NEPA-UNICAMP). Funções puras: funcionam no app e no Node (testes). */
+   Valores dos alimentos: js/taco.js (TACO 4ª ed., NEPA-UNICAMP); o que não está na TACO usa o USDA FoodData Central (campo v). Funções puras: funcionam no app e no Node (testes). */
 
 const DIETA_V = 3; // 2: alergias em campo próprio (2.44.0) · 3: cálculo do dia e refeições do questionário (2.45.0)
 
@@ -12,6 +12,7 @@ const DIETA_V = 3; // 2: alergias em campo próprio (2.44.0) · 3: cálculo do d
    tags = restrições: lactose, gluten, ovo, peixe, carne, frango
    al = outros nomes, usados para casar com o que o aluno escreve nas preferências e aversões
    exige = palavra que precisa estar no pedido do aluno ("batata" sozinha não é batata-doce); não vale para restrições, salvo com exigeSempre
+   v = valores por 100 g [kcal, proteína, carboidrato, gordura] quando o alimento não está na TACO (fonte no comentário da linha)
    reserva = só entra quando as restrições eliminam os outros do grupo (ex.: alimentação vegana) */
 const ALIM = {
   arroz:      { t: 3,   n: 'Arroz branco cozido',          g: 'C', un: ['colher de sopa cheia', 25], passo: 25, min: 50,  max: 300 },
@@ -20,23 +21,35 @@ const ALIM = {
   macaxeira:  { t: 129, n: 'Macaxeira cozida',             g: 'C', un: ['pedaço médio', 100],         passo: 20, min: 60,  max: 300, al: 'mandioca aipim macacheira' },
   batata_doce:{ t: 88,  n: 'Batata-doce cozida',           g: 'C', un: ['unidade média', 150],        passo: 25, min: 75,  max: 350, exige: 'doce' },
   inhame:     { t: 102, n: 'Cará/inhame cozido',           g: 'C', un: ['pedaço médio', 100],         passo: 20, min: 60,  max: 350, al: 'inhame cara' },
+  batata:     { t: 91,  n: 'Batata-inglesa cozida',        g: 'C', un: ['unidade média', 130],        passo: 25, min: 75,  max: 400, al: 'batata' },
+  macarrao:   { v: [158, 5.8, 30.9, 0.9], n: 'Macarrão cozido', g: 'C', un: ['pegador', 100],          passo: 20, min: 60,  max: 300, tags: ['gluten'], al: 'massa espaguete' }, // USDA FDC 169737
+  banana_terra:{ t: 175, n: 'Banana-da-terra cozida',      g: 'C', un: ['unidade média', 150],        passo: 25, min: 50,  max: 250, al: 'banana comprida', exige: 'terra comprida' },
   pao:        { t: 53,  n: 'Pão francês',                  g: 'C', un: ['unidade', 50],               passo: 'un', min: 1, max: 3, tags: ['gluten'], al: 'pao carioquinha cacetinho' },
   pao_int:    { t: 52,  n: 'Pão de forma integral',        g: 'C', un: ['fatia', 25],                 passo: 'un', min: 1, max: 4, tags: ['gluten'], al: 'pao integral' },
   goma:       { t: 124, n: 'Goma de tapioca',              g: 'C', un: ['colher de sopa', 20],        passo: 10, min: 30,  max: 120, al: 'tapioca beiju' },
   aveia:      { t: 7,   n: 'Aveia em flocos',              g: 'C', un: ['colher de sopa', 15],        passo: 5,  min: 15,  max: 60, tags: ['gluten'] },
   frango:     { t: 410, n: 'Peito de frango grelhado',     g: 'P', un: ['filé médio', 100],           passo: 10, min: 60,  max: 250, tags: ['frango'] },
   frango_desf:{ t: 408, n: 'Frango desfiado (peito cozido)', g: 'P', un: ['colher de sopa cheia', 25], passo: 10, min: 30, max: 200, tags: ['frango'] },
+  sobrecoxa:  { t: 413, n: 'Sobrecoxa de frango assada (sem pele)', g: 'P', un: ['unidade média', 100], passo: 10, min: 60, max: 220, tags: ['frango'], al: 'coxa', exige: 'coxa sobrecoxa' },
   patinho:    { t: 377, n: 'Patinho grelhado',             g: 'P', un: ['bife médio', 100],           passo: 10, min: 60,  max: 220, tags: ['carne'], al: 'carne bife carne vermelha' },
   carne_moida:{ t: 326, n: 'Carne moída (acém) cozida',    g: 'P', un: ['colher de sopa cheia', 25],  passo: 10, min: 60,  max: 200, tags: ['carne'], al: 'carne carne vermelha' },
   peixe:      { t: 301, n: 'Peixe branco assado (merluza)', g: 'P', un: ['filé médio', 120],          passo: 10, min: 80,  max: 260, tags: ['peixe'], al: 'peixe tilapia pescada' },
-  atum:       { t: 277, n: 'Atum em conserva (escorrido)', g: 'P', un: ['lata pequena', 120],         passo: 10, min: 40,  max: 170, tags: ['peixe'] },
+  atum:       { t: 277, n: 'Atum em conserva (escorrido)', g: 'P', un: ['lata pequena', 120],         passo: 10, min: 40,  max: 170, tags: ['peixe'], al: 'peixe', exige: 'atum' },
+  sardinha:   { t: 318, n: 'Sardinha assada',              g: 'P', un: ['unidade média', 60],         passo: 10, min: 80,  max: 220, tags: ['peixe'], al: 'peixe', exige: 'sardinha' },
+  camarao:    { t: 284, n: 'Camarão cozido',               g: 'P', un: ['colher de sopa cheia', 25],  passo: 10, min: 80,  max: 250, tags: ['peixe'], al: 'crustaceo marisco', exige: 'camarao crustaceo marisco' },
+  charque:    { t: 338, n: 'Charque cozido (dessalgado)',  g: 'P', un: ['pedaço médio', 50],          passo: 10, min: 60,  max: 150, tags: ['carne'], al: 'carne seca jaba', exige: 'charque seca jaba' },
+  porco:      { t: 432, n: 'Lombo de porco assado',        g: 'P', un: ['fatia média', 80],           passo: 10, min: 60,  max: 220, tags: ['carne'], al: 'carne porco suina', exige: 'porco lombo suina' },
+  figado:     { t: 356, n: 'Fígado bovino grelhado',       g: 'P', un: ['bife médio', 100],           passo: 10, min: 60,  max: 150, tags: ['carne'], al: 'carne', exige: 'figado' },
   ovo:        { t: 488, n: 'Ovo cozido ou mexido',         g: 'P', un: ['unidade', 50],               passo: 'un', min: 1, max: 4, tags: ['ovo'] },
   clara:      { t: 486, n: 'Clara de ovo',                 g: 'P', un: ['unidade', 33],               passo: 'un', min: 1, max: 6, tags: ['ovo'], al: 'ovo cozido' },
   leite_po:   { t: 456, n: 'Leite em pó desnatado',        g: 'P', un: ['colher de sopa', 10],        passo: 5,  min: 10,  max: 50, tags: ['lactose'], al: 'leite' },
   iogurte:    { t: 449, n: 'Iogurte natural desnatado',    g: 'P', un: ['pote', 170],                 passo: 'un', min: 1, max: 2, tags: ['lactose'] },
+  whey:       { v: [352, 78.1, 6.3, 1.6], n: 'Whey protein', g: 'P', un: ['dose', 30],                 passo: 5,  min: 15,  max: 45, tags: ['lactose'], al: 'proteina po suplemento', exige: 'whey proteina suplemento' }, // USDA FDC 173180; varia com a marca
   tofu:       { t: 584, n: 'Tofu',                         g: 'P', un: ['fatia média', 50],           passo: 25, min: 75,  max: 300, al: 'queijo de soja', exige: 'tofu soja', exigeSempre: true, reserva: true },
   soja_beb:   { t: 582, n: 'Bebida de soja sem açúcar',    g: 'P', un: ['copo', 200],                 passo: 'un', min: 1, max: 2, al: 'leite de soja', exige: 'soja', exigeSempre: true, reserva: true },
   queijo:     { t: 461, n: 'Queijo minas frescal',         g: 'G', un: ['fatia', 30],                 passo: 'un', min: 1, max: 3, tags: ['lactose'], al: 'queijo' },
+  mussarela:  { t: 463, n: 'Queijo mussarela',             g: 'G', un: ['fatia', 20],                 passo: 'un', min: 1, max: 4, tags: ['lactose'], al: 'queijo mucarela prato', exige: 'mussarela mucarela prato' },
+  ricota:     { t: 469, n: 'Ricota',                       g: 'G', un: ['fatia', 40],                 passo: 'un', min: 1, max: 3, tags: ['lactose'], al: 'queijo', exige: 'ricota' },
   requeijao:  { t: 468, n: 'Requeijão cremoso',            g: 'G', un: ['colher de sopa', 15],        passo: 5,  min: 10,  max: 60, tags: ['lactose'] },
   azeite:     { t: 260, n: 'Azeite de oliva',              g: 'G', un: ['colher de sopa', 8],         passo: 2,  min: 0,   max: 24 },
   manteiga:   { t: 261, n: 'Manteiga',                     g: 'G', un: ['colher de chá', 5],          passo: 'un', min: 0, max: 3, tags: ['lactose'] },
@@ -46,12 +59,18 @@ const ALIM = {
   abacate:    { t: 163, n: 'Abacate',                      g: 'G', un: ['colher de sopa', 30],        passo: 15, min: 30,  max: 150 },
   feijao:     { t: 561, n: 'Feijão carioca',               g: 'L', un: ['concha média', 100],         passo: 20, min: 60,  max: 160 },
   feijao_preto:{ t: 567, n: 'Feijão preto',                g: 'L', un: ['concha média', 100],         passo: 20, min: 60,  max: 160 },
+  feijao_corda:{ t: 563, n: 'Feijão-de-corda cozido',      g: 'L', un: ['concha média', 100],         passo: 20, min: 60,  max: 160, al: 'feijao verde macassar fradinho caupi', exige: 'corda verde macassar fradinho caupi' },
   lentilha:   { t: 577, n: 'Lentilha cozida',              g: 'L', un: ['concha média', 100],         passo: 20, min: 60,  max: 160 },
   banana:     { t: 182, n: 'Banana-prata',                 g: 'F', un: ['unidade', 70],               passo: 'un', min: 1, max: 2, al: 'banana fruta' },
   mamao:      { t: 225, n: 'Mamão',                        g: 'F', un: ['fatia média', 150],          passo: 'un', min: 1, max: 2, al: 'mamao papaia fruta' },
   maca:       { t: 222, n: 'Maçã',                         g: 'F', un: ['unidade', 130],              passo: 'un', min: 1, max: 2, al: 'maca fruta' },
   laranja:    { t: 208, n: 'Laranja',                      g: 'F', un: ['unidade', 150],              passo: 'un', min: 1, max: 2, al: 'laranja fruta' },
   melancia:   { t: 235, n: 'Melancia',                     g: 'F', un: ['fatia média', 200],          passo: 'un', min: 1, max: 2, al: 'melancia fruta' },
+  manga:      { t: 231, n: 'Manga',                        g: 'F', un: ['unidade pequena', 150],      passo: 'un', min: 1, max: 2, al: 'fruta' },
+  goiaba:     { t: 200, n: 'Goiaba',                       g: 'F', un: ['unidade média', 120],        passo: 'un', min: 1, max: 2, al: 'fruta' },
+  abacaxi:    { t: 164, n: 'Abacaxi',                      g: 'F', un: ['fatia média', 100],          passo: 'un', min: 1, max: 3, al: 'fruta' },
+  melao:      { t: 236, n: 'Melão',                        g: 'F', un: ['fatia média', 200],          passo: 'un', min: 1, max: 2, al: 'fruta' },
+  tangerina:  { t: 251, n: 'Tangerina',                    g: 'F', un: ['unidade média', 130],        passo: 'un', min: 1, max: 2, al: 'mexerica ponkan bergamota fruta' },
   salada:     { t: 78,  n: 'Salada de folhas e tomate',    g: 'V', un: ['prato de sobremesa', 100],   fixo: true, livre: true, al: 'salada verdura alface' },
   legumes:    { t: 72,  n: 'Legumes refogados (abobrinha)', g: 'V', un: ['colher de servir', 100],    fixo: true, livre: true, al: 'legume' },
   brocolis:   { t: 100, n: 'Brócolis cozido',              g: 'V', un: ['ramos', 100],                fixo: true, livre: true, al: 'legume verdura' },
@@ -112,7 +131,8 @@ function refeicoesPara(n, horarios) {
 
 /* ---------- modelos de cardápio por refeição ----------
    Cada item: [alimento, papel]. Papel 'C'/'P'/'G' = quantidade calculada para bater a meta;
-   'fixo' = porção fixa (fruta, leguminosa, vegetais). Ordem = preferência (os primeiros entram primeiro). */
+   'fixo' = porção fixa (fruta, leguminosa, vegetais). Ordem = preferência (os primeiros entram primeiro).
+   so = o modelo só entra quando o aluno pede esse alimento (menos comum, mais caro ou mais salgado). */
 const DIETA_MODELOS = {
   cafe: [
     { n: 'Cuscuz com ovos',              i: [['cuscuz', 'C'], ['ovo', 'P'], ['queijo', 'G'], ['mamao', 'fixo'], ['cafe', 'fixo']] },
@@ -124,6 +144,10 @@ const DIETA_MODELOS = {
     { n: 'Pão com queijo e iogurte',     i: [['pao', 'C'], ['iogurte', 'P'], ['queijo', 'G'], ['laranja', 'fixo'], ['cafe', 'fixo']] },
     { n: 'Macaxeira com ovos',           i: [['macaxeira', 'C'], ['ovo', 'P'], ['manteiga', 'G'], ['cafe', 'fixo']] },
     { n: 'Inhame com ovos',              i: [['inhame', 'C'], ['ovo', 'P'], ['queijo', 'G'], ['cafe', 'fixo']] },
+    { n: 'Pão integral com ovos',        i: [['pao_int', 'C'], ['ovo', 'P'], ['requeijao', 'G'], ['mamao', 'fixo'], ['cafe', 'fixo']] },
+    { n: 'Banana-da-terra com ovos',     i: [['banana_terra', 'C'], ['ovo', 'P'], ['queijo', 'G'], ['cafe', 'fixo']] },
+    { n: 'Pão com ovos e mussarela',     so: 'mussarela', i: [['pao', 'C'], ['ovo', 'P'], ['mussarela', 'G'], ['mamao', 'fixo'], ['cafe', 'fixo']] },
+    { n: 'Pão integral com ovos e ricota', so: 'ricota', i: [['pao_int', 'C'], ['ovo', 'P'], ['ricota', 'G'], ['mamao', 'fixo'], ['cafe', 'fixo']] },
     { n: 'Tapioca com frango',           i: [['goma', 'C'], ['frango_desf', 'P'], ['requeijao', 'G'], ['mamao', 'fixo'], ['cafe', 'fixo']] }
   ],
   lanche1: [
@@ -143,6 +167,16 @@ const DIETA_MODELOS = {
     { n: 'Arroz, feijão e peixe',        i: [['arroz', 'C'], ['peixe', 'P'], ['azeite', 'G'], ['feijao', 'fixo'], ['salada', 'fixo']] },
     { n: 'Batata-doce com frango e feijão', i: [['batata_doce', 'C'], ['frango', 'P'], ['azeite', 'G'], ['feijao', 'fixo'], ['legumes', 'fixo']] },
     { n: 'Inhame com patinho e feijão',  i: [['inhame', 'C'], ['patinho', 'P'], ['azeite', 'G'], ['feijao', 'fixo'], ['salada', 'fixo']] },
+    { n: 'Arroz, feijão-de-corda e carne', i: [['arroz', 'C'], ['patinho', 'P'], ['azeite', 'G'], ['feijao_corda', 'fixo'], ['salada', 'fixo']] },
+    { n: 'Macaxeira, feijão-de-corda e frango', i: [['macaxeira', 'C'], ['frango', 'P'], ['azeite', 'G'], ['feijao_corda', 'fixo'], ['salada', 'fixo']] },
+    { n: 'Macarrão com carne moída',     i: [['macarrao', 'C'], ['carne_moida', 'P'], ['azeite', 'G'], ['salada', 'fixo']] },
+    { n: 'Arroz, feijão e sobrecoxa',    i: [['arroz', 'C'], ['sobrecoxa', 'P'], ['azeite', 'G'], ['feijao', 'fixo'], ['salada', 'fixo']] },
+    { n: 'Arroz, feijão, frango e batata', i: [['arroz', 'C'], ['frango', 'P'], ['azeite', 'G'], ['feijao', 'fixo'], ['batata', 'fixo'], ['salada', 'fixo']] },
+    { n: 'Arroz, feijão e lombo de porco', so: 'porco', i: [['arroz', 'C'], ['porco', 'P'], ['azeite', 'G'], ['feijao', 'fixo'], ['salada', 'fixo']] },
+    { n: 'Arroz, feijão e fígado',       so: 'figado', i: [['arroz', 'C'], ['figado', 'P'], ['azeite', 'G'], ['feijao', 'fixo'], ['salada', 'fixo']] },
+    { n: 'Arroz, feijão e sardinha',     so: 'sardinha', i: [['arroz', 'C'], ['sardinha', 'P'], ['azeite', 'G'], ['feijao', 'fixo'], ['salada', 'fixo']] },
+    { n: 'Arroz com camarão e legumes',  so: 'camarao', i: [['arroz', 'C'], ['camarao', 'P'], ['azeite', 'G'], ['legumes', 'fixo']] },
+    { n: 'Macaxeira com charque e feijão-de-corda', so: 'charque', i: [['macaxeira', 'C'], ['charque', 'P'], ['azeite', 'G'], ['feijao_corda', 'fixo'], ['salada', 'fixo']] },
     { n: 'Arroz, lentilha e ovos',       i: [['arroz', 'C'], ['ovo', 'P'], ['azeite', 'G'], ['lentilha', 'fixo'], ['salada', 'fixo']] }
   ],
   lanche2: [
@@ -152,6 +186,7 @@ const DIETA_MODELOS = {
     { n: 'Tapioca com frango desfiado',  i: [['goma', 'C'], ['frango_desf', 'P'], ['requeijao', 'G']] },
     { n: 'Sanduíche de atum',            i: [['pao_int', 'C'], ['atum', 'P'], ['requeijao', 'G']] },
     { n: 'Pão com ovo',                  i: [['pao', 'C'], ['ovo', 'P'], ['requeijao', 'G']] },
+    { n: 'Whey com banana e aveia',      so: 'whey', i: [['aveia', 'C'], ['whey', 'P'], ['amendoim', 'G'], ['banana', 'fixo']] },
     { n: 'Vitamina de banana',           i: [['aveia', 'C'], ['leite_po', 'P'], ['amendoim', 'G'], ['banana', 'fixo']] }
   ],
   jantar: [
@@ -164,6 +199,12 @@ const DIETA_MODELOS = {
     { n: 'Macaxeira com frango',         i: [['macaxeira', 'C'], ['frango', 'P'], ['azeite', 'G'], ['salada', 'fixo']] },
     { n: 'Batata-doce com carne moída',  i: [['batata_doce', 'C'], ['carne_moida', 'P'], ['azeite', 'G'], ['brocolis', 'fixo']] },
     { n: 'Inhame com frango',            i: [['inhame', 'C'], ['frango', 'P'], ['azeite', 'G'], ['legumes', 'fixo']] },
+    { n: 'Macarrão com frango',          i: [['macarrao', 'C'], ['frango_desf', 'P'], ['azeite', 'G'], ['legumes', 'fixo']] },
+    { n: 'Batata com carne moída',       i: [['batata', 'C'], ['carne_moida', 'P'], ['azeite', 'G'], ['cenoura', 'fixo']] },
+    { n: 'Batata com sardinha',          so: 'sardinha', i: [['batata', 'C'], ['sardinha', 'P'], ['azeite', 'G'], ['salada', 'fixo']] },
+    { n: 'Batata-doce com lombo de porco', so: 'porco', i: [['batata_doce', 'C'], ['porco', 'P'], ['azeite', 'G'], ['legumes', 'fixo']] },
+    { n: 'Macaxeira com camarão',        so: 'camarao', i: [['macaxeira', 'C'], ['camarao', 'P'], ['azeite', 'G'], ['salada', 'fixo']] },
+    { n: 'Cuscuz com charque',           so: 'charque', i: [['cuscuz', 'C'], ['charque', 'P'], ['azeite', 'G'], ['salada', 'fixo']] },
     { n: 'Cuscuz com carne moída',       i: [['cuscuz', 'C'], ['carne_moida', 'P'], ['azeite', 'G'], ['salada', 'fixo']] }
   ],
   ceia: [
@@ -182,7 +223,8 @@ function tacoById(id) {
 }
 // valores por 100 g: {kcal, p, c, g}
 function alimVal(key) {
-  const a = ALIM[key], r = a && tacoById(a.t);
+  const a = ALIM[key]; if (a && a.v) return { kcal: a.v[0], p: a.v[1], c: a.v[2], g: a.v[3] };
+  const r = a && tacoById(a.t);
   return r ? { kcal: r[3], p: r[4], c: r[5], g: r[6] } : { kcal: 0, p: 0, c: 0, g: 0 };
 }
 function itemVal(key, gramas) {
@@ -195,6 +237,7 @@ function somaVals(list) {
 
 /* ---------- gasto e metas ---------- */
 const DIETA_OBJ = { emagrecer: { n: 'Emagrecer', aj: -20 }, manter: { n: 'Manter / recompor', aj: 0 }, ganhar: { n: 'Ganhar massa', aj: 10 } };
+const DIETA_FONTE = 'Tabela TACO 4ª ed. (NEPA-UNICAMP). Macarrão e whey: USDA FoodData Central';
 const DIETA_MACROS_PADRAO = { c: 40, p: 30, g: 30 }; // padrão do coach
 
 // TMB: Mifflin-St Jeor; com % de gordura, Katch-McArdle (370 + 21,6 × massa magra)
@@ -257,9 +300,9 @@ function casarAlim(txt, restr) {
   return _CASA[id] = r;
 }
 // separa o texto em pedidos, mantendo como o aluno escreveu (para mostrar nos avisos)
-const _INICIO = /^(?:eu |nao (?:como|gosto|curto|suporto|consumo|posso comer|posso|tolero|bebo|abro mao)\b ?|gosto\b ?|prefiro\b ?|amo\b ?|adoro\b ?|quero\b ?|como\b ?|odeio\b ?|detesto\b ?|evito\b ?|alergic[ao]s?\b ?|alergias?\b ?|intolerantes?\b ?|intolerancias?\b ?|sensibilidade\b ?|restricao\b ?|tenho\b ?|sou\b ?|doenca\b ?|muito\b ?|comer\b ?|menos\b ?|sem\b ?|com\b ?|qualquer\b ?|tipos?\b ?|aos?\b ?|as?\b ?|os?\b ?|de\b ?|d[ao]s?\b ?|e\b ?|tambem\b ?)/;
+const _INICIO = /^(?:eu |nao (?:como|gosto|curto|suporto|consumo|posso comer|posso|tolero|bebo|abro mao)\b ?|gosto\b ?|prefiro\b ?|amo\b ?|adoro\b ?|quero\b ?|como\b ?|odeio\b ?|detesto\b ?|evito\b ?|alergic[ao]s?\b ?|alergias?\b ?|intolerantes?\b ?|intolerancias?\b ?|sensibilidade\b ?|restricao\b ?|tenho\b ?|sou\b ?|doenca\b ?|muito\b ?|comer\b ?|menos\b ?|sem\b ?|com\b ?|qualquer\b ?|nenhum[ao]?\b ?|nada\b ?|tipos?\b ?|aos?\b ?|as?\b ?|os?\b ?|de\b ?|d[ao]s?\b ?|e\b ?|tambem\b ?)/;
 const _NEGA_ALERGIA = /^(?:nao(?! (?:posso|como|consumo|tolero|bebo|pode)\b)|nenhum[ao]?\b|nada\b|negativo\b|nunca\b|sem (?:alergia|intolerancia|restric|nenhum)|n\/?a$)/;
-const _NEGA_AVERSAO = /^(?:nao$|nao (?:tenho|ha|sei|possuo)\b|nenhum[ao]?\b|nada\b|sem restric|(?:de )?tudo\b|(?:eu )?(?:como|gosto) (?:de )?(?:tudo|quase tudo)\b|n\/?a$)/;
+const _NEGA_AVERSAO = /^(?:nao$|nao (?:tenho|ha|sei|possuo)\b|nenhum[ao]?(?:$| (?:alimento|comida|restric|coisa|deles))|nada$|nada (?:a|em|que|especifico)\b|sem restric|(?:de )?tudo\b|(?:eu )?(?:como|gosto) (?:de )?(?:tudo|quase tudo)\b|n\/?a$)/;
 function separarPedidos(texto, nega) {
   const orig = String(texto || '').normalize('NFC'), N = _norm(orig), O = N.length === orig.length ? orig : N, out = [];
   const pedaco = (ini, fim) => { let t = N.slice(ini, fim), m; const tira = () => { const e = /^\s*/.exec(t)[0].length; ini += e; t = t.slice(e); }; tira();
@@ -279,7 +322,7 @@ function _lerBloqueio(n, alergia) {
   if (tem(/^(lactose|laticinio|lacteo|caseina|aplv)$/) || ws.includes('leite') && !ws.includes('soja') && !ws.includes('coco') && (alergia || tem(/^(derivado|proteina)$/))) tags.push('lactose');
   if (tem(/^(gluten|celiac[ao]|trigo)$/)) tags.push('gluten');
   if (alergia && tem(/^(ovo|albumina)$/)) tags.push('ovo');
-  if (tem(/^(peixe|pescado)$/) || /frutos? do mar/.test(n)) tags.push('peixe');
+  if (tem(/^pescado$/) || alergia && ws.includes('peixe') || /frutos? do mar/.test(n)) tags.push('peixe');
   if (/carne vermelha/.test(n)) tags.push('carne');
   if (tem(/^(oleaginosa|noz|noze)$/)) keys.push('castanha', 'caju', 'amendoim');
   if (tem(/^vegan[ao]$/)) tags.push('carne', 'frango', 'peixe', 'ovo', 'lactose'); else if (tem(/^vegetarian[ao]$/)) tags.push('carne', 'frango', 'peixe');
@@ -304,8 +347,7 @@ function alimPermitido(key, restr) {
 /* ---------- preferências: alimentos que o aluno prefere ou não abre mão ----------
    texto livre do questionário ("cuscuz, macaxeira, ovos, frutas"). Entram primeiro no cardápio. */
 // pedido comum que não está na lista, mas tem um parecido: o app usa e avisa o coach
-const _PARECIDOS = [[`queijo coalho|queijo prato|queijo mussarela|queijo mucarela|mussarela|mucarela|ricota`, 'queijo'], [`carne sol|alcatra|maminha|coxao mole`, 'patinho'], [`feijao verde|feijao corda|feijao macassar|feijao fradinho`, 'feijao'],
-  [`iogurte grego`, 'iogurte'], [`galinha|galinha caipira|coxa frango|sobrecoxa|sobrecoxa frango`, 'frango'], [`banana terra|banana comprida|banana nanica|banana maca`, 'banana'], [`pasta amendoim|creme amendoim`, 'amendoim']];
+const _PARECIDOS = [[`queijo coalho|queijo manteiga`, 'queijo'], [`carne sol|alcatra|maminha|coxao mole`, 'patinho'],   [`iogurte grego`, 'iogurte'], [`galinha|galinha caipira`, 'frango'], [`banana nanica|banana maca`, 'banana'], [`pasta amendoim|creme amendoim`, 'amendoim']];
 function _parecido(txt) { const w = _palavras(txt).filter(x => !_PREPARO.has(x)).join(' '); const f = _PARECIDOS.find(([l]) => l.split('|').includes(w)); return f ? f[1] : null; }
 function lerPreferencias(texto) {
   return separarPedidos(texto, _NEGA_AVERSAO).map(p => { const par = _parecido(p.n), ws = _palavras(p.n), lat = ws.includes('laticinio') || ws.includes('leite') && ws.includes('derivado');
@@ -328,11 +370,14 @@ function dietaConflitos(plano, restr) {
   return out;
 }
 
+// modelos que valem para este aluno: os marcados com "so" entram apenas quando ele pede o alimento
+function modelosDe(refK, prefs) { return (DIETA_MODELOS[refK] || []).filter(m => !m.so || alimPreferido(m.so, prefs)); }
+function _alimsDaRef(refK, prefs) { return modelosDe(refK, prefs).flatMap(m => m.i.map(x => x[0])); }
 // troca um alimento proibido por outro do mesmo grupo
 // (só entre os alimentos usados nos modelos daquela refeição, para não sair "aveia com frango")
 function substitutoPermitido(key, restr, usados, refK, prefs) {
   if (alimPermitido(key, restr)) return key;
-  const g = ALIM[key].g, pool0 = DIETA_MODELOS[refK] ? DIETA_MODELOS[refK].flatMap(md => md.i.map(x => x[0])) : Object.keys(ALIM);
+  const g = ALIM[key].g, pool0 = DIETA_MODELOS[refK] ? _alimsDaRef(refK, prefs) : Object.keys(ALIM);
   const pool = pool0.filter(k => alimPreferido(k, prefs)).concat(pool0); // preferidos primeiro
   const serve = k => ALIM[k].g === g && !ALIM[k].livre && k !== 'cafe' && !usados.has(k) && alimPermitido(k, restr);
   // café, lanches e ceia: troca que combina com o prato (ovo → frango desfiado; leite do mingau → iogurte)
@@ -342,15 +387,15 @@ function substitutoPermitido(key, restr, usados, refK, prefs) {
   }
   return pool.find(serve) || Object.keys(ALIM).filter(k => ALIM[k].reserva).find(serve) || null;
 }
-const _COMBINA = { ovo: ['frango_desf', 'atum', 'tofu'], frango_desf: ['ovo', 'atum', 'tofu'], leite_po: ['iogurte', 'ovo', 'soja_beb'], iogurte: ['leite_po', 'ovo', 'soja_beb'] };
-const _MINGAU = new Set(['aveia', 'leite_po', 'iogurte', 'soja_beb']); // só trocam entre si
+const _COMBINA = { ovo: ['frango_desf', 'atum', 'tofu'], frango_desf: ['ovo', 'atum', 'tofu'], leite_po: ['iogurte', 'ovo', 'soja_beb'], iogurte: ['leite_po', 'ovo', 'soja_beb'], whey: ['leite_po', 'iogurte'] };
+const _MINGAU = new Set(['aveia', 'leite_po', 'iogurte', 'soja_beb', 'whey']); // só trocam entre si
 
 /* ---------- nome da opção: sempre de acordo com os alimentos que estão nela ---------- */
-const _CURTO = { arroz: 'arroz', arroz_int: 'arroz integral', pao_int: 'pão integral', goma: 'tapioca', aveia: 'aveia', frango: 'frango', frango_desf: 'frango desfiado', patinho: 'patinho', carne_moida: 'carne moída', peixe: 'peixe', atum: 'atum', ovo: 'ovo', leite_po: 'leite em pó', iogurte: 'iogurte', soja_beb: 'bebida de soja', inhame: 'inhame', cuscuz: 'cuscuz', macaxeira: 'macaxeira', batata_doce: 'batata-doce', banana: 'banana' };
+const _CURTO = { arroz: 'arroz', arroz_int: 'arroz integral', pao_int: 'pão integral', goma: 'tapioca', aveia: 'aveia', frango: 'frango', frango_desf: 'frango desfiado', patinho: 'patinho', carne_moida: 'carne moída', peixe: 'peixe', atum: 'atum', ovo: 'ovo', leite_po: 'leite em pó', iogurte: 'iogurte', soja_beb: 'bebida de soja', inhame: 'inhame', cuscuz: 'cuscuz', macaxeira: 'macaxeira', batata_doce: 'batata-doce', banana: 'banana', batata: 'batata', macarrao: 'macarrão', banana_terra: 'banana-da-terra', sobrecoxa: 'sobrecoxa', sardinha: 'sardinha', camarao: 'camarão', charque: 'charque', porco: 'lombo de porco', figado: 'fígado', whey: 'whey', feijao_corda: 'feijão-de-corda' };
 function nomeCurto(k) { return _CURTO[k] || ALIM[k].n.toLowerCase(); }
 function nomeDeItens(itens) {
   const de = g => { const i = itens.find(x => x.papel !== 'fixo' && ALIM[x.k] && ALIM[x.k].g === g); return i && i.k; }, c = de('C'), p = de('P'), f = (itens.find(x => ALIM[x.k] && ALIM[x.k].g === 'F') || {}).k;
-  let n = c === 'aveia' && (p === 'ovo' || p === 'clara') ? 'panqueca de aveia' : c === 'aveia' && (p === 'leite_po' || p === 'soja_beb') ? 'mingau de aveia' : [c, p].filter(Boolean).map(nomeCurto).join(' com ') || (itens[0] ? nomeCurto(itens[0].k) : 'opção');
+  let n = c === 'aveia' && (p === 'ovo' || p === 'clara') ? 'panqueca de aveia' : c === 'aveia' && (p === 'leite_po' || p === 'soja_beb' || p === 'whey') ? 'mingau de aveia' : [c, p].filter(Boolean).map(nomeCurto).join(' com ') || (itens[0] ? nomeCurto(itens[0].k) : 'opção');
   if (f) n += (/ com /.test(n) ? ' e ' : ' com ') + nomeCurto(f);
   return n.charAt(0).toUpperCase() + n.slice(1);
 }
@@ -358,7 +403,7 @@ function nomeDeItens(itens) {
 const _FORA_LISTA = new Set(`macarrao batata sardinha camarao charque sopa lasanha tapioca`.split(' '));
 let _NOMEAVEL = null;
 function nomeFaltas(nome, itens) {
-  if (!_NOMEAVEL) _NOMEAVEL = new Set(Object.keys(ALIM).map(k => _palavras(ALIM[k].n)[0]).concat(`ovo frango carne patinho aveia tapioca castanha feijao macaxeira inhame`.split(' '), [..._FORA_LISTA]).filter(w => !_PREPARO.has(w) && !['peito', 'goma', 'bebida', 'legume'].includes(w)));
+  if (!_NOMEAVEL) _NOMEAVEL = new Set(Object.keys(ALIM).map(k => _palavras(ALIM[k].n)[0]).concat(`ovo frango carne patinho aveia tapioca castanha feijao macaxeira inhame`.split(' '), [..._FORA_LISTA]).filter(w => !_PREPARO.has(w) && !['peito', 'goma', 'bebida', 'legume', 'lombo', 'queijo'].includes(w)));
   const tem = new Set(itens.filter(i => ALIM[i.k]).flatMap(i => [..._alimPal(i.k)])), o = _norm(nome).split(/[^a-z0-9]+/).filter(Boolean).map(_singular);
   return [...new Set(o.filter(w => _NOMEAVEL.has(w) && !tem.has(w)))];
 }
@@ -408,13 +453,19 @@ function resolverRefeicao(itens, meta) {
 
 function totalRefeicao(itens) { return somaVals(itens.map(it => itemVal(it.k, it.gramas))); }
 
+// troca a fruta do modelo por uma que o aluno prefere, quando o nome da opção não cita a fruta
+function frutaPreferida(k, nome, restr, prefs) {
+  if (!prefs || !prefs.length || alimPreferido(k, prefs) || _norm(nome).includes(_palavras(ALIM[k].n)[0])) return k;
+  const l = Object.keys(ALIM).filter(x => ALIM[x].g === 'F' && alimPreferido(x, prefs) && alimPermitido(x, restr)); return l.length ? l[nome.length % l.length] : k;
+}
 // feijão acompanha o tamanho da refeição
 function _concha(kcal) { if (kcal > 850) return 160; if (kcal < 420) return 60; return 100; }
 
 /* ---------- montar uma opção a partir de um modelo ---------- */
 function montarOpcao(modelo, meta, restr, refK, prefs) {
   const usados = new Set(), itens = []; let trocou = false;
-  for (const [k0, papel] of modelo.i) {
+  for (const [kM, papel] of modelo.i) {
+    const k0 = papel === 'fixo' && ALIM[kM].g === 'F' ? frutaPreferida(kM, modelo.n, restr, prefs) : kM;
     const k = substitutoPermitido(k0, restr, usados, refK, prefs);
     if (!k) { if (papel === 'fixo') continue; return null; }
     usados.add(k); if (k !== k0 && (papel === 'C' || papel === 'P')) trocou = true;
@@ -434,10 +485,10 @@ const TROCA_PCT = 0.3, TROCA_KCAL = 40;
 const _MACRO_DO_GRUPO = { C: 'c', P: 'p', G: 'g', L: 'c', F: 'c' };
 function substituicoes(itemK, gramas, restr, limite, refK, prefs, fora) {
   const a = ALIM[itemK], m = _MACRO_DO_GRUPO[a.g]; if (!m) return [];
-  const daRef = refK && DIETA_MODELOS[refK] ? new Set(DIETA_MODELOS[refK].flatMap(md => md.i.map(x => x[0]))) : null;
+  const daRef = refK && DIETA_MODELOS[refK] ? new Set(_alimsDaRef(refK, prefs)) : null;
   const alvo = alimVal(itemK)[m] * gramas / 100; if (!alvo) return [];
   const kc = itemVal(itemK, gramas).kcal, boa = s => { if (!refK) return true; const b = ALIM[s.k], d = Math.abs(itemVal(s.k, s.gramas).kcal - kc); return (s.un != null ? s.un : s.gramas) <= b.max && (d <= kc * TROCA_PCT || d <= TROCA_KCAL); };
-  return Object.keys(ALIM).filter(k => k !== itemK && ALIM[k].g === a.g && !(fora && fora.has(familia(k))) && (!daRef || daRef.has(k) && _MINGAU.has(k) === _MINGAU.has(itemK)) && alimPermitido(k, restr)).map(k => {
+  return Object.keys(ALIM).filter(k => k !== itemK && ALIM[k].g === a.g && !(fora && fora.has(familia(k))) && (!daRef || a.g === 'F' || daRef.has(k) && _MINGAU.has(k) === _MINGAU.has(itemK)) && alimPermitido(k, restr)).map(k => {
     const v = alimVal(k)[m]; if (!v) return null;
     const b = ALIM[k]; let g = alvo / v * 100;
     if (b.passo === 'un') { const u = Math.max(1, Math.round(g / b.un[1])); return { k, gramas: Math.round(u * b.un[1]), un: u }; }
@@ -451,6 +502,7 @@ function medidaTxt(it) {
   if (a.livre) return 'à vontade';
   if (a.k === 'cafe' || it.k === 'cafe') return '1 xícara';
   if (it.un != null) { const n = it.un; const nome = a.un[0]; return `${n} ${n === 1 ? nome : plural(nome)} · ${it.gramas} g`; }
+  if (it.k === 'leite_po') return `${String(Math.round(it.gramas / 5) / 2).replace('.', ',')} ${it.gramas > 10 ? 'colheres' : 'colher'} de sopa · ${it.gramas} g (ou ${it.gramas * 10} ml de leite desnatado)`;
   const q = it.gramas / a.un[1], qr = Math.max(0.5, Math.round(q * 2) / 2), qs = q >= 0.9 && q <= 1.1 ? '1' : qr === 0.5 ? '½' : qr.toString().replace('.', ',');
   return `${qs} ${qr > 1.1 && qs !== '1' ? plural(a.un[0]) : a.un[0]} · ${it.gramas} g`;
 }
@@ -463,7 +515,7 @@ function plural(s) {
    e o que faltar ou sobrar nas outras é compensado no almoço e no jantar.
    Repetição: alimento principal do café não volta no almoço nem no jantar, e cada um aparece em no máximo 2 refeições,
    qualquer que seja a opção que o aluno escolher. Preferidos entram primeiro, dentro dessas regras. */
-const _FAMILIA = { clara: 'ovo', frango_desf: 'frango', patinho: 'carne', carne_moida: 'carne', atum: 'peixe', pao_int: 'pao', arroz_int: 'arroz', caju: 'castanha', feijao_preto: 'feijao' };
+const _FAMILIA = { clara: 'ovo', frango_desf: 'frango', patinho: 'carne', carne_moida: 'carne', atum: 'peixe', pao_int: 'pao', arroz_int: 'arroz', caju: 'castanha', feijao_preto: 'feijao', feijao_corda: 'feijao', sobrecoxa: 'frango', sardinha: 'peixe', charque: 'carne', figado: 'carne', mussarela: 'queijo' };
 function familia(k) { return _FAMILIA[k] || k; }
 const _PRINCIPAL = k => k === 'almoco' || k === 'jantar';
 // carboidrato e proteína da opção: são eles que contam para a repetição
@@ -490,11 +542,11 @@ function _fechar(metas, refs, alvos) {
 }
 
 // onde o alimento preferido é mais comum: café/lanches ou almoço/jantar
-const _DO_CAFE = new Set(`cuscuz ovo clara pao pao_int goma aveia leite_po iogurte queijo requeijao manteiga cafe banana mamao laranja soja_beb`.split(' '));
+const _DO_CAFE = new Set(`cuscuz ovo clara pao pao_int goma aveia leite_po iogurte queijo requeijao manteiga cafe banana mamao laranja soja_beb banana_terra whey mussarela ricota maca manga goiaba abacaxi melao tangerina melancia`.split(' '));
 function _ruido(seed, txt) { let h = 2166136261 ^ (seed * 7919); for (let i = 0; i < txt.length; i++) h = Math.imul(h ^ txt.charCodeAt(i), 16777619); return ((h >>> 0) % 1000) / 1000; }
 // candidatos de uma refeição: cada modelo já calculado para a parte dela
 function _candidatos(r, alvo, restr, prefs, seed) {
-  const vistos = new Set(), out = [], usa = ks => ks.forEach(x => (DIETA_MODELOS[x] || []).forEach((m, ordem) => {
+  const vistos = new Set(), out = [], usa = ks => ks.forEach(x => modelosDe(x, prefs).forEach((m, ordem) => {
     const o = montarOpcao(m, alvo, restr, x, prefs); if (!o || vistos.has(o.nome)) return; vistos.add(o.nome);
     const t = totalRefeicao(o.itens), e = q => t[q] / Math.max(alvo[q], 1) - 1;
     const pref = _prefsDe(o, prefs, r.k);
@@ -505,7 +557,13 @@ function _candidatos(r, alvo, restr, prefs, seed) {
   usa([DIETA_MODELOS[r.k] ? r.k : 'lanche2']);
   // lanches e ceia podem usar os modelos uns dos outros
   if (/lanche|ceia/.test(r.k)) usa(['lanche1', 'lanche2', 'ceia'].filter(x => x !== r.k));
-  return out;
+  return (r.opc || 1) > 1 ? _podar(out, 10) : out;
+}
+// fica com os melhores candidatos, sem perder nenhuma proteína: mantém a escolha rápida no celular
+function _podar(l, n) {
+  const nota = x => x.erro + x.x + x.ruido + x.castanha - x.pref.reduce((a, [, casa]) => a + (casa ? 24 : 2), 0), o = l.slice().sort((a, b) => nota(a) - nota(b)), fica = [], viu = new Set();
+  o.forEach(x => { const p = x.fam[1] || x.fam[0]; if (!viu.has(p)) { viu.add(p); fica.push(x); } }); o.forEach(x => { if (fica.length < n && !fica.includes(x)) fica.push(x); });
+  return fica;
 }
 // preferidos presentes na opção: [índice do pedido, está na refeição mais comum para ele]
 function _prefsDe(o, prefs, refK) { return (prefs || []).map((p, i) => { const k = p.ks.find(k => o.itens.some(it => it.k === k)); return k ? [i, refK === 'cafe' ? _DO_CAFE.has(k) : _PRINCIPAL(refK) ? !_DO_CAFE.has(k) : false] : null; }).filter(Boolean); }
@@ -519,7 +577,8 @@ function _custo(refs, esc, nPref) {
   const a = refs.findIndex(r => r.k === 'almoco'), j = refs.findIndex(r => r.k === 'jantar'); if (a >= 0 && j >= 0) F[a].forEach(x => { if (F[j].has(x)) c += 2; });
   esc.forEach((l, i) => {
     if (!l.length) return; l[0].fam.forEach(x => prim[x] = (prim[x] || 0) + 1); new Set(l.flatMap(x => x.fruta)).forEach(x => frutas[x] = (frutas[x] || 0) + 1);
-    l.forEach((x, y) => { c += x.erro + x.ruido + x.castanha + x.x; x.pref.forEach(([p, casa]) => { const v = casa ? (y ? 8 : 24) : /lanche|ceia/.test(refs[i].k) ? 8 : y ? 1 : 3; pref[p] = Math.max(pref[p] || 0, v); }); });
+    l.forEach((x, y) => { c += x.erro + x.ruido + x.castanha + x.x * (y ? 1 : 1.8); // a opção 1 é a mais comum
+      x.pref.forEach(([p, casa]) => { const v = casa ? (y ? 8 : 24) : /lanche|ceia/.test(refs[i].k) ? 8 : y ? 1 : 3; pref[p] = Math.max(pref[p] || 0, v); }); });
     const dentro = {}; l.forEach(x => x.fam.forEach(f => dentro[f] = (dentro[f] || 0) + 1)); for (const f in dentro) c += 3 * (dentro[f] - 1) * (dentro[f] - 1);
   });
   for (const x in prim) c += 9 * (prim[x] - 1); for (const x in frutas) c += 3 * (frutas[x] - 1);
@@ -551,7 +610,7 @@ function foraDasTrocas(plano, k) {
 }
 function subsDaRefeicao(plano, r, restr, prefs) {
   const o = r.opcoes[0], fora = foraDasTrocas(plano, r.k); if (!o) return [];
-  return o.itens.filter(it => it.papel !== 'fixo' && ALIM[it.k] && ALIM[it.k].g !== 'V').map(it => ({ k: it.k, gramas: it.gramas, por: substituicoes(it.k, it.gramas, restr, 3, r.k, prefs, fora) }));
+  return o.itens.filter(it => ALIM[it.k] && ALIM[it.k].g !== 'V' && (it.papel !== 'fixo' || ALIM[it.k].g === 'F')).map(it => ({ k: it.k, gramas: it.gramas, por: substituicoes(it.k, it.gramas, restr, ALIM[it.k].g === 'F' ? 5 : 3, r.k, prefs, fora) }));
 }
 
 /* ---------- gerar o plano completo ----------
@@ -607,4 +666,4 @@ function recalcOpcao(o, meta) { o.total = arred(totalRefeicao(o.itens)); o.desvi
 // "Ajustar quantidades para a meta" mantendo os alimentos escolhidos pelo coach
 function ajustarOpcao(o, meta) { const r = resolverRefeicao(o.itens.map(it => ({ k: it.k, papel: it.papel, gramas: it.gramas })), meta); o.itens = r; return recalcOpcao(o, meta); }
 
-if (typeof module !== 'undefined') module.exports = { ALIM, DIETA_REFEICOES, lerHorarios, refeicoesPara, metasDasRefeicoes, regerarRefeicao, fecharPlano, faixaDoDia, avaliaOpcao, famsOpcao, familia, DIETA_MODELOS, DIETA_OBJ, DIETA_MACROS_PADRAO, dietaTMB, dietaMetas, metaRefeicao, gerarDieta, resolverRefeicao, totalRefeicao, substituicoes, medidaTxt, lerRestricoes, alimPermitido, lerPreferencias, alimPreferido, dietaAvisos, dietaConflitos, nomeDeItens, nomeFaltas, nomeAutomatico, renomear, recalcOpcao, ajustarOpcao, alimVal, tacoById };
+if (typeof module !== 'undefined') module.exports = { ALIM, DIETA_REFEICOES, lerHorarios, refeicoesPara, metasDasRefeicoes, regerarRefeicao, fecharPlano, faixaDoDia, avaliaOpcao, famsOpcao, familia, DIETA_MODELOS, DIETA_OBJ, DIETA_MACROS_PADRAO, DIETA_FONTE, modelosDe, dietaTMB, dietaMetas, metaRefeicao, gerarDieta, resolverRefeicao, totalRefeicao, substituicoes, medidaTxt, lerRestricoes, alimPermitido, lerPreferencias, alimPreferido, dietaAvisos, dietaConflitos, nomeDeItens, nomeFaltas, nomeAutomatico, renomear, recalcOpcao, ajustarOpcao, alimVal, tacoById };

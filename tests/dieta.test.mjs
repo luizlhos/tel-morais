@@ -1,10 +1,10 @@
 // Testes do módulo de alimentação (node tests/dieta.test.mjs)
 import fs from 'node:fs'; import vm from 'node:vm'; import assert from 'node:assert/strict';
 const ctx = {}; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(new URL('../js/taco.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../js/dieta.js', import.meta.url), 'utf8') + ';this.D={gerarDieta,ALIM,tacoById,medidaTxt,dietaTMB,dietaMetas,ajustarOpcao,recalcOpcao,lerPreferencias,alimPreferido,lerRestricoes,alimPermitido,dietaAvisos,dietaConflitos,nomeFaltas,nomeDeItens,nomeAutomatico,renomear,substituicoes,itemVal,lerHorarios,refeicoesPara,regerarRefeicao,fecharPlano,faixaDoDia,avaliaOpcao,famsOpcao,familia,TACO}', ctx);
+vm.runInContext(fs.readFileSync(new URL('../js/taco.js', import.meta.url), 'utf8') + '\n' + fs.readFileSync(new URL('../js/dieta.js', import.meta.url), 'utf8') + ';this.D={gerarDieta,ALIM,tacoById,medidaTxt,dietaTMB,dietaMetas,ajustarOpcao,recalcOpcao,lerPreferencias,alimPreferido,lerRestricoes,alimPermitido,dietaAvisos,dietaConflitos,nomeFaltas,nomeDeItens,nomeAutomatico,renomear,substituicoes,itemVal,lerHorarios,refeicoesPara,regerarRefeicao,fecharPlano,faixaDoDia,avaliaOpcao,famsOpcao,familia,modelosDe,DIETA_MODELOS,TACO}', ctx);
 const D = ctx.D; let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 ok(D.TACO.length > 550, 'TACO carregada');
-for (const [k, a] of Object.entries(D.ALIM)) ok(D.tacoById(a.t), 'alimento sem dado na TACO: ' + k);
+for (const [k, a] of Object.entries(D.ALIM)) ok(a.v ? a.v.length === 4 && Math.abs(a.v[1] * 4 + a.v[2] * 4 + a.v[3] * 9 - a.v[0]) < a.v[0] * .1 : D.tacoById(a.t), 'alimento sem dado na TACO: ' + k);
 const t = D.dietaTMB({ sexo: 'M', peso: 80, altura: 178, idade: 30 }); ok(t.v === 1768 && t.metodo === 'Mifflin-St Jeor', 'Mifflin');
 ok(D.dietaTMB({ peso: 80, bf: 20 }).v === 1752, 'Katch-McArdle');
 const m = D.dietaMetas({ tmb: 1768, fator: 1.55, objetivo: 'emagrecer' });
@@ -42,16 +42,16 @@ ok(D.medidaTxt({ k: 'ovo', gramas: 100, un: 2 }) === '2 unidades · 100 g', 'med
 ok(D.medidaTxt({ k: 'salada', gramas: 100 }) === 'à vontade', 'vegetais à vontade');
 // ---- etapa 1 da revisão da dieta (2.44.0): alergias, "não gosto", pedidos, nomes e trocas
 const bloq = (av, al, tags) => { const R = D.lerRestricoes(tags || [], av, al); return Object.keys(D.ALIM).filter(k => !D.alimPermitido(k, R)).sort().join(' ') };
-const LEITE = 'iogurte leite_po manteiga queijo requeijao';
-for (const [t, e] of [['ovos', 'clara ovo'], ['Fígado, beterraba, peixe.', 'atum peixe'], ['Não gosto muito de peixe', 'atum peixe'], ['bananas', 'banana'], ['queijos', 'queijo'], ['frutas', 'banana laranja maca mamao melancia'], ['pães', 'pao pao_int'], ['macaxeira ou inhame', 'inhame macaxeira'],
-  ['leite e seus derivados', LEITE], ['leite', 'leite_po'], ['maçã', 'maca'], ['mel', ''], ['sal', ''], ['açúcar', ''], ['Nenhum.', ''], ['Como de tudo, menos fígado e ovo', 'clara ovo'], ['carne de porco', ''], ['pão integral', 'pao_int']]) ok(bloq(t, '') === e, `não gosta "${t}": ${bloq(t, '')}`);
-for (const [t, e] of [['Alergia a amendoim', 'amendoim'], ['amendoin', 'amendoim'], ['castanhas', 'caju castanha'], ['banana', 'banana'], ['laticínios', LEITE], ['alergia ao leite', LEITE], ['proteína do leite', LEITE], ['Doença celíaca', 'aveia pao pao_int'], ['Não como ovo', 'clara ovo'], ['Nenhuma', ''], ['Não tenho intolerância a lactose', ''],
-  ['Não tenho alergia, só intolerância a lactose', LEITE], ['Nenhuma alergia a lactose ou glúten', ''], ['soja', 'soja_beb tofu'], ['frutos do mar', 'atum peixe'], ['vegano', 'atum carne_moida clara frango frango_desf iogurte leite_po manteiga ovo patinho peixe queijo requeijao']]) ok(bloq('', t) === e, `alergia "${t}": ${bloq('', t)}`);
-ok(D.dietaAvisos({ alergias: 'camarão e amendoim' }, '').alergias.map(x => x.t + x.ks.length).join() === 'camarão0,amendoim1', 'alergia sem alimento no app vira aviso');
+const LEITE = 'iogurte leite_po manteiga mussarela queijo requeijao ricota whey';
+for (const [t, e] of [['ovos', 'clara ovo'], ['Fígado, beterraba, peixe.', 'atum figado peixe sardinha'], ['Não gosto muito de peixe', 'atum peixe sardinha'], ['bananas', 'banana banana_terra'], ['queijos', 'mussarela queijo ricota'], ['frutas', 'abacaxi banana goiaba laranja maca mamao manga melancia melao tangerina'], ['Nenhum tipo de crustáceos, peixe,pimentão,.', 'atum camarao peixe sardinha'], ['batata inglesa', 'batata'], ['pães', 'pao pao_int'], ['macaxeira ou inhame', 'inhame macaxeira'],
+  ['leite e seus derivados', LEITE], ['leite', 'leite_po'], ['maçã', 'maca'], ['mel', ''], ['sal', ''], ['açúcar', ''], ['Nenhum.', ''], ['Como de tudo, menos fígado e ovo', 'clara figado ovo'], ['carne de porco', 'porco'], ['pão integral', 'pao_int']]) ok(bloq(t, '') === e, `não gosta "${t}": ${bloq(t, '')}`);
+for (const [t, e] of [['Alergia a amendoim', 'amendoim'], ['amendoin', 'amendoim'], ['castanhas', 'caju castanha'], ['banana', 'banana banana_terra'], ['camarão', 'camarao'], ['laticínios', LEITE], ['alergia ao leite', LEITE], ['proteína do leite', LEITE], ['Doença celíaca', 'aveia macarrao pao pao_int'], ['Não como ovo', 'clara ovo'], ['Nenhuma', ''], ['Não tenho intolerância a lactose', ''],
+  ['Não tenho alergia, só intolerância a lactose', LEITE], ['Nenhuma alergia a lactose ou glúten', ''], ['soja', 'soja_beb tofu'], ['frutos do mar', 'atum camarao peixe sardinha'], ['vegano', 'atum camarao carne_moida charque clara figado frango frango_desf iogurte leite_po manteiga mussarela ovo patinho peixe porco queijo requeijao ricota sardinha sobrecoxa whey']]) ok(bloq('', t) === e, `alergia "${t}": ${bloq('', t)}`);
+ok(D.dietaAvisos({ alergias: 'kiwi e amendoim' }, '').alergias.map(x => x.t + x.ks.length).join() === 'kiwi0,amendoim1', 'alergia sem alimento no app vira aviso');
 // pedidos: não troca por outro alimento sem avisar
 const pede = t => { const P = D.lerPreferencias(t); return Object.keys(D.ALIM).filter(k => D.alimPreferido(k, P)).sort().join(' ') };
-for (const [t, e] of [['batata inglesa', ''], ['batata doce', 'batata_doce'], ['doce de leite', ''], ['peito de peru', ''], ['macarrão', ''], ['ovo frito', 'clara ovo'], ['café com leite', 'cafe leite_po'], ['queijo coalho', 'queijo'], ['arroz branco', 'arroz']]) ok(pede(t) === e, `pedido "${t}": ${pede(t)}`);
-const av = D.dietaAvisos({}, 'macarrão, queijo coalho, ovo'); ok(av.semAlim.join() === 'macarrão' && av.parecidos.length === 1 && av.parecidos[0].k === 'queijo', 'avisa o que não tem e o que trocou por parecido');
+for (const [t, e] of [['batata inglesa', 'batata'], ['batata', 'batata'], ['macarrão', 'macarrao'], ['feijão de corda', 'feijao_corda'], ['whey', 'whey'], ['queijo prato', 'mussarela'], ['carne de porco', 'porco'], ['banana comprida', 'banana_terra'], ['batata doce', 'batata_doce'], ['doce de leite', ''], ['peito de peru', ''], ['ovo frito', 'clara ovo'], ['café com leite', 'cafe leite_po'], ['queijo coalho', 'queijo'], ['arroz branco', 'arroz']]) ok(pede(t) === e, `pedido "${t}": ${pede(t)}`);
+const av = D.dietaAvisos({}, 'chocolate, queijo coalho, ovo'); ok(av.semAlim.join() === 'chocolate' && av.parecidos.length === 1 && av.parecidos[0].k === 'queijo', 'avisa o que não tem e o que trocou por parecido');
 // em vários perfis e restrições: nada proibido, nome de acordo, nenhuma refeição vazia, trocas parecidas
 for (const R of [{}, { alergias: 'amendoim, castanhas' }, { alergias: 'lactose' }, { alergias: 'glúten' }, { alergias: 'lactose e glúten' }, { tags: ['carne', 'frango', 'peixe', 'ovo', 'lactose'] }, { aversoes: 'ovos, bananas' }])
   for (const [sexo, peso, fator, objetivo] of [['F', 48, 1.2, 'emagrecer'], ['F', 70, 1.375, 'manter'], ['M', 80, 1.55, 'emagrecer'], ['M', 100, 1.725, 'ganhar']]) for (const seed of [0, 1, 2]) {
@@ -91,4 +91,13 @@ ok(nomesJ.size > 1, '"gerar de novo" varia');
 const ln = g.refeicoes.find(r => r.k === 'lanche2').opcoes[0]; ln.itens[0].gramas += 60; D.recalcOpcao(ln, g.refeicoes.find(r => r.k === 'lanche2').meta); const f0 = D.faixaDoDia(g).kcal[1]; D.fecharPlano(g, LR, []); const f1 = D.faixaDoDia(g);
 ok(f1.kcal[1] < f0 && f1.kcal[0] >= g.metas.kcal * .94 && f1.kcal[1] <= g.metas.kcal * 1.06, 'fechar o dia compensa no almoço e no jantar: ' + f1.kcal);
 ok(!D.avaliaOpcao({ total: { kcal: 500, p: 20, c: 60, g: 15 } }, { kcal: 500, p: 40, c: 60, g: 15 }).ok, '"dentro da meta" olha a proteína');
+// ---- etapa 3 (2.46.0): mais alimentos
+for (const [k, l] of Object.entries(D.DIETA_MODELOS)) for (const m of l) { ok(m.i.every(([x]) => D.ALIM[x]), 'alimento do modelo existe: ' + m.n); ok(!D.nomeFaltas(m.n, m.i.map(([x]) => ({ k: x }))).length, 'nome do modelo bate com os itens: ' + m.n); }
+const base3 = { sexo: 'M', peso: 80, altura: 178, idade: 30, fator: 1.55, objetivo: 'emagrecer', refeicoes: D.refeicoesPara(4, {}) }, tem = (p, k) => p.refeicoes.some(r => r.opcoes.some(o => o.itens.some(i => i.k === k)));
+const SO = ['porco', 'figado', 'camarao', 'charque', 'sardinha', 'whey', 'mussarela', 'ricota'];
+for (const pref of ['', 'frango, arroz', 'frutas']) { const q = D.gerarDieta({ ...base3, preferencias: pref }); ok(SO.every(k => !tem(q, k)) && q.refeicoes.every(r => r.subs.every(x => x.por.every(y => !SO.includes(y.k)))), 'alimento "só se pedir" não aparece sozinho: ' + pref); }
+for (const [t, k] of [['whey', 'whey'], ['feijão de corda', 'feijao_corda'], ['macarrão', 'macarrao'], ['batata inglesa', 'batata'], ['sardinha', 'sardinha'], ['charque', 'charque'], ['carne de porco', 'porco'], ['camarão', 'camarao'], ['fígado', 'figado'], ['banana comprida', 'banana_terra'], ['mussarela', 'mussarela'], ['manga', 'manga'], ['sobrecoxa', 'sobrecoxa']]) ok(tem(D.gerarDieta({ ...base3, preferencias: t }), k), `pedido "${t}" entra no cardápio`);
+ok(!tem(D.gerarDieta({ ...base3, preferencias: 'camarão, whey', restricoes: { tags: [], aversoes: '', alergias: 'crustáceos, lactose' } }), 'camarao'), 'alergia vale mais que o pedido');
+const fr = D.gerarDieta(base3).refeicoes.flatMap(r => r.subs).find(x => D.ALIM[x.k].g === 'F'); ok(fr && fr.por.length >= 3 && fr.por.every(x => D.ALIM[x.k].g === 'F'), 'fruta tem troca por outras frutas');
+ok(D.medidaTxt({ k: 'leite_po', gramas: 25 }) === '2,5 colheres de sopa · 25 g (ou 250 ml de leite desnatado)', 'leite em pó mostra o equivalente em leite');
 console.log(`dieta OK — ${n} verificações`);
