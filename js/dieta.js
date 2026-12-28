@@ -4,7 +4,7 @@
    meal_composer (quantidades a partir de metas de macros, com limites), Fitness-Tools (metas divididas entre refeições).
    Valores dos alimentos: js/taco.js (TACO 4ª ed., NEPA-UNICAMP). Funções puras: funcionam no app e no Node (testes). */
 
-const DIETA_V = 2; // 2: alergias em campo próprio e leitura nova de restrições (2.44.0)
+const DIETA_V = 3; // 2: alergias em campo próprio (2.44.0) · 3: cálculo do dia e refeições do questionário (2.45.0)
 
 /* ---------- alimentos usados no cardápio (id TACO + medida caseira aproximada) ----------
    g  = grupo para substituições: C (carboidrato), P (proteína), G (gordura), F (fruta), L (leguminosa), V (vegetais)
@@ -19,7 +19,7 @@ const ALIM = {
   cuscuz:     { t: 533, n: 'Cuscuz de milho',              g: 'C', un: ['fatia média', 100],          passo: 20, min: 60,  max: 300, al: 'cuscuz flocao milho', exige: 'cuscuz flocao' },
   macaxeira:  { t: 129, n: 'Macaxeira cozida',             g: 'C', un: ['pedaço médio', 100],         passo: 20, min: 60,  max: 300, al: 'mandioca aipim macacheira' },
   batata_doce:{ t: 88,  n: 'Batata-doce cozida',           g: 'C', un: ['unidade média', 150],        passo: 25, min: 75,  max: 350, exige: 'doce' },
-  inhame:     { t: 102, n: 'Cará/inhame cozido',           g: 'C', un: ['pedaço médio', 100],         passo: 20, min: 60,  max: 300, al: 'inhame cara' },
+  inhame:     { t: 102, n: 'Cará/inhame cozido',           g: 'C', un: ['pedaço médio', 100],         passo: 20, min: 60,  max: 350, al: 'inhame cara' },
   pao:        { t: 53,  n: 'Pão francês',                  g: 'C', un: ['unidade', 50],               passo: 'un', min: 1, max: 3, tags: ['gluten'], al: 'pao carioquinha cacetinho' },
   pao_int:    { t: 52,  n: 'Pão de forma integral',        g: 'C', un: ['fatia', 25],                 passo: 'un', min: 1, max: 4, tags: ['gluten'], al: 'pao integral' },
   goma:       { t: 124, n: 'Goma de tapioca',              g: 'C', un: ['colher de sopa', 20],        passo: 10, min: 30,  max: 120, al: 'tapioca beiju' },
@@ -29,7 +29,7 @@ const ALIM = {
   patinho:    { t: 377, n: 'Patinho grelhado',             g: 'P', un: ['bife médio', 100],           passo: 10, min: 60,  max: 220, tags: ['carne'], al: 'carne bife carne vermelha' },
   carne_moida:{ t: 326, n: 'Carne moída (acém) cozida',    g: 'P', un: ['colher de sopa cheia', 25],  passo: 10, min: 60,  max: 200, tags: ['carne'], al: 'carne carne vermelha' },
   peixe:      { t: 301, n: 'Peixe branco assado (merluza)', g: 'P', un: ['filé médio', 120],          passo: 10, min: 80,  max: 260, tags: ['peixe'], al: 'peixe tilapia pescada' },
-  atum:       { t: 277, n: 'Atum em conserva (escorrido)', g: 'P', un: ['lata pequena', 120],         passo: 10, min: 40,  max: 140, tags: ['peixe'] },
+  atum:       { t: 277, n: 'Atum em conserva (escorrido)', g: 'P', un: ['lata pequena', 120],         passo: 10, min: 40,  max: 170, tags: ['peixe'] },
   ovo:        { t: 488, n: 'Ovo cozido ou mexido',         g: 'P', un: ['unidade', 50],               passo: 'un', min: 1, max: 4, tags: ['ovo'] },
   clara:      { t: 486, n: 'Clara de ovo',                 g: 'P', un: ['unidade', 33],               passo: 'un', min: 1, max: 6, tags: ['ovo'], al: 'ovo cozido' },
   leite_po:   { t: 456, n: 'Leite em pó desnatado',        g: 'P', un: ['colher de sopa', 10],        passo: 5,  min: 10,  max: 50, tags: ['lactose'], al: 'leite' },
@@ -37,8 +37,8 @@ const ALIM = {
   tofu:       { t: 584, n: 'Tofu',                         g: 'P', un: ['fatia média', 50],           passo: 25, min: 75,  max: 300, al: 'queijo de soja', exige: 'tofu soja', exigeSempre: true, reserva: true },
   soja_beb:   { t: 582, n: 'Bebida de soja sem açúcar',    g: 'P', un: ['copo', 200],                 passo: 'un', min: 1, max: 2, al: 'leite de soja', exige: 'soja', exigeSempre: true, reserva: true },
   queijo:     { t: 461, n: 'Queijo minas frescal',         g: 'G', un: ['fatia', 30],                 passo: 'un', min: 1, max: 3, tags: ['lactose'], al: 'queijo' },
-  requeijao:  { t: 468, n: 'Requeijão cremoso',            g: 'G', un: ['colher de sopa', 15],        passo: 5,  min: 10,  max: 45, tags: ['lactose'] },
-  azeite:     { t: 260, n: 'Azeite de oliva',              g: 'G', un: ['colher de sopa', 8],         passo: 2,  min: 0,   max: 16 },
+  requeijao:  { t: 468, n: 'Requeijão cremoso',            g: 'G', un: ['colher de sopa', 15],        passo: 5,  min: 10,  max: 60, tags: ['lactose'] },
+  azeite:     { t: 260, n: 'Azeite de oliva',              g: 'G', un: ['colher de sopa', 8],         passo: 2,  min: 0,   max: 24 },
   manteiga:   { t: 261, n: 'Manteiga',                     g: 'G', un: ['colher de chá', 5],          passo: 'un', min: 0, max: 3, tags: ['lactose'] },
   castanha:   { t: 589, n: 'Castanha-do-pará',             g: 'G', un: ['unidade', 4],                passo: 'un', min: 1, max: 8 },
   caju:       { t: 588, n: 'Castanha-de-caju',             g: 'G', un: ['unidade', 2.5],              passo: 'un', min: 2, max: 16 },
@@ -69,6 +69,47 @@ const DIETA_REFEICOES = [
   { k: 'ceia',    n: 'Ceia',            h: '22:00', pct: 10, opc: 1 }
 ];
 
+/* Quantas refeições e em que horário: segue o questionário do aluno; o coach pode mudar.
+   Com menos de 3 as porções passam do limite e o dia não fecha, então o mínimo é 3. */
+const REF_MIN = 3, REF_MAX = 6;
+const _REF_ORDEM = DIETA_REFEICOES.map(r => r.k);
+const _REF_PESO = { cafe: 22, lanche1: 10, almoco: 32, lanche2: 12, jantar: 24, ceia: 10 };
+// proteína em relação às calorias da refeição: menos nos lanches e na ceia, mais no almoço e no jantar
+const _REF_PROT = { cafe: 0.85, lanche1: 0.75, almoco: 1.2, lanche2: 0.75, jantar: 1.2, ceia: 0.75 };
+function _hm(min) { return String(Math.floor(min / 60) % 24).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
+function _min(h) { const m = /^(\d{1,2}):?(\d{2})?/.exec(String(h || '')); return m ? +m[1] * 60 + (+m[2] || 0) : null; }
+// "7h30 café, 12h almoço, 16:30 lanche, 20h jantar" → {cafe:'07:30', almoco:'12:00', lanche2:'16:30', jantar:'20:00'}
+function lerHorarios(texto) {
+  const N = String(texto || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), T = [];
+  const re = /(\d{1,2})\s*(?:h(?:oras|rs|s)?\b|h(?=\d)|:)\s*(\d{2})?(?!\d)|\b(\d{3,4})\b|\b(\d{1,2})\b|(cafe|desjejum|almoco|lanche|jantar?|ceia)/g;
+  for (const m of N.matchAll(re)) {
+    if (m[5]) { const l = m[5] === 'desjejum' ? 'cafe' : /^janta/.test(m[5]) ? 'jantar' : m[5]; T.push({ l, manha: /^lanche\s+da\s+manha/.test(N.slice(m.index)) }); continue; }
+    const h = m[3] ? Math.floor(+m[3] / 100) : +(m[1] || m[4]), mi = m[3] ? +m[3] % 100 : +(m[2] || 0);
+    if (h <= 23 && mi < 60) T.push({ h: (h < 4 ? h + 24 : h) * 60 + mi });
+  }
+  const pares = [], antes = T.length && T[0].l != null; // rótulo antes ("Café 7h") ou depois da hora ("7h café")
+  T.forEach((t, i) => { if (t.h == null) return; const v = antes ? T[i - 1] : T[i + 1]; pares.push({ h: t.h, l: v && v.l || null, manha: v && v.manha }); });
+  const out = {}, janela = h => h < 570 ? 'cafe' : h < 690 ? 'lanche1' : h < 870 ? 'almoco' : h < 1080 ? 'lanche2' : h < 1260 ? 'jantar' : 'ceia';
+  pares.forEach(x => { const k = x.l === 'lanche' ? (x.manha || x.h < 720 ? 'lanche1' : x.h < 1230 ? 'lanche2' : 'ceia') : x.l || janela(x.h); if (!out[k]) out[k] = x.h; });
+  let ant = -1; const ok = {}; _REF_ORDEM.forEach(k => { if (out[k] != null && out[k] > ant) { ok[k] = _hm(out[k]); ant = out[k]; } });
+  return ok;
+}
+// percentuais que somam 100 para as refeições escolhidas
+function _pcts(ks) {
+  if (ks.length === 6) return DIETA_REFEICOES.map(r => r.pct);
+  const t = ks.reduce((a, k) => a + _REF_PESO[k], 0), l = ks.map(k => Math.round(_REF_PESO[k] / t * 100)), i = Math.max(ks.indexOf('almoco'), 0);
+  l[i] += 100 - l.reduce((a, b) => a + b, 0); return l;
+}
+function refeicoesPara(n, horarios) {
+  const H = horarios || {}, sabe = Object.keys(H), q = Math.min(REF_MAX, Math.max(REF_MIN, Math.round(+n) || REF_MAX));
+  let ks = sabe;
+  if (sabe.length !== q || !(H.almoco || H.jantar)) ks = ['almoco', 'jantar', 'cafe'].concat(['lanche2', 'lanche1', 'ceia'].sort((a, b) => (b in H) - (a in H))).slice(0, q);
+  ks = _REF_ORDEM.filter(k => ks.includes(k)); const pct = _pcts(ks);
+  const hs = ks.map(k => H[k] ? _min(H[k]) : null), pad = ks.map(k => _min(DIETA_REFEICOES.find(r => r.k === k).h));
+  hs.forEach((h, i) => { if (h != null) return; const a = i ? hs[i - 1] : 0, b = hs.slice(i + 1).find(x => x != null) ?? 1440; hs[i] = pad[i] >= a + 60 && pad[i] <= b - 60 || !i ? Math.min(pad[i], Math.max(b - 60, 0)) : Math.round((a + b) / 2 / 15) * 15; });
+  return ks.map((k, i) => Object.assign({}, DIETA_REFEICOES.find(r => r.k === k), { h: _hm(hs[i]), pct: pct[i] }));
+}
+
 /* ---------- modelos de cardápio por refeição ----------
    Cada item: [alimento, papel]. Papel 'C'/'P'/'G' = quantidade calculada para bater a meta;
    'fixo' = porção fixa (fruta, leguminosa, vegetais). Ordem = preferência (os primeiros entram primeiro). */
@@ -76,38 +117,60 @@ const DIETA_MODELOS = {
   cafe: [
     { n: 'Cuscuz com ovos',              i: [['cuscuz', 'C'], ['ovo', 'P'], ['queijo', 'G'], ['mamao', 'fixo'], ['cafe', 'fixo']] },
     { n: 'Pão com ovos e banana',        i: [['pao', 'C'], ['ovo', 'P'], ['manteiga', 'G'], ['banana', 'fixo'], ['cafe', 'fixo']] },
-    { n: 'Tapioca com frango',           i: [['goma', 'C'], ['frango_desf', 'P'], ['requeijao', 'G'], ['mamao', 'fixo'], ['cafe', 'fixo']] },
-    { n: 'Mingau de aveia com banana',   i: [['aveia', 'C'], ['leite_po', 'P'], ['castanha', 'G'], ['banana', 'fixo']] },
-    { n: 'Macaxeira com ovos',           i: [['macaxeira', 'C'], ['ovo', 'P'], ['manteiga', 'G'], ['cafe', 'fixo']] }
+    { n: 'Tapioca com ovos e queijo',    i: [['goma', 'C'], ['ovo', 'P'], ['queijo', 'G'], ['laranja', 'fixo'], ['cafe', 'fixo']] },
+    { n: 'Cuscuz com leite e queijo',    i: [['cuscuz', 'C'], ['leite_po', 'P'], ['queijo', 'G'], ['cafe', 'fixo']] },
+    { n: 'Mingau de aveia com banana',   i: [['aveia', 'C'], ['leite_po', 'P'], ['amendoim', 'G'], ['banana', 'fixo']] },
+    { n: 'Tapioca com queijo e iogurte', i: [['goma', 'C'], ['iogurte', 'P'], ['queijo', 'G'], ['mamao', 'fixo'], ['cafe', 'fixo']] },
+    { n: 'Pão com queijo e iogurte',     i: [['pao', 'C'], ['iogurte', 'P'], ['queijo', 'G'], ['laranja', 'fixo'], ['cafe', 'fixo']] },
+    { n: 'Macaxeira com ovos',           i: [['macaxeira', 'C'], ['ovo', 'P'], ['manteiga', 'G'], ['cafe', 'fixo']] },
+    { n: 'Inhame com ovos',              i: [['inhame', 'C'], ['ovo', 'P'], ['queijo', 'G'], ['cafe', 'fixo']] },
+    { n: 'Tapioca com frango',           i: [['goma', 'C'], ['frango_desf', 'P'], ['requeijao', 'G'], ['mamao', 'fixo'], ['cafe', 'fixo']] }
   ],
   lanche1: [
-    { n: 'Vitamina de banana com aveia', i: [['aveia', 'C'], ['leite_po', 'P'], ['castanha', 'G'], ['banana', 'fixo']] },
+    { n: 'Vitamina de banana com aveia', i: [['aveia', 'C'], ['leite_po', 'P'], ['amendoim', 'G'], ['banana', 'fixo']] },
     { n: 'Fruta com iogurte e castanhas', i: [['aveia', 'C'], ['iogurte', 'P'], ['caju', 'G'], ['maca', 'fixo']] },
-    { n: 'Pão integral com ovo',         i: [['pao_int', 'C'], ['ovo', 'P'], ['abacate', 'G']] }
+    { n: 'Pão integral com ovo',         i: [['pao_int', 'C'], ['ovo', 'P'], ['abacate', 'G']] },
+    { n: 'Iogurte com aveia e mamão',    i: [['aveia', 'C'], ['iogurte', 'P'], ['amendoim', 'G'], ['mamao', 'fixo']] },
+    { n: 'Pão integral com atum',        i: [['pao_int', 'C'], ['atum', 'P'], ['requeijao', 'G']] },
+    { n: 'Iogurte com fruta e castanhas', i: [['iogurte', 'P'], ['caju', 'G'], ['banana', 'fixo']] }
   ],
   almoco: [
     { n: 'Arroz, feijão e frango',       i: [['arroz', 'C'], ['frango', 'P'], ['azeite', 'G'], ['feijao', 'fixo'], ['salada', 'fixo']] },
     { n: 'Macaxeira com patinho',        i: [['macaxeira', 'C'], ['patinho', 'P'], ['azeite', 'G'], ['legumes', 'fixo']] },
     { n: 'Peixe com batata-doce',        i: [['batata_doce', 'C'], ['peixe', 'P'], ['azeite', 'G'], ['feijao', 'fixo'], ['salada', 'fixo']] },
     { n: 'Arroz integral, feijão preto e carne', i: [['arroz_int', 'C'], ['patinho', 'P'], ['azeite', 'G'], ['feijao_preto', 'fixo'], ['brocolis', 'fixo']] },
+    { n: 'Arroz, feijão e carne moída',  i: [['arroz', 'C'], ['carne_moida', 'P'], ['azeite', 'G'], ['feijao', 'fixo'], ['salada', 'fixo']] },
+    { n: 'Arroz, feijão e peixe',        i: [['arroz', 'C'], ['peixe', 'P'], ['azeite', 'G'], ['feijao', 'fixo'], ['salada', 'fixo']] },
+    { n: 'Batata-doce com frango e feijão', i: [['batata_doce', 'C'], ['frango', 'P'], ['azeite', 'G'], ['feijao', 'fixo'], ['legumes', 'fixo']] },
+    { n: 'Inhame com patinho e feijão',  i: [['inhame', 'C'], ['patinho', 'P'], ['azeite', 'G'], ['feijao', 'fixo'], ['salada', 'fixo']] },
     { n: 'Arroz, lentilha e ovos',       i: [['arroz', 'C'], ['ovo', 'P'], ['azeite', 'G'], ['lentilha', 'fixo'], ['salada', 'fixo']] }
   ],
   lanche2: [
     { n: 'Sanduíche de frango',          i: [['pao_int', 'C'], ['frango_desf', 'P'], ['requeijao', 'G']] },
     { n: 'Tapioca com ovo',              i: [['goma', 'C'], ['ovo', 'P'], ['abacate', 'G']] },
-    { n: 'Iogurte com aveia e fruta',    i: [['aveia', 'C'], ['iogurte', 'P'], ['castanha', 'G'], ['banana', 'fixo']] }
+    { n: 'Iogurte com aveia e fruta',    i: [['aveia', 'C'], ['iogurte', 'P'], ['amendoim', 'G'], ['banana', 'fixo']] },
+    { n: 'Tapioca com frango desfiado',  i: [['goma', 'C'], ['frango_desf', 'P'], ['requeijao', 'G']] },
+    { n: 'Sanduíche de atum',            i: [['pao_int', 'C'], ['atum', 'P'], ['requeijao', 'G']] },
+    { n: 'Pão com ovo',                  i: [['pao', 'C'], ['ovo', 'P'], ['requeijao', 'G']] },
+    { n: 'Vitamina de banana',           i: [['aveia', 'C'], ['leite_po', 'P'], ['amendoim', 'G'], ['banana', 'fixo']] }
   ],
   jantar: [
     { n: 'Cuscuz com frango',            i: [['cuscuz', 'C'], ['frango', 'P'], ['azeite', 'G'], ['salada', 'fixo']] },
     { n: 'Batata-doce com ovos e legumes', i: [['batata_doce', 'C'], ['ovo', 'P'], ['azeite', 'G'], ['cenoura', 'fixo']] },
     { n: 'Macaxeira com carne moída',    i: [['macaxeira', 'C'], ['carne_moida', 'P'], ['azeite', 'G'], ['salada', 'fixo']] },
     { n: 'Arroz com peixe e legumes',    i: [['arroz', 'C'], ['peixe', 'P'], ['azeite', 'G'], ['legumes', 'fixo']] },
-    { n: 'Inhame com atum',              i: [['inhame', 'C'], ['atum', 'P'], ['azeite', 'G'], ['salada', 'fixo']] }
+    { n: 'Inhame com atum',              i: [['inhame', 'C'], ['atum', 'P'], ['azeite', 'G'], ['salada', 'fixo']] },
+    { n: 'Arroz com frango e legumes',   i: [['arroz', 'C'], ['frango', 'P'], ['azeite', 'G'], ['cenoura', 'fixo']] },
+    { n: 'Macaxeira com frango',         i: [['macaxeira', 'C'], ['frango', 'P'], ['azeite', 'G'], ['salada', 'fixo']] },
+    { n: 'Batata-doce com carne moída',  i: [['batata_doce', 'C'], ['carne_moida', 'P'], ['azeite', 'G'], ['brocolis', 'fixo']] },
+    { n: 'Inhame com frango',            i: [['inhame', 'C'], ['frango', 'P'], ['azeite', 'G'], ['legumes', 'fixo']] },
+    { n: 'Cuscuz com carne moída',       i: [['cuscuz', 'C'], ['carne_moida', 'P'], ['azeite', 'G'], ['salada', 'fixo']] }
   ],
   ceia: [
-    { n: 'Iogurte com aveia',            i: [['aveia', 'C'], ['iogurte', 'P'], ['castanha', 'G']] },
+    { n: 'Iogurte com aveia',            i: [['aveia', 'C'], ['iogurte', 'P'], ['caju', 'G']] },
     { n: 'Ovos com abacate',             i: [['pao_int', 'C'], ['ovo', 'P'], ['abacate', 'G']] },
-    { n: 'Mingau de aveia',              i: [['aveia', 'C'], ['leite_po', 'P'], ['amendoim', 'G']] }
+    { n: 'Mingau de aveia',              i: [['aveia', 'C'], ['leite_po', 'P'], ['amendoim', 'G']] },
+    { n: 'Iogurte com maçã',             i: [['iogurte', 'P'], ['amendoim', 'G'], ['maca', 'fixo']] }
   ]
 };
 
@@ -265,15 +328,6 @@ function dietaConflitos(plano, restr) {
   return out;
 }
 
-// quantos alimentos preferidos (e permitidos) um modelo de refeição tem
-function pontosPref(modelo, restr, prefs) { return modelo.i.filter(([k]) => alimPreferido(k, prefs) && alimPermitido(k, restr)).length; }
-// ordena os modelos: mais preferidos primeiro; dentro do mesmo nível, gira pela semente (para "gerar de novo" variar)
-function ordenarModelos(mods, seed, restr, prefs) {
-  const niveis = {};
-  mods.forEach(m => { const p = pontosPref(m, restr, prefs); (niveis[p] = niveis[p] || []).push(m); });
-  return Object.keys(niveis).map(Number).sort((a, b) => b - a).flatMap(p => { const l = niveis[p]; return l.map((m, i) => l[(i + seed) % l.length]); });
-}
-
 // troca um alimento proibido por outro do mesmo grupo
 // (só entre os alimentos usados nos modelos daquela refeição, para não sair "aveia com frango")
 function substitutoPermitido(key, restr, usados, refK, prefs) {
@@ -316,16 +370,17 @@ function renomear(o, era) { if (era) { const m = Object.values(DIETA_MODELOS).fl
    Minimiza o erro relativo de carboidrato, proteína e gordura (e calorias) com limites por alimento,
    por descida coordenada com mínimo exato em cada alimento; depois arredonda para medidas caseiras. */
 function _gramasDe(a, x) { return a.passo === 'un' ? x * a.un[1] : x; }
-function _limites(a) { return a.passo === 'un' ? [a.min, a.max] : [a.min, a.max]; }
+// refeição grande (mais de 700 kcal) aceita porção maior de carboidrato, proteína e azeite, até 60% a mais
+function _limites(a, kcal, k) { const f = kcal > 700 && (a.g === 'C' || a.g === 'P' || k === 'azeite') ? Math.min(1.6, kcal / 700) : 1, mx = a.max * f; return [a.min, a.passo === 'un' ? Math.floor(mx) : Math.floor(mx / a.passo) * a.passo]; }
 function resolverRefeicao(itens, meta) {
   const fixos = itens.filter(it => it.papel === 'fixo');
   const vars = itens.filter(it => it.papel !== 'fixo');
   const base = somaVals(fixos.map(it => itemVal(it.k, it.gramas)));
   const T = { c: Math.max(meta.c - base.c, 0), p: Math.max(meta.p - base.p, 0), g: Math.max(meta.g - base.g, 0), kcal: Math.max(meta.kcal - base.kcal, 0) };
-  const W = { c: 1 / Math.max(meta.c, 5) ** 2, p: 3 / Math.max(meta.p, 5) ** 2, g: 1 / Math.max(meta.g, 3) ** 2, kcal: 1 / Math.max(meta.kcal, 50) ** 2 };
+  const W = { c: 1 / Math.max(meta.c, 5) ** 2, p: 3 / Math.max(meta.p, 5) ** 2, g: 1 / Math.max(meta.g, 3) ** 2, kcal: 5 / Math.max(meta.kcal, 50) ** 2 }; // calorias primeiro, depois proteína
   // coeficientes por "unidade de variável" (1 unidade ou 1 g)
   const A = vars.map(it => { const a = ALIM[it.k], v = alimVal(it.k), f = (a.passo === 'un' ? a.un[1] : 1) / 100; return { c: v.c * f, p: v.p * f, g: v.g * f, kcal: v.kcal * f }; });
-  const L = vars.map(it => _limites(ALIM[it.k]));
+  const L = vars.map(it => _limites(ALIM[it.k], meta.kcal, it.k));
   let x = vars.map((it, i) => (L[i][0] + L[i][1]) / 2 * 0.5 || L[i][0]);
   const ks = ['c', 'p', 'g', 'kcal'];
   for (let iter = 0; iter < 60; iter++) {
@@ -353,6 +408,9 @@ function resolverRefeicao(itens, meta) {
 
 function totalRefeicao(itens) { return somaVals(itens.map(it => itemVal(it.k, it.gramas))); }
 
+// feijão acompanha o tamanho da refeição
+function _concha(kcal) { if (kcal > 850) return 160; if (kcal < 420) return 60; return 100; }
+
 /* ---------- montar uma opção a partir de um modelo ---------- */
 function montarOpcao(modelo, meta, restr, refK, prefs) {
   const usados = new Set(), itens = []; let trocou = false;
@@ -361,7 +419,7 @@ function montarOpcao(modelo, meta, restr, refK, prefs) {
     if (!k) { if (papel === 'fixo') continue; return null; }
     usados.add(k); if (k !== k0 && (papel === 'C' || papel === 'P')) trocou = true;
     const a = ALIM[k];
-    itens.push({ k, papel, gramas: papel === 'fixo' ? (a.un ? a.un[1] : 100) : 0 });
+    itens.push({ k, papel, gramas: papel !== 'fixo' ? 0 : a.g === 'L' ? _concha(meta.kcal) : a.un ? a.un[1] : 100 });
   }
   const r = resolverRefeicao(itens, meta), tot = totalRefeicao(r);
   const nome = trocou || nomeFaltas(modelo.n, r).length ? nomeDeItens(r) : modelo.n;
@@ -374,12 +432,12 @@ function arred(v) { return { kcal: Math.round(v.kcal), p: Math.round(v.p), c: Ma
    Na lista do aluno (refK) só entram trocas com calorias parecidas (até 30% ou 40 kcal de diferença) e em porção possível. */
 const TROCA_PCT = 0.3, TROCA_KCAL = 40;
 const _MACRO_DO_GRUPO = { C: 'c', P: 'p', G: 'g', L: 'c', F: 'c' };
-function substituicoes(itemK, gramas, restr, limite, refK, prefs) {
+function substituicoes(itemK, gramas, restr, limite, refK, prefs, fora) {
   const a = ALIM[itemK], m = _MACRO_DO_GRUPO[a.g]; if (!m) return [];
   const daRef = refK && DIETA_MODELOS[refK] ? new Set(DIETA_MODELOS[refK].flatMap(md => md.i.map(x => x[0]))) : null;
   const alvo = alimVal(itemK)[m] * gramas / 100; if (!alvo) return [];
   const kc = itemVal(itemK, gramas).kcal, boa = s => { if (!refK) return true; const b = ALIM[s.k], d = Math.abs(itemVal(s.k, s.gramas).kcal - kc); return (s.un != null ? s.un : s.gramas) <= b.max && (d <= kc * TROCA_PCT || d <= TROCA_KCAL); };
-  return Object.keys(ALIM).filter(k => k !== itemK && ALIM[k].g === a.g && (!daRef || daRef.has(k) && _MINGAU.has(k) === _MINGAU.has(itemK)) && alimPermitido(k, restr)).map(k => {
+  return Object.keys(ALIM).filter(k => k !== itemK && ALIM[k].g === a.g && !(fora && fora.has(familia(k))) && (!daRef || daRef.has(k) && _MINGAU.has(k) === _MINGAU.has(itemK)) && alimPermitido(k, restr)).map(k => {
     const v = alimVal(k)[m]; if (!v) return null;
     const b = ALIM[k]; let g = alvo / v * 100;
     if (b.passo === 'un') { const u = Math.max(1, Math.round(g / b.un[1])); return { k, gramas: Math.round(u * b.un[1]), un: u }; }
@@ -400,43 +458,148 @@ function plural(s) {
   return s.split(' ').map((w, i) => i === 0 || /^(média|médio|cheia|pequena)$/.test(w) ? w.replace(/ão$/, 'ões').replace(/(a|e|o|á|é|ó)$/, '$1s').replace(/r$/, 'res').replace(/l$/, 'is').replace(/^médias?$/, 'médias').replace(/^médios?$/, 'médios').replace(/^cheias?$/, 'cheias').replace(/^pequenas?$/, 'pequenas') : w).join(' ').replace(/sses/, 'ss');
 }
 
+/* ---------- o dia inteiro ----------
+   A meta que manda é a do dia. Cada refeição recebe a sua parte (menos proteína nos lanches, mais no almoço e no jantar)
+   e o que faltar ou sobrar nas outras é compensado no almoço e no jantar.
+   Repetição: alimento principal do café não volta no almoço nem no jantar, e cada um aparece em no máximo 2 refeições,
+   qualquer que seja a opção que o aluno escolher. Preferidos entram primeiro, dentro dessas regras. */
+const _FAMILIA = { clara: 'ovo', frango_desf: 'frango', patinho: 'carne', carne_moida: 'carne', atum: 'peixe', pao_int: 'pao', arroz_int: 'arroz', caju: 'castanha', feijao_preto: 'feijao' };
+function familia(k) { return _FAMILIA[k] || k; }
+const _PRINCIPAL = k => k === 'almoco' || k === 'jantar';
+// carboidrato e proteína da opção: são eles que contam para a repetição
+function famsOpcao(o) { return [...new Set(o.itens.filter(i => ALIM[i.k] && i.papel !== 'fixo' && (ALIM[i.k].g === 'C' || ALIM[i.k].g === 'P')).map(i => familia(i.k)))]; }
+function _famsRef(r) { return new Set(r.opcoes.flatMap(famsOpcao)); }
+
+// parte de cada refeição na meta do dia
+function metasDasRefeicoes(metas, refs) {
+  const tp = refs.reduce((a, r) => a + r.pct * (_REF_PROT[r.k] || 1), 0) || 1;
+  return refs.map(r => { const kcal = metas.kcal * r.pct / 100, p = metas.p * r.pct * (_REF_PROT[r.k] || 1) / tp, g = metas.g * r.pct / 100; return { kcal, p, g, c: Math.max((kcal - p * 4 - g * 9) / 4, 5) }; });
+}
+// compensa no almoço e no jantar a diferença das outras refeições (média das opções de cada uma)
+function _fechar(metas, refs, alvos) {
+  let idx = refs.map((r, i) => i).filter(i => _PRINCIPAL(refs[i].k) && refs[i].opcoes.length); if (!idx.length) idx = refs.map((r, i) => i).filter(i => refs[i].opcoes.length);
+  const t = idx.reduce((a, i) => a + refs[i].pct, 0) || 1, ini = alvos.map(a => Object.assign({}, a)), ms = ['kcal', 'p', 'c', 'g'];
+  for (let z = 0; z < 6; z++) {
+    const s = { kcal: 0, p: 0, c: 0, g: 0 }; refs.forEach(r => { if (r.opcoes.length) ms.forEach(m => s[m] += r.opcoes.reduce((a, o) => a + totalRefeicao(o.itens)[m], 0) / r.opcoes.length); });
+    idx.forEach(i => { ms.forEach(m => alvos[i][m] = Math.min(ini[i][m] * 1.4, Math.max(ini[i][m] * 0.6, alvos[i][m] + (metas[m] - s[m]) * refs[i].pct / t)));
+      // proteína que os alimentos permitidos não alcançam (ex.: vegetariano): fecha as calorias com carboidrato
+      if (z > 2 && metas.p - s.p > metas.p * 0.1) { const n = refs[i].opcoes.length, pm = refs[i].opcoes.reduce((a, o) => a + totalRefeicao(o.itens).p, 0) / n; if (pm < alvos[i].p * 0.88) { alvos[i].p = pm; alvos[i].c = Math.max((alvos[i].kcal - pm * 4 - alvos[i].g * 9) / 4, ini[i].c * 0.6); } }
+      refs[i].opcoes.forEach(o => { o.itens = resolverRefeicao(o.itens, alvos[i]); }); });
+  }
+  refs.forEach((r, i) => { r.meta = arred(alvos[i]); r.opcoes.forEach(o => recalcOpcao(o, r.meta)); });
+}
+
+// onde o alimento preferido é mais comum: café/lanches ou almoço/jantar
+const _DO_CAFE = new Set(`cuscuz ovo clara pao pao_int goma aveia leite_po iogurte queijo requeijao manteiga cafe banana mamao laranja soja_beb`.split(' '));
+function _ruido(seed, txt) { let h = 2166136261 ^ (seed * 7919); for (let i = 0; i < txt.length; i++) h = Math.imul(h ^ txt.charCodeAt(i), 16777619); return ((h >>> 0) % 1000) / 1000; }
+// candidatos de uma refeição: cada modelo já calculado para a parte dela
+function _candidatos(r, alvo, restr, prefs, seed) {
+  const vistos = new Set(), out = [], usa = ks => ks.forEach(x => (DIETA_MODELOS[x] || []).forEach((m, ordem) => {
+    const o = montarOpcao(m, alvo, restr, x, prefs); if (!o || vistos.has(o.nome)) return; vistos.add(o.nome);
+    const t = totalRefeicao(o.itens), e = q => t[q] / Math.max(alvo[q], 1) - 1;
+    const pref = _prefsDe(o, prefs, r.k);
+    out.push({ o, fam: famsOpcao(o), fruta: o.itens.filter(i => ALIM[i.k].g === 'F').map(i => i.k), pref, x: (x === r.k ? 0 : 4) + (seed ? 0 : ordem * 0.7),
+      erro: 60 * Math.max(0, Math.abs(e('kcal')) - 0.06) + 20 * Math.max(0, Math.abs(e('p')) - 0.12) + 6 * Math.max(0, Math.abs(e('g')) - 0.25) + 6 * Math.max(0, Math.abs(e('c')) - 0.25),
+      ruido: seed ? _ruido(seed, r.k + o.nome) * 12 : 0, castanha: o.itens.some(i => i.k === 'castanha' && !alimPreferido('castanha', prefs)) ? 4 : 0 });
+  }));
+  usa([DIETA_MODELOS[r.k] ? r.k : 'lanche2']);
+  // lanches e ceia podem usar os modelos uns dos outros
+  if (/lanche|ceia/.test(r.k)) usa(['lanche1', 'lanche2', 'ceia'].filter(x => x !== r.k));
+  return out;
+}
+// preferidos presentes na opção: [índice do pedido, está na refeição mais comum para ele]
+function _prefsDe(o, prefs, refK) { return (prefs || []).map((p, i) => { const k = p.ks.find(k => o.itens.some(it => it.k === k)); return k ? [i, refK === 'cafe' ? _DO_CAFE.has(k) : _PRINCIPAL(refK) ? !_DO_CAFE.has(k) : false] : null; }).filter(Boolean); }
+function _combos(n, q) { const out = []; const rec = (i, c) => { if (c.length === q) { c.forEach((f, j) => out.push([f].concat(c.filter((_, y) => y !== j)))); return; } for (let a = i; a < n; a++) rec(a + 1, c.concat(a)); }; rec(0, []); return out; }
+// quanto uma escolha para o dia foge das regras (menor é melhor)
+function _custo(refs, esc, nPref) {
+  let c = 0; const F = refs.map((r, i) => new Set(esc[i].flatMap(x => x.fam))), cont = {}, prim = {}, frutas = {}, pref = {};
+  F.forEach(f => f.forEach(x => cont[x] = (cont[x] || 0) + 1));
+  for (const x in cont) if (cont[x] > 2) c += 60 * (cont[x] - 2);
+  const cafe = F[refs.findIndex(r => r.k === 'cafe')]; if (cafe) refs.forEach((r, i) => { if (_PRINCIPAL(r.k)) F[i].forEach(x => { if (cafe.has(x)) c += 100; }); });
+  const a = refs.findIndex(r => r.k === 'almoco'), j = refs.findIndex(r => r.k === 'jantar'); if (a >= 0 && j >= 0) F[a].forEach(x => { if (F[j].has(x)) c += 2; });
+  esc.forEach((l, i) => {
+    if (!l.length) return; l[0].fam.forEach(x => prim[x] = (prim[x] || 0) + 1); new Set(l.flatMap(x => x.fruta)).forEach(x => frutas[x] = (frutas[x] || 0) + 1);
+    l.forEach((x, y) => { c += x.erro + x.ruido + x.castanha + x.x; x.pref.forEach(([p, casa]) => { const v = casa ? (y ? 8 : 24) : /lanche|ceia/.test(refs[i].k) ? 8 : y ? 1 : 3; pref[p] = Math.max(pref[p] || 0, v); }); });
+    const dentro = {}; l.forEach(x => x.fam.forEach(f => dentro[f] = (dentro[f] || 0) + 1)); for (const f in dentro) c += 3 * (dentro[f] - 1) * (dentro[f] - 1);
+  });
+  for (const x in prim) c += 9 * (prim[x] - 1); for (const x in frutas) c += 3 * (frutas[x] - 1);
+  for (let p = 0; p < nPref; p++) c -= pref[p] || -8;
+  return c;
+}
+// escolhe as opções olhando o dia todo. fixas: {k: refeição pronta} que não muda (para "gerar esta refeição de novo")
+function _escolher(refs, cands, prefs, fixas) {
+  const L = refs.map((r, i) => fixas && fixas[r.k] ? null : _combos(cands[i].length, Math.min(r.opc || 1, cands[i].length)));
+  const pega = (i, c) => c.map(x => cands[i][x]), muda = refs.map((r, i) => i).filter(i => L[i]);
+  const base = refs.map((r, i) => fixas && fixas[r.k] ? fixas[r.k].opcoes.map(o => ({ fam: famsOpcao(o), fruta: o.itens.filter(x => ALIM[x.k] && ALIM[x.k].g === 'F').map(x => x.k), pref: _prefsDe(o, prefs, r.k), erro: 0, ruido: 0, castanha: 0, x: 0 })) : []);
+  const nP = (prefs || []).length;
+  // melhora uma refeição por vez até parar de ganhar; "presa" fica parada na 1ª volta
+  const ordem = muda.slice().sort((a, b) => _PRINCIPAL(refs[b].k) - _PRINCIPAL(refs[a].k)), desce = (esc, presa) => { let c = Infinity;
+    for (let volta = 0; volta < 6; volta++) { const antes = c;
+      for (const i of ordem) { if (i === presa && !volta) continue; let b = null, bc = Infinity; for (const co of L[i]) { esc[i] = pega(i, co); const v = _custo(refs, esc, nP); if (v < bc - 1e-9) { bc = v; b = esc[i]; } } esc[i] = b || []; c = bc; }
+      if (c >= antes - 1e-9) break; }
+    return c; };
+  // parte de vários cafés da manhã diferentes, porque ele decide o que sobra para o almoço e o jantar
+  const p0 = muda.length > 1 ? Math.max(muda.indexOf(refs.findIndex(r => r.k === 'cafe')), 0) : -1, i0 = p0 >= 0 ? muda[p0] : -1, partidas = [null];
+  if (i0 >= 0) { const vistos = new Set(); L[i0].map(co => { const e = base.slice(); e[i0] = pega(i0, co); return { e, v: _custo(refs, e, 0) - e[i0].reduce((a, x, y) => a + x.pref.reduce((b, [, casa]) => b + (casa ? (y ? 8 : 24) : -15), 0), 0) }; }).sort((a, b) => a.v - b.v).forEach(x => { const n = x.e[i0][0] && x.e[i0][0].o.nome; if (partidas.length < 5 && !vistos.has(n)) { vistos.add(n); partidas.push(x.e); } }); }
+  let melhor = null, mc = Infinity;
+  partidas.forEach(ini => { const esc = (ini || base).slice(), c = desce(esc, ini ? i0 : -1); if (c < mc) { mc = c; melhor = esc; } });
+  return melhor || base;
+}
+// alimentos que não entram nas trocas desta refeição para não repetir (o do café no almoço/jantar e vice-versa)
+function foraDasTrocas(plano, k) {
+  const f = new Set(); plano.refeicoes.forEach(r => { if (r.k !== k && (k === 'cafe' && _PRINCIPAL(r.k) || _PRINCIPAL(k) && r.k === 'cafe')) _famsRef(r).forEach(x => f.add(x)); }); return f;
+}
+function subsDaRefeicao(plano, r, restr, prefs) {
+  const o = r.opcoes[0], fora = foraDasTrocas(plano, r.k); if (!o) return [];
+  return o.itens.filter(it => it.papel !== 'fixo' && ALIM[it.k] && ALIM[it.k].g !== 'V').map(it => ({ k: it.k, gramas: it.gramas, por: substituicoes(it.k, it.gramas, restr, 3, r.k, prefs, fora) }));
+}
+
 /* ---------- gerar o plano completo ----------
    dados: {sexo, peso, altura, idade, bf, fator, objetivo, ajuste, macros, refeicoes, restricoes:{tags, aversoes(texto), alergias(texto)}, preferencias(texto), seed}
-   retorna o plano no formato guardado no programa do aluno (lib.diet) */
+   refeicoes: use refeicoesPara(quantas, horários do questionário). Retorna o plano no formato guardado no programa do aluno (lib.diet) */
 function gerarDieta(dados) {
   const tmb = dietaTMB(dados); if (!tmb) return { erro: 'Faltam dados para calcular o gasto: sexo, idade, peso e altura.' };
   const metas = dietaMetas({ tmb: tmb.v, fator: dados.fator, objetivo: dados.objetivo, ajuste: dados.ajuste, macros: dados.macros });
-  const R = dados.restricoes || {}, restr = lerRestricoes(R.tags, R.aversoes, R.alergias);
-  const prefs = lerPreferencias(dados.preferencias);
-  const refs = (dados.refeicoes || DIETA_REFEICOES).map(r => Object.assign({}, r));
-  const seed = dados.seed || 0;
-  const refeicoes = refs.filter(r => r.pct > 0).map(r => {
-    const meta = metaRefeicao(metas, r.pct);
-    const mods = (DIETA_MODELOS[r.k] || DIETA_MODELOS.lanche2);
-    const ordem = ordenarModelos(mods, seed, restr, prefs);
-    const ops = [];
-    const nomes = new Set();
-    const tenta = (lista, ref, tol) => { for (const m of lista) { if (ops.length >= (r.opc || 1)) break; const o = montarOpcao(m, meta, restr, ref, prefs); if (o && o.desvio <= tol && !nomes.has(o.nome)) { nomes.add(o.nome); ops.push(o); } } };
-    // lanches e ceia têm porções pequenas: na 1ª geração, primeiro as opções dentro da meta (10%); "gerar de novo" (seed > 0) continua variando
-    if (!seed && /lanche|ceia/.test(r.k)) tenta(ordem, r.k, 10);
-    tenta(ordem, r.k, 15);
-    // lanches e ceia podem usar os modelos uns dos outros quando as restrições eliminam os próprios
-    if (ops.length < (r.opc || 1) && /lanche|ceia/.test(r.k)) ['lanche1', 'lanche2', 'ceia'].filter(x => x !== r.k).forEach(x => tenta(ordenarModelos(DIETA_MODELOS[x], 0, restr, prefs), x, 15));
-    if (!ops.length) tenta(ordem, r.k, 40);
-    // metas muito pequenas ou muitas restrições: fica com a opção mais próxima, para a refeição não sair vazia
-    if (!ops.length) { const refsOk = [r.k].concat(/lanche|ceia/.test(r.k) ? ['lanche1', 'lanche2', 'ceia'].filter(x => x !== r.k) : []);
-      const c = refsOk.flatMap(x => (DIETA_MODELOS[x] || DIETA_MODELOS.lanche2).map(m => montarOpcao(m, meta, restr, x, prefs))).filter(Boolean).sort((a, b) => a.desvio - b.desvio)[0]; if (c) ops.push(c); }
-    const s = ops[0] ? ops[0].itens.filter(it => it.papel !== 'fixo' && ALIM[it.k].g !== 'V').map(it => ({ k: it.k, gramas: it.gramas, por: substituicoes(it.k, it.gramas, restr, 3, r.k, prefs) })) : [];
-    return { k: r.k, n: r.n, h: r.h, pct: r.pct, meta: arred(meta), opcoes: ops, subs: s };
-  });
-  return {
+  const R = dados.restricoes || {}, restr = lerRestricoes(R.tags, R.aversoes, R.alergias), prefs = lerPreferencias(dados.preferencias), seed = dados.seed || 0;
+  const refs = (dados.refeicoes || DIETA_REFEICOES).filter(r => r.pct > 0).map(r => ({ k: r.k, n: r.n, h: r.h, pct: r.pct, opc: r.opc || 1 }));
+  const alvos = metasDasRefeicoes(metas, refs), cands = refs.map((r, i) => _candidatos(r, alvos[i], restr, prefs, seed));
+  const esc = _escolher(refs, cands, prefs);
+  refs.forEach((r, i) => { r.opcoes = esc[i].map(x => ({ nome: x.o.nome, itens: x.o.itens, total: x.o.total, desvio: x.o.desvio })); });
+  _fechar(metas, refs, alvos);
+  const plano = {
     v: DIETA_V, criado: Date.now(), status: 'rascunho',
     base: { sexo: dados.sexo, peso: dados.peso, altura: dados.altura, idade: dados.idade, bf: dados.bf ?? null, fator: dados.fator, tmb: tmb.v, metodo: tmb.metodo },
     objetivo: dados.objetivo || 'manter', metas, agua: Math.round(dados.peso * 35 / 100) / 10,
     restricoes: { tags: (R.tags || []).slice(), aversoes: R.aversoes || '', alergias: R.alergias || '' },
     preferencias: dados.preferencias || '',
-    refeicoes
+    refeicoes: refs.map(r => ({ k: r.k, n: r.n, h: r.h, pct: r.pct, meta: r.meta, opcoes: r.opcoes, subs: [] }))
   };
+  plano.refeicoes.forEach(r => { r.subs = subsDaRefeicao(plano, r, restr, prefs); });
+  return plano;
+}
+// "Gerar esta refeição de novo": muda só ela, respeitando o que já está nas outras
+function regerarRefeicao(plano, k, restr, prefs, seed, opc) {
+  const i = plano.refeicoes.findIndex(r => r.k === k), r = plano.refeicoes[i]; if (!r) return null;
+  const refs = plano.refeicoes.map(x => ({ k: x.k, pct: x.pct, opc: x.k === k ? opc || Math.max(x.opcoes.length, 1) : x.opcoes.length })), fixas = {}; plano.refeicoes.forEach(x => { if (x.k !== k) fixas[x.k] = x; });
+  // as opções de agora perdem a vez, para "gerar de novo" trazer novidade
+  const agora = new Set(r.opcoes.map(o => o.nome)), cand = _candidatos(refs[i], r.meta, restr, prefs, seed); cand.forEach(x => { if (agora.has(x.o.nome)) x.ruido += 14; });
+  const esc = _escolher(refs, refs.map((x, y) => y === i ? cand : []), prefs, fixas)[i];
+  r.opcoes = esc.map(x => recalcOpcao({ nome: x.o.nome, itens: x.o.itens }, r.meta)); r.subs = subsDaRefeicao(plano, r, restr, prefs); return r;
+}
+// "Fechar o dia": mantém os alimentos e ajusta só as quantidades do almoço e do jantar
+function fecharPlano(plano, restr, prefs) {
+  const base = metasDasRefeicoes(plano.metas, plano.refeicoes), alvos = plano.refeicoes.map((r, i) => _PRINCIPAL(r.k) ? base[i] : Object.assign({}, r.meta));
+  _fechar(plano.metas, plano.refeicoes, alvos); plano.refeicoes.forEach(r => { r.subs = subsDaRefeicao(plano, r, restr, prefs); }); return plano;
+}
+// menor e maior total do dia, conforme as opções que o aluno escolher
+function faixaDoDia(plano) {
+  const f = {}; ['kcal', 'p', 'c', 'g'].forEach(m => { f[m] = plano.refeicoes.reduce((a, r) => { const v = r.opcoes.map(o => o.total[m]); return v.length ? [a[0] + Math.min(...v), a[1] + Math.max(...v)] : a; }, [0, 0]); }); return f;
+}
+// a opção está dentro da meta da refeição? calorias até 10%; cada macro até 20% ou 6 g. Devolve o que mais foge
+const _NOME_MACRO = { kcal: 'Calorias', p: 'Proteína', c: 'Carboidrato', g: 'Gordura' };
+function avaliaOpcao(o, meta) {
+  const L = ['kcal', 'p', 'c', 'g'].map(m => { const d = o.total[m] - meta[m], lim = m === 'kcal' ? meta.kcal * 0.1 : Math.max(meta[m] * 0.2, 6); return { m, n: _NOME_MACRO[m], d, x: Math.abs(d) / Math.max(lim, 1) }; });
+  const pior = L.reduce((a, b) => b.x > a.x ? b : a); return { ok: pior.x <= 1.0001, n: pior.n, m: pior.m, d: Math.round(pior.d) };
 }
 
 // recalcula totais de uma opção depois que o coach muda gramas ou troca alimento
@@ -444,4 +607,4 @@ function recalcOpcao(o, meta) { o.total = arred(totalRefeicao(o.itens)); o.desvi
 // "Ajustar quantidades para a meta" mantendo os alimentos escolhidos pelo coach
 function ajustarOpcao(o, meta) { const r = resolverRefeicao(o.itens.map(it => ({ k: it.k, papel: it.papel, gramas: it.gramas })), meta); o.itens = r; return recalcOpcao(o, meta); }
 
-if (typeof module !== 'undefined') module.exports = { ALIM, DIETA_REFEICOES, DIETA_MODELOS, DIETA_OBJ, DIETA_MACROS_PADRAO, dietaTMB, dietaMetas, metaRefeicao, gerarDieta, resolverRefeicao, totalRefeicao, substituicoes, medidaTxt, lerRestricoes, alimPermitido, lerPreferencias, alimPreferido, dietaAvisos, dietaConflitos, nomeDeItens, nomeFaltas, nomeAutomatico, renomear, recalcOpcao, ajustarOpcao, alimVal, tacoById };
+if (typeof module !== 'undefined') module.exports = { ALIM, DIETA_REFEICOES, lerHorarios, refeicoesPara, metasDasRefeicoes, regerarRefeicao, fecharPlano, faixaDoDia, avaliaOpcao, famsOpcao, familia, DIETA_MODELOS, DIETA_OBJ, DIETA_MACROS_PADRAO, dietaTMB, dietaMetas, metaRefeicao, gerarDieta, resolverRefeicao, totalRefeicao, substituicoes, medidaTxt, lerRestricoes, alimPermitido, lerPreferencias, alimPreferido, dietaAvisos, dietaConflitos, nomeDeItens, nomeFaltas, nomeAutomatico, renomear, recalcOpcao, ajustarOpcao, alimVal, tacoById };
