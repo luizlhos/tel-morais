@@ -1,4 +1,4 @@
-const APP_VERSION='2.45.0';
+const APP_VERSION='2.46.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -2435,9 +2435,11 @@ function dBloqTxt(txt,tipo){const L=(tipo==='alergia'?lerRestricoes([],'',txt):l
   return(ks.length?`<div class="mu xs" style="margin-top:6px"><span>Não entram no cardápio:</span> ${alNomes(ks)}</div>`:'')+(nao.length?`<div class="xs" style="margin-top:6px;color:var(--warn)"><span>${tipo==='alergia'?'Sem alimento correspondente no app:':'O app não reconheceu:'}</span> <span data-notr>${esc(nao.map(x=>x.t).join(', '))}</span></div>`:'')}
 function dRefLim(n){if(n<REF_MIN)return'<span>O app usa no mínimo 3 para a conta do dia fechar.</span>';if(REF_MAX<n)return'<span>O app usa no máximo 6.</span>';return''}
 // total do dia: menor e maior soma, conforme as opções que o aluno escolher
-function dietDiaCard(c,D,uid){const M=D.metas,f=faixaDoDia(D),lim={kcal:.05,p:.1,c:.2,g:.2},ok=m=>f[m][0]>=M[m]*(1-lim[m])-1&&f[m][1]<=M[m]*(1+lim[m])+1,tudo=['kcal','p','c','g'].every(ok),N=v=>v.toLocaleString('pt-BR'),faixa=m=>f[m][0]===f[m][1]?N(f[m][0]):`${N(f[m][0])} a ${N(f[m][1])}`,n=dietInputs(c).nref;
+function diaTotal(D){const M=D.metas,f=faixaDoDia(D),lim={kcal:.05,p:.1,c:.2,g:.2},ok=m=>f[m][0]>=M[m]*(1-lim[m])-1&&f[m][1]<=M[m]*(1+lim[m])+1,N=v=>v.toLocaleString('pt-BR'),faixa=m=>f[m][0]===f[m][1]?N(f[m][0]):`${N(f[m][0])} a ${N(f[m][1])}`;
+  return{ok:['kcal','p','c','g'].every(ok),faixa,linhas:[['kcal','Calorias',''],['p','Proteína',' g'],['c','Carboidrato',' g'],['g','Gordura',' g']].map(([m,l,u])=>`<div class="row" style="gap:10px;margin-top:6px"><span class="sm sp">${l}</span><span class="sm"${ok(m)?'':' style="color:var(--warn);font-weight:700"'}><span>${faixa(m)}${u}</span></span><span class="mu xs" style="width:86px;text-align:right">meta ${N(M[m])}${u}</span></div>`).join('')}}
+function dietDiaCard(c,D,uid){const T=diaTotal(D),tudo=T.ok,n=dietInputs(c).nref;
   return`<div class="card" style="border-left:4px solid var(--${tudo?'ok':'warn'})"><div class="row"><div class="av-eyb sp" style="margin:0">Total do dia</div><span class="sm" style="color:var(--${tudo?'ok':'warn'});font-weight:700">${tudo?'dentro da meta':'fora da meta'}</span></div>
-    ${[['kcal','Calorias',''],['p','Proteína',' g'],['c','Carboidrato',' g'],['g','Gordura',' g']].map(([m,l,u])=>`<div class="row" style="gap:10px;margin-top:6px"><span class="sm sp">${l}</span><span class="sm"${ok(m)?'':' style="color:var(--warn);font-weight:700"'}><span>${faixa(m)}${u}</span></span><span class="mu xs" style="width:86px;text-align:right">meta ${N(M[m])}${u}</span></div>`).join('')}
+    ${T.linhas}
     <div class="mu xs" style="margin-top:8px">Vai do menor ao maior total, conforme as opções que o aluno escolher.</div>
     ${D.v>=3?(tudo?'':`<button class="btn block" data-act="dFechar" data-uid="${uid||''}" style="margin-top:10px">Ajustar almoço e jantar para fechar o dia</button>`):`<div class="sm" style="margin-top:8px">Este plano usa o cálculo antigo: pode repetir alimentos e tem ${D.refeicoes.length} refeições${n?` (o aluno respondeu ${n})`:''}.</div><button class="btn block" data-act="dEditMetas" data-uid="${uid||''}" style="margin-top:8px">Gerar com o cálculo novo</button>`}</div>`}
 // texto da avaliação de uma opção: "dentro da meta" ou o que mais foge
@@ -2485,7 +2487,7 @@ VIEWS.dieta=function({uid}){const c=anamCtx(uid);let h=hdr('Plano alimentar',c?e
   h+=dietAvisosCard(c,D);
   h+=`<h3>Refeições</h3><div class="card" style="padding:4px 14px">${D.refeicoes.map((r,i)=>{const w=r.opcoes.filter(o=>!avaliaOpcao(o,r.meta).ok).length;return`<div class="li tap" data-act="go" data-v="dietaref" data-uid="${uid||''}" data-k="${r.k}" style="${i?'':'border-top:none'}"><div class="t"><b>${esc(r.n)} <span class="mu sm">· ${esc(r.h)}</span></b><span class="mu sm">${r.meta.kcal} kcal · ${r.opcoes.length} opç${r.opcoes.length===1?'ão':'ões'}${w?` · <span style="color:var(--warn)">${w} fora da meta</span>`:''}</span><span class="xs mu">${r.opcoes.map(o=>esc(o.nome)).join(' · ')}</span></div><span class="mu">›</span></div>`}).join('')}</div>`;
   h+=`<button class="btn pri block big" data-act="dPublicar" data-uid="${uid||''}" style="margin-top:12px" ${mud?'':'disabled'}>${ini?'Publicar plano revisado':d.pub?'Publicar mudanças para o aluno':'Publicar para o aluno'}</button>
-    <p class="mu xs" style="margin:8px 2px">Recomendação geral com base nas metas de calorias e macros; não substitui o acompanhamento de um nutricionista. Valores: ${esc(TACO_FONTE)}.</p>
+    <p class="mu xs" style="margin:8px 2px">Recomendação geral com base nas metas de calorias e macros; não substitui o acompanhamento de um nutricionista. Valores: ${esc(DIETA_FONTE)}.</p>
     ${d.pub?`<button class="btn ghost block" data-act="dDespublicar" data-uid="${uid||''}" style="color:var(--bad)">Tirar o plano do aluno</button>`:''}`;
   return h};
 
@@ -2581,10 +2583,11 @@ VIEWS.alim=function(){if(ME&&ME.role==='master'&&!topV())return dietMaster();die
   h+=`<div class="card"><div class="av-eyb">Meta de hoje</div><b style="font-size:30px">${M.kcal.toLocaleString('pt-BR')} kcal</b>
     <div class="avt av3" style="margin-top:8px">${avTile('Carboidrato',M.c+' g','')}${avTile('Proteína',M.p+' g','')}${avTile('Gordura',M.g+' g','')}</div>
     <div class="mu sm" style="margin-top:8px">💧 Água: ${fz(P.agua)} L por dia</div></div>`;
+  if(P.v>=3){const T=diaTotal(P);h+=`<div class="card"><div class="av-eyb" style="margin:0">Suas refeições somam</div>${T.linhas}<div class="mu xs" style="margin-top:8px"><span>Do menor ao maior total, conforme as opções que você escolher.</span>${T.ok?' <span>Qualquer combinação fica perto da meta.</span>':''}</div></div>`}
   h+=`<div class="card" style="padding:4px 14px">${P.refeicoes.map((r,i)=>`<div class="li tap" data-act="go" data-v="alimref" data-k="${r.k}" style="${i?'':'border-top:none'}"><span style="font-size:22px;width:30px">${DIET_IC[r.k]||'🍽'}</span><div class="t"><b>${esc(r.n)} <span class="mu sm">· ${nx&&nx.k===r.k?'<span style="color:var(--ac)">próxima</span>':hTxt(r.h)}</span></b><span class="mu sm">${r.opcoes.length>1?r.opcoes.length+' opções':esc(r.opcoes[0]?r.opcoes[0].nome:'')} · ${r.meta.kcal} kcal</span></div><span class="mu">›</span></div>`).join('')}</div>`;
   h+=`<div class="grid2" style="margin-top:12px"><button class="btn" data-act="go" data-v="alimsubs">Substituições</button><button class="btn" data-act="dietPdf">Baixar PDF</button></div>
     ${S.dreq&&!S.dreq.done?'':`<button class="btn pri block" data-act="dreqNew" style="margin-top:8px">📝 Pedir alteração ao seu coach</button>`}${dreqCard()}
-    <p class="mu xs" style="margin:10px 2px">Recomendação geral com base nas suas metas de calorias e macros. Não substitui o acompanhamento de um nutricionista. Valores: ${esc(TACO_FONTE)}.</p>`;
+    <p class="mu xs" style="margin:10px 2px">Recomendação geral com base nas suas metas de calorias e macros. Não substitui o acompanhamento de um nutricionista. Valores: ${esc(DIETA_FONTE)}.</p>`;
   return h};
 let AOPEN=0,AOPK=null;
 VIEWS.alimref=function({k}){const P=myDiet();if(AOPK!==k){AOPK=k;AOPEN=0}if(!P)return hdr('Refeição','',true)+'<div class="empty">Sem plano publicado.</div>';const r=P.refeicoes.find(x=>x.k===k)||P.refeicoes[0],m=r.meta;
@@ -2599,9 +2602,9 @@ VIEWS.alimsubs=function(){const P=myDiet();let h=hdr('Substituições','Trocas c
   return h+P.refeicoes.filter(r=>r.subs&&r.subs.some(s=>s.por.length)).map(r=>`<h3>${DIET_IC[r.k]||''} ${esc(r.n)}</h3><div class="card sm">${r.subs.filter(s=>s.por.length).map(s=>`<div style="padding:4px 0">${esc(subsTxt(s))}</div>`).join('')}</div>`).join('')}
 function dietPrintHtml(P,nome){const M=P.metas;
   return`<h1>Plano alimentar${nome?' · '+esc(nome):''}</h1><p>${S.lib.diet.inicial?'Cardápio inicial (recomendação geral, a ajustar com o coach)':'Plano revisado com o coach'} · ${esc((DIETA_OBJ[P.objetivo]||{n:''}).n)} · ${new Date(S.lib.diet.pubAt).toLocaleDateString(LOC())}</p>
-  <p><b>Meta diária: ${M.kcal} kcal</b> · Carboidrato ${M.c} g · Proteína ${M.p} g · Gordura ${M.g} g · Água ${fz(P.agua)} L</p>
+  <p><b>Meta diária: ${M.kcal} kcal</b> · Carboidrato ${M.c} g · Proteína ${M.p} g · Gordura ${M.g} g · Água ${fz(P.agua)} L</p>${P.v>=3?`<p>Suas refeições somam ${diaTotal(P).faixa('kcal')} kcal e ${diaTotal(P).faixa('p')} g de proteína, conforme as opções escolhidas.</p>`:''}
   ${P.refeicoes.map(r=>`<h2>${esc(r.n)} · ${hTxt(r.h)} · ${r.meta.kcal} kcal</h2>${r.opcoes.map((o,i)=>`<h3>${r.opcoes.length>1?`Opção ${i+1} · `:''}${esc(o.nome)}</h3><ul>${o.itens.map(it=>{const t=itemTxt(it);return`<li>${esc(t.n)} — ${esc(t.m)}</li>`}).join('')}</ul>`).join('')}${r.subs&&r.subs.some(s=>s.por.length)?`<p class="subs">Pode trocar: ${r.subs.filter(s=>s.por.length).map(s=>esc(subsTxt(s))).join('; ')}</p>`:''}`).join('')}
-  <p class="disc">Recomendação geral com base nas metas de calorias e macros; não substitui o acompanhamento de um nutricionista. Valores: ${esc(TACO_FONTE)}.</p>`}
+  <p class="disc">Recomendação geral com base nas metas de calorias e macros; não substitui o acompanhamento de um nutricionista. Valores: ${esc(DIETA_FONTE)}.</p>`}
 Object.assign(ACT,{
   aOpen:d=>{AOPEN=+d.i;render()},
   dietPdf:()=>{const P=myDiet();if(!P)return;let el=document.getElementById('printArea');if(!el){el=document.createElement('div');el.id='printArea';document.body.appendChild(el)}
