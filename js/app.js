@@ -1,4 +1,4 @@
-const APP_VERSION='2.42.1';
+const APP_VERSION='2.43.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -2084,9 +2084,9 @@ async function loadAcomp2(){
   const av={};(a.data||[]).forEach(x=>{const t=String(x.created_at).slice(0,10);if(!av[x.user_id]||av[x.user_id]<t)av[x.user_id]=t});
   const late=new Set((f.data||[]).map(x=>x.user_id)),subs=new Set(((sb&&sb.data)||[]).map(x=>x.user_id)),subEnd={};((sb&&sb.data)||[]).forEach(x=>{if(x.end_date)subEnd[x.user_id]=x.end_date});const td=fst&&fst.trial_days,T0=todayISO();
   const trialOf=u=>{if(!td||subs.has(u.id)||sb&&sb.error)return null;const end=(u.info&&u.info.trial_until)||addDays(String(u.created_at).slice(0,10),td-1),left=dDiff(T0,end)+1;return left>=1?left:null};
-  ACOMP={at:Date.now(),rows:(USERS.list||[]).filter(u=>u.role!=='master').map(u=>Object.assign(acRow(u,docs[u.id],logs[u.id]||[],av[u.id],late.has(u.id),trialOf(u)),{subEnd:subEnd[u.id]||null,subLeft:subEnd[u.id]?dDiff(T0,subEnd[u.id]):null}))};
+  ACOMP={at:Date.now(),rows:(USERS.list||[]).filter(u=>u.role!=='master').map(u=>Object.assign({today:(logs[u.id]||[]).filter(x=>x.date===T0)},acRow(u,docs[u.id],logs[u.id]||[],av[u.id],late.has(u.id),trialOf(u)),{subEnd:subEnd[u.id]||null,subLeft:subEnd[u.id]?dDiff(T0,subEnd[u.id]):null}))};
   {const um={};(USERS.list||[]).forEach(u=>um[u.id]=u);ACOMP.avq=(a.data||[]).filter(x=>x.status==='enviada'||(x.photos_new&&x.status!=='rascunho')||x.req_open).map(x=>Object.assign({},x,{u:um[x.user_id]})).filter(x=>x.u&&x.u.role!=='master')}
-  const t=topV();if(!t&&(V.tab==='hoje'||V.tab==='painel'||V.tab==='alunos')||t&&(t.view==='acomp'||t.view==='user'||t.view==='avfila'))render()}
+  const t=topV();if(!t&&(V.tab==='hoje'||V.tab==='painel'||V.tab==='alunos')||t&&(t.view==='acomp'||t.view==='user'||t.view==='avfila'||t.view==='painelst'))render()}
 function r0trial(u,t){return u.active&&uStatus(u)==='ativo'&&t?t:null}
 function acRow(u,doc,logs,avDate,finLate,trial){const T=todayISO(),prog=doc&&doc.program,st=doc&&doc.state||{};
   const lib=prog&&Array.isArray(prog.plans)?prog:null,p=lib&&lib.plans.find(x=>x.id===lib.activeId)||null;
@@ -2614,6 +2614,17 @@ VIEWS.avfila=function(){let h=hdr('Avaliações','Para analisar e pedidos dos al
   const sec=(t,L,sub)=>L.length?`<h3>${t}</h3><div class="card" style="padding:4px 14px">${L.map(x=>`<div class="li tap" data-act="avOpenDet" data-id="${x.id}" data-uid="${x.user_id}"><div class="t"><b>${esc(x.u.name)}</b><span class="mu sm">${esc(sub(x))}</span></div><span class="mu">›</span></div>`).join('')}</div>`:'';
   h+=sec('Para analisar',AQ.filter(x=>x.status==='enviada'),x=>'Enviada em '+dt(x.sent_at||x.created_at))+sec('Fotos novas',AQ.filter(x=>x.photos_new&&x.status!=='rascunho'),x=>'Fotos salvas em '+dt(x.photos_at))+sec('Pedidos de alteração',AQ.filter(x=>x.req_open),x=>dt(x.req_at)+': "'+String(x.req_msg||'').slice(0,80)+'"');
   return h+(AQ.length?'':'<div class="empty">Nada pendente por aqui 👏</div>')};
+/* os três números do Painel: o mesmo grupo serve para a contagem e para a lista "quem são" */
+function painelSet(k){const R=((ACOMP&&ACOMP.rows)||[]).filter(r=>r.st==='ativo'&&r.u.active);
+  return k==='atraso'?R.filter(r=>r.finLate):k==='hoje'?R.filter(r=>r.idle===0):R}
+VIEWS.painelst=function({k}){const TT={ativos:'Alunos ativos',atraso:'Alunos em atraso',hoje:'Treinaram hoje'};let h=hdr(TT[k]||TT.ativos,'Toque no aluno para abrir a ficha',true);
+  if(!ACOMP||(!ACOMP.rows&&!ACOMP.loading&&!ACOMP.err)){loadAcomp();return h+'<div class="empty">Carregando…</div>'}
+  if(ACOMP.loading)return h+'<div class="empty">Carregando…</div>';
+  if(ACOMP.err)return h+`<div class="card" style="color:var(--bad)">${esc(ACOMP.err)}</div>`;
+  const L=painelSet(k).slice().sort((a,b)=>String(a.u.name).localeCompare(String(b.u.name))),
+    ult=r=>r.idle==null?'Ainda não registrou treino':r.idle<=0?'Treinou hoje':r.idle===1?'Último treino ontem':`Último treino há ${r.idle} dias`,
+    sub=r=>k==='atraso'?'Mensalidade vencida':k==='hoje'&&r.today&&r.today.length?[...new Set(r.today.map(x=>x.name).filter(Boolean))].join(' · ')||ult(r):ult(r);
+  return h+(L.length?`<div class="card" style="padding:4px 14px">${L.map(r=>`<div class="li tap" data-act="${k==='atraso'?'finOpenUser':'go'}" data-v="user" data-id="${r.u.id}"><div class="t"><b>${esc(r.u.name)}</b><span class="mu sm">${esc(sub(r))}</span></div><span class="mu">›</span></div>`).join('')}</div>`:`<div class="empty">${k==='atraso'?'Nenhum aluno em atraso 👏':k==='hoje'?'Ninguém treinou hoje ainda.':'Nenhum aluno ativo.'}</div>`)};
 VIEWS.painel=function(){
   const dt=(t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date().toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'}));
   let h=hdr(ME&&ME.name?'Olá, '+ME.name.split(' ')[0]:'Painel',esc(dt),false,`<div class="row" style="gap:6px">${syncBadge()}<button class="ib" data-act="painelReload" aria-label="Atualizar">↻</button><button class="ib" data-act="go" data-v="ajuda" aria-label="Ajuda">?</button></div>`);
@@ -2625,7 +2636,7 @@ VIEWS.painel=function(){
   const late=R.filter(r=>r.finLate),idle=R.filter(r=>has(r,'idle')).sort((a,b)=>(b.idle==null?1e9:b.idle)-(a.idle==null?1e9:a.idle));
   const reqN=all.filter(r=>has(r,'req')).length,dreqN=all.filter(r=>has(r,'dreq')).length,othN=R.filter(r=>has(r,'plan')||has(r,'eval')||has(r,'pain')).length;
   let soon=0,ahead=7;if(FIN&&FIN.inv){ahead=Math.max((FIN.st&&FIN.st.alert_days_before)||3,7);soon=new Set(FIN.inv.filter(i=>i.status==='aberta'&&dDiff(T,i.due_date)>=0&&dDiff(T,i.due_date)<=ahead).map(i=>i.user_id)).size}
-  h+=`<div class="stat"><div><b>${R.length}</b><span>alunos ativos</span></div><div><b>${late.length}</b><span>em atraso</span></div><div><b>${R.filter(r=>r.idle===0).length}</b><span>treinaram hoje</span></div></div>`;
+  h+=`<div class="stat">${[['ativos','alunos ativos'],['atraso','em atraso'],['hoje','treinaram hoje']].map(([k,l])=>`<button data-act="go" data-v="painelst" data-k="${k}"><b>${painelSet(k).length}</b><span>${l}</span><i aria-hidden="true">›</i></button>`).join('')}</div>`;
   const rows=[];
   {const pc=ACOMP.rows.filter(r=>r.u.info&&r.u.info.plan_choice_id&&r.st!=='encerrado');if(pc.length)rows.push(pc.length===1?painelRow(1,'Aluno escolheu um plano',`${firstName(pc[0].u.name)}: ${pc[0].u.info.plan_choice_name||'plano'} · confirmar o Pix`,'finOpenUser',`data-id="${pc[0].u.id}"`,'ac'):painelRow(pc.length,'Alunos escolheram um plano',pc.slice(0,3).map(r=>firstName(r.u.name)).join(', ')+(pc.length>3?` e mais ${pc.length-3}`:''),'go','data-v="planreq"','ac'))}
   if(late.length)rows.push(painelRow(late.length,late.length===1?'Aluno com mensalidade vencida':'Alunos com mensalidade vencida',soon?`${soon} ${soon===1?'vence':'vencem'} nos próximos ${ahead} dias`:'Dar baixa ou cobrar','tab','data-t="financeiro"','bad'));

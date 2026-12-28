@@ -1,6 +1,14 @@
 /* Tradução (es) do app Tel Morais. Chave = texto em português exatamente como aparece na tela.
    Gerado a partir de i18n/pt.json; para acrescentar, inclua a chave aqui. Modelos: {n} = número, {x} = trecho. */
-I18N.add('es',{"Ilustração: Open Exercise Illustrations (CC0).":"Ilustración: Open Exercise Illustrations (CC0).",
+I18N.add('es',{"Alunos ativos":"Alumnos activos",
+"Alunos em atraso":"Alumnos con pago atrasado",
+"Treinaram hoje":"Entrenaron hoy",
+"Toque no aluno para abrir a ficha":"Toca al alumno para abrir la ficha",
+"Treinou hoje":"Entrenó hoy",
+"Último treino ontem":"Último entrenamiento ayer",
+"Nenhum aluno em atraso 👏":"Ningún alumno atrasado 👏",
+"Ninguém treinou hoje ainda.":"Nadie ha entrenado hoy todavía.",
+"Ilustração: Open Exercise Illustrations (CC0).":"Ilustración: Open Exercise Illustrations (CC0).",
 "Ilustração: Open Exercise Art, Alex Mollard, e GymMane (CC BY-SA 4.0).":"Ilustración: Open Exercise Art, Alex Mollard, GymMane (CC BY-SA 4.0).",
 "cores e enquadramento alterados":"colores y encuadre modificados",
 "Posição":"Posición",
@@ -2662,4 +2670,5 @@ I18N.add('es',{"Ilustração: Open Exercise Illustrations (CC0).":"Ilustración:
 ["Automático · {x}","Automático · {x}"],
 ["Último: {x}","Último: {x}"],
 ["Pedido enviado em {x}","Pedido enviado el {x}"],
-["Dias trocados: {x} e {y}","Días intercambiados: {x} y {y}"]]);
+["Dias trocados: {x} e {y}","Días intercambiados: {x} y {y}"],
+["Último treino há {x} dias","Último entrenamiento hace {x} días"]]);
