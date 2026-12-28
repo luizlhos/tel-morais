@@ -111,7 +111,7 @@ label.f{display:block;margin:10px 0}label.f>span{display:block;font-size:12px;co
 .ib{background:var(--s3);border:0;color:var(--tx);width:34px;height:34px;border-radius:10px;font-size:16px;flex:none}
 .tap{cursor:pointer}
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat div{background:var(--s1);border:1px solid var(--s3);border-radius:14px;padding:10px}
+.stat div,.stat button{background:var(--s1);border:1px solid var(--s3);border-radius:14px;padding:10px}.stat button{position:relative;color:inherit;font:inherit;text-align:left;cursor:pointer}.stat button i{position:absolute;top:8px;right:11px;font-style:normal;font-size:18px;color:var(--mu)}
 .stat b{display:block;font-family:var(--fd);font-weight:400;font-size:24px;letter-spacing:.01em}.stat span{font-size:11px;color:var(--mu)}
 .hl{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--s3)}.hl:first-child{border-top:0}.hi{flex:none;min-width:58px;text-align:center;font-size:14px;padding-top:2px}
 details{background:var(--s1);border:1px solid var(--s3);border-radius:var(--r);padding:12px 14px;margin:10px 0}
