@@ -1,4 +1,4 @@
-const APP_VERSION='2.47.0';
+const APP_VERSION='2.48.0';
 const EXDIR='exercicios/';
 /* ---------- tema (preferência do aparelho) ---------- */
 const THEME_KEY='telm.theme';const MQ_DARK=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
@@ -1636,7 +1636,7 @@ async function loadUsers(){if(!navigator.onLine){USERS={err:'Sem internet'};rend
   const top=V.stack[V.stack.length-1];if(top&&(top.view==='users'||top.view==='user')||!top&&V.tab==='alunos')render()}
 function rel(ts){if(!ts)return'nunca';const d=(Date.now()-Date.parse(ts))/864e5;return d<1?'hoje':d<2?'ontem':Math.floor(d)+' dias atrás'}
 VIEWS.users=function(o){const bk=!(o&&o.tab);if(!USERS){loadUsers();return hdr('Alunos','',bk)+'<div class="empty">Carregando…</div>'}
-  const L=USERS.list||[],studs=L.filter(u=>u.role!=='master');
+  const L=USERS.list||[],isEnc=u=>u.role!=='master'&&uStatus(u)==='encerrado',encs=L.filter(isEnc),studs=L.filter(u=>u.role!=='master'&&!isEnc(u));
   let h=hdr('Alunos',USERS.list?studs.length+' aluno(s)':'',bk,'<button class="btn smb" data-act="reloadUsers">↻</button>');
   if(USERS.err)return h+`<div class="card" style="color:var(--bad)">${esc(USERS.err)}</div>`;
   if(USERS.infoErr)h+=`<div class="card sm" style="color:var(--bad)">Dados de cadastro indisponíveis: ${esc(USERS.infoErr)}</div>`;
@@ -1644,14 +1644,15 @@ VIEWS.users=function(o){const bk=!(o&&o.tab);if(!USERS){loadUsers();return hdr('
   if(!ACOMP||(!ACOMP.rows&&!ACOMP.loading&&!ACOMP.err)||Date.now()-ACOMP.at>6e5&&!ACOMP.loading)loadAcomp();
   const isSt=k=>u=>uStatus(u)===k,CF={ativo:isSt('ativo'),pausado:isSt('pausado'),encerrado:isSt('encerrado'),venc:u=>!!(byId[u.id]&&byId[u.id].finLate),teste:u=>!!(byId[u.id]&&byId[u.id].trial),idle:u=>!!(byId[u.id]&&byId[u.id].alerts.some(a=>a[0]==='idle'))},
     cn=k=>['venc','teste','idle'].includes(k)&&!R?null:studs.filter(CF[k]).length,
-    CH=[['','Todos',studs.length],['ativo','Ativos',cn('ativo')],['venc','Vencidos',cn('venc')],['teste','Teste grátis',cn('teste')],['idle','Sem treinar',cn('idle')],['pausado','Pausados',cn('pausado')],['encerrado','Encerrados',cn('encerrado')]];
+    CH=[['','Todos',studs.length],['ativo','Ativos',cn('ativo')],['venc','Vencidos',cn('venc')],['teste','Teste grátis',cn('teste')],['idle','Sem treinar',cn('idle')],['pausado','Pausados',cn('pausado')],...(encs.length?[['encerrado','Encerrados',encs.length]]:[])];if(UF.c==='encerrado'&&!encs.length)UF.c='';
   h+=`<button class="btn pri block" data-act="newUser">+ Novo aluno</button><button class="btn block" data-act="avLink" style="margin-top:8px">🔗 Link para novas avaliações</button>
     <input id="uSearch" type="search" placeholder="🔎 Buscar por nome" autocomplete="off" value="${esc(UF.q)}" style="margin-top:12px">
     <div class="chips lg" role="group" aria-label="Filtrar alunos" style="margin-top:8px">${CH.map(([k,l,n])=>`<button class="chip${UF.c===k?' on':''}" aria-pressed="${UF.c===k}" data-act="uChip" data-c="${k}">${l}${n==null?'':' '+n}</button>`).join('')}</div>
     ${gs.length?`<div style="margin-top:2px">${sel('',[['','Todos os grupos'],...gs.map(g=>[g,g])],UF.g,'id="uGrp" aria-label="Grupo"')}</div>`:''}`;
   const q=normTxt(UF.q),wait=['venc','teste','idle'].includes(UF.c)&&!R,
-    vis=wait?[]:L.filter(u=>(u.role==='master'?!UF.c&&!UF.g:(!UF.c||CF[UF.c](u))&&(!UF.g||(u.info&&u.info.goal_group)===UF.g))&&(!q||normTxt(u.name).includes(q)));
+    vis=wait?[]:L.filter(u=>(UF.c==='encerrado'||!isEnc(u))&&(u.role==='master'?!UF.c&&!UF.g:(!UF.c||CF[UF.c](u))&&(!UF.g||(u.info&&u.info.goal_group)===UF.g))&&(!q||normTxt(u.name).includes(q)));
   h+=vis.length?`<div class="card" id="uList" style="padding:4px 14px;margin-top:12px">${vis.map(userRow).join('')}</div>`:`<div class="empty">${wait?'Carregando…':'Nenhum aluno com esses filtros.'}</div>`;
+  if(encs.length&&UF.c!=='encerrado')h+=`<button class="btn block" data-act="uChip" data-c="encerrado" style="margin-top:10px">${encs.length===1?'1 aluno encerrado oculto · Ver':encs.length+' alunos encerrados ocultos · Ver'}</button>`;
   return h};
 const UT={};
 function acRowOf(u){if(!ACOMP||(!ACOMP.rows&&!ACOMP.loading&&!ACOMP.err)||Date.now()-ACOMP.at>6e5&&!ACOMP.loading){loadAcomp();return null}return ACOMP.rows&&ACOMP.rows.find(x=>x.u.id===u.id)||null}
@@ -1660,7 +1661,7 @@ function uTabs(u,t){const L=[['resumo','Resumo'],['treino','Treino'],['alim','Al
 function uSum(tag,title,detail,cta,t,id,primary,notice){return`<div class="card"><div class="eyb">${tag}</div><div style="font-size:17px;font-weight:800;margin-top:2px">${title}</div><div class="mu sm" style="margin-top:4px">${detail}</div>${notice||''}<button class="btn ${primary?'pri ':''}block" style="margin-top:10px" data-act="uTab" data-id="${id}" data-t="${t}">${cta}</button></div>`}
 function userBody(u){const UBd=UB[u.id];return UBd&&!UBd.loading?`<h3>Perfil corporal</h3><div class="card">${(UBd.weights&&UBd.weights.length)||UBd.height?bodySummary(UBd)+(weightsSorted(UBd).length>1?'<div style="height:8px"></div>'+weightChart(UBd):''):'<div class="mu sm">Ainda não preenchido por ele.</div>'}</div>`:''}
 function userAccess(u){return`<div class="card"><div class="row"><span class="sp">Acesso ao app</span><b style="color:${u.active?'var(--ok)':'var(--bad)'}">${u.active?'Liberado':'Desativado'}</b></div><div class="row" style="margin-top:6px"><span class="sp">Planos</span><b>${u.has_program?'sim':'nenhum ainda'}</b></div><div class="row" style="margin-top:6px"><span class="sp">Criado em</span><span>${new Date(u.created_at).toLocaleDateString(LOC())}</span></div></div>`}
-function userFooter(u,me){return`<div class="row wrap" style="margin-top:8px"><button class="btn smb sp" data-act="renameUser" data-id="${u.id}">Alterar nome</button>${me?'':`<button class="btn smb sp" data-act="pwUser" data-id="${u.id}">Redefinir senha</button><button class="btn smb sp" data-act="toggleUser" data-id="${u.id}" style="color:${u.active?'var(--bad)':'var(--ok)'}">${u.active?'Desativar':'Reativar'}</button>`}</div>`}
+function userFooter(u,me){return`<div class="row wrap" style="margin-top:8px"><button class="btn smb sp" data-act="renameUser" data-id="${u.id}">Alterar nome</button>${me?'':`<button class="btn smb sp" data-act="pwUser" data-id="${u.id}">Redefinir senha</button><button class="btn smb sp" data-act="toggleUser" data-id="${u.id}" style="color:${u.active?'var(--bad)':'var(--ok)'}">${u.active?'Desativar':'Reativar'}</button>`}</div>${!me&&u.role!=='master'&&uStatus(u)==='encerrado'&&!u.active?`<button class="btn block danger" data-act="delUser" data-id="${u.id}" style="margin-top:10px">Excluir definitivamente</button>`:''}`}
 function joinPt(L){L=L.map(x=>x.toLowerCase());return L.length<2?L.join(''):L.slice(0,-1).join(', ')+' e '+L[L.length-1]}
 function msgFotos(name,missing){const w=missing&&missing.length&&missing.length<4?joinPt(missing):'frente, costas e os dois lados';return`Olá, ${firstName(name)}! Para eu acompanhar sua evolução, preciso das suas fotos (${w}).\n\nNo app, abra Ajustes › Minha avaliação, toque em "Como tirar as fotos", depois em "Enviar foto" e em "Salvar":\n${appURL()}\n\nQualquer dúvida, é só chamar!`}
 /* aviso de fotos da última avaliação: linha de status + botão "Pedir fotos" (WhatsApp) quando faltam */
@@ -1710,6 +1711,7 @@ VIEWS.uhist=function({id}){const u=USERS&&USERS.list&&USERS.list.find(x=>x.id===
 async function adminCall(body){const{data,error}=await SB.functions.invoke('admin-users',{body});
   if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
 function genPass(){const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';let p='';const a=new Uint32Array(10);crypto.getRandomValues(a);a.forEach(v=>p+=c[v%c.length]);return p}
+function busy1(fn){return async d=>{try{await fn(d)}catch(e){toast(e.message||String(e))}}}
 function busy(fn){return async()=>{try{await fn()}catch(e){toast(e.message||String(e))}}}
 
 Object.assign(ACT,{
@@ -1732,8 +1734,18 @@ Object.assign(ACT,{
       $('#modal').hidden=true;USERS=null;render();createdModal({id:r.id,name,email,password,phone:info.phone,warn})})}])},
   pwUser:d=>{const u=USERS.list.find(x=>x.id===d.id);modal('Redefinir senha',`<p>Nova senha para <b>${esc(u.name)}</b>:</p><input id="npPass" value="${genPass()}">`,[{label:'Cancelar'},{label:'Salvar',cls:'pri',keep:true,fn:busy(async()=>{const pw=$('#npPass').value;await adminCall({action:'set_password',user_id:u.id,password:pw});$('#modal').hidden=true;toast('Senha alterada')})}])},
   renameUser:d=>{const u=USERS.list.find(x=>x.id===d.id);modal('Alterar nome',`<input id="rnName" value="${esc(u.name)}">`,[{label:'Cancelar'},{label:'Salvar',cls:'pri',keep:true,fn:busy(async()=>{await adminCall({action:'rename',user_id:u.id,name:$('#rnName').value});$('#modal').hidden=true;USERS=null;toast('Nome alterado');render()})}])},
+  /* exclusão definitiva: só aluno encerrado; a função no servidor confere de novo */
+  delUser:busy1(async d=>{const u=USERS.list.find(x=>x.id===d.id);if(!u)return;if(!navigator.onLine){toast('Precisa de internet');return}
+    const{data:pg,error}=await SB.from('fin_invoices').select('amount,paid_amount').eq('user_id',u.id).eq('status','paga');if(error)throw new Error(friendlyErr(error));
+    const tot=(pg||[]).reduce((s,i)=>s+Number((i.paid_amount!=null?i.paid_amount:i.amount)||0),0);
+    modal('Excluir definitivamente',`<p style="margin-top:0">Você vai apagar <b data-notr>${esc(u.name)}</b><br><span class="mu sm" data-notr>${esc(u.email)}</span></p><p class="sm">Serão apagados: cadastro e login, treinos e histórico, dieta, avaliações e fotos, notas e financeiro.</p>${pg&&pg.length?`<p class="sm" style="color:var(--warn)">${pg.length===1?'1 pagamento recebido':pg.length+' pagamentos recebidos'} (${brl(tot)}) também ${pg.length===1?'sai':'saem'} dos totais do Financeiro. Se precisar desse registro, anote antes.</p>`:''}<p class="sm" style="color:var(--bad)"><b>Não dá para desfazer.</b></p><label class="f"><span>Para confirmar, digite EXCLUIR</span><input id="duConf" autocomplete="off" autocapitalize="characters" maxlength="10"></label>`,
+      [{label:'Cancelar'},{label:'Excluir tudo',cls:'danger',keep:true,fn:busy(async()=>{if($('#duConf').value.trim().toUpperCase()!=='EXCLUIR'){toast('Digite EXCLUIR para confirmar');return}
+        const bt=$('#modal .mbtns .danger');if(bt.disabled)return;bt.disabled=true;bt.textContent='Excluindo…';
+        try{await adminCall({action:'delete',user_id:u.id,confirm_email:u.email})}catch(e){bt.disabled=false;bt.textContent='Excluir tudo';throw e}
+        $('#modal').hidden=true;USERS=null;ACOMP=null;FIN=null;DLIST=null;if(MANAGE&&MANAGE.uid===u.id)MANAGE=null;for(const o of[UB,UH,UFIN,UT])delete o[u.id];if(typeof AV!=='undefined'&&AV.cache){delete AV.cache.byUser[u.id];AV.cache.all=null}
+        V.stack=[];V.tab='alunos';UF.c='';render();toast('Aluno excluído')})}])}),
   toggleUser:d=>{const u=USERS.list.find(x=>x.id===d.id);const act=!u.active;
-    confirmBox(act?'Reativar usuário':'Desativar usuário',act?`<b>${esc(u.name)}</b> volta a ter acesso, com todo o histórico.`:`<b>${esc(u.name)}</b> perde o acesso imediatamente (não consegue mais entrar nem sincronizar). Os dados dele <b>não</b> são apagados e voltam se você reativar.`,act?'Reativar':'Desativar',busy(async()=>{await adminCall({action:'set_active',user_id:u.id,active:act});if(u.role!=='master')await SB.from('client_info').upsert({user_id:u.id,status:act?'ativo':'encerrado',updated_by:ME.id,updated_at:new Date().toISOString()});USERS=null;toast(act?'Reativado':'Desativado');render()}),!act)},
+    confirmBox(act?'Reativar usuário':'Desativar usuário',act?`<b>${esc(u.name)}</b> volta a ter acesso, com todo o histórico.`:`<b>${esc(u.name)}</b> perde o acesso imediatamente (não consegue mais entrar nem sincronizar). Os dados dele <b>não</b> são apagados e voltam se você reativar.${u.role!=='master'?' O aluno sai da lista e fica no filtro <b>Encerrados</b>.':''}`,act?'Reativar':'Desativar',busy(async()=>{await adminCall({action:'set_active',user_id:u.id,active:act});if(u.role!=='master')await SB.from('client_info').upsert({user_id:u.id,status:act?'ativo':'encerrado',updated_by:ME.id,updated_at:new Date().toISOString()});USERS=null;toast(act?'Reativado':'Desativado');render()}),!act)},
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&(e.target.id==='lgPass'||e.target.id==='lgEmail'))doLogin()});
 
@@ -2108,7 +2120,7 @@ async function loadAcomp2(){
   const late=new Set((f.data||[]).map(x=>x.user_id)),subs=new Set(((sb&&sb.data)||[]).map(x=>x.user_id)),subEnd={};((sb&&sb.data)||[]).forEach(x=>{if(x.end_date)subEnd[x.user_id]=x.end_date});const td=fst&&fst.trial_days,T0=todayISO();
   const trialOf=u=>{if(!td||subs.has(u.id)||sb&&sb.error)return null;const end=(u.info&&u.info.trial_until)||addDays(String(u.created_at).slice(0,10),td-1),left=dDiff(T0,end)+1;return left>=1?left:null};
   ACOMP={at:Date.now(),rows:(USERS.list||[]).filter(u=>u.role!=='master').map(u=>Object.assign({today:(logs[u.id]||[]).filter(x=>x.date===T0)},acRow(u,docs[u.id],logs[u.id]||[],av[u.id],late.has(u.id),trialOf(u)),{subEnd:subEnd[u.id]||null,subLeft:subEnd[u.id]?dDiff(T0,subEnd[u.id]):null}))};
-  {const um={};(USERS.list||[]).forEach(u=>um[u.id]=u);ACOMP.avq=(a.data||[]).filter(x=>x.status==='enviada'||(x.photos_new&&x.status!=='rascunho')||x.req_open).map(x=>Object.assign({},x,{u:um[x.user_id]})).filter(x=>x.u&&x.u.role!=='master')}
+  {const um={};(USERS.list||[]).forEach(u=>um[u.id]=u);ACOMP.avq=(a.data||[]).filter(x=>x.status==='enviada'||(x.photos_new&&x.status!=='rascunho')||x.req_open).map(x=>Object.assign({},x,{u:um[x.user_id]})).filter(x=>x.u&&x.u.role!=='master'&&uStatus(x.u)!=='encerrado')}
   const t=topV();if(!t&&(V.tab==='hoje'||V.tab==='painel'||V.tab==='alunos')||t&&(t.view==='acomp'||t.view==='user'||t.view==='avfila'||t.view==='painelst'))render()}
 function r0trial(u,t){return u.active&&uStatus(u)==='ativo'&&t?t:null}
 function acRow(u,doc,logs,avDate,finLate,trial){const T=todayISO(),prog=doc&&doc.program,st=doc&&doc.state||{};
@@ -2649,7 +2661,7 @@ Object.assign(ACT,{
 let DLIST=null;
 async function loadDList(){if(!navigator.onLine){DLIST={err:'Sem internet'};render();return}DLIST={loading:true};
   try{if(!USERS||!USERS.list)await loadUsers();const{data,error}=await SB.from('user_docs').select('user_id,diet:program->diet,dreq:state->dreq');if(error)throw error;
-    const m={};(data||[]).forEach(x=>m[x.user_id]=x);DLIST={at:Date.now(),rows:((USERS&&USERS.list)||[]).filter(u=>u.role!=='master').map(u=>{const x=m[u.id]||{},d=x.diet||null,D=d&&d.draft,rq=x.dreq&&x.dreq.id&&!(S.reqDone&&S.reqDone[x.dreq.id])?x.dreq:null;
+    const m={};(data||[]).forEach(x=>m[x.user_id]=x);DLIST={at:Date.now(),rows:((USERS&&USERS.list)||[]).filter(u=>u.role!=='master'&&uStatus(u)!=='encerrado').map(u=>{const x=m[u.id]||{},d=x.diet||null,D=d&&d.draft,rq=x.dreq&&x.dreq.id&&!(S.reqDone&&S.reqDone[x.dreq.id])?x.dreq:null;
       const st=!D?'sem':d.inicial&&d.pub?'ini':!d.pub?'rasc':d.pubAt<(D.editado||D.criado)?'mud':'pub';return{u,st,rq,kcal:D&&D.metas&&D.metas.kcal,pubAt:d&&d.pubAt}})}}
   catch(e){DLIST={err:friendlyErr(e)}}const tv=topV();if(V.tab==='alim'&&!V.stack.length||tv&&(tv.view==='dietmaster'||tv.view==='user'))render()}
 const DST={sem:['Sem plano','var(--mu,#888)'],ini:['Cardápio inicial · revisar com o aluno','var(--ac)'],rasc:['Rascunho','var(--warn)'],mud:['Mudanças não publicadas','var(--warn)'],pub:['Publicado','var(--ok)']};

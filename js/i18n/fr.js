@@ -1,6 +1,17 @@
 /* Tradução (fr) do app Tel Morais. Chave = texto em português exatamente como aparece na tela.
    Gerado a partir de i18n/pt.json; para acrescentar, inclua a chave aqui. Modelos: {n} = número, {x} = trecho. */
-I18N.add('fr',{"O que você mudar aqui vale para todos esses dias. Separe para cada dia ter o seu.":"Ce que tu changes ici s'applique à tous ces jours. Sépare-les pour que chaque jour ait la sienne.",
+I18N.add('fr',{"Excluir definitivamente":"Supprimer définitivement",
+"Você vai apagar":"Tu vas supprimer",
+"Serão apagados: cadastro e login, treinos e histórico, dieta, avaliações e fotos, notas e financeiro.":"Seront supprimés : fiche et accès, séances et historique, régime, évaluations et photos, notes et finances.",
+"Não dá para desfazer.":"Impossible d'annuler.",
+"Para confirmar, digite EXCLUIR":"Pour confirmer, écris EXCLUIR",
+"Digite EXCLUIR para confirmar":"Écris EXCLUIR pour confirmer",
+"Excluir tudo":"Tout supprimer",
+"Excluindo…":"Suppression…",
+"Aluno excluído":"Élève supprimé",
+"O aluno sai da lista e fica no filtro":"L'élève quitte la liste et reste dans le filtre",
+"1 aluno encerrado oculto":"1 élève terminé masqué",
+"O que você mudar aqui vale para todos esses dias. Separe para cada dia ter o seu.":"Ce que tu changes ici s'applique à tous ces jours. Sépare-les pour que chaque jour ait la sienne.",
 "Separar os dias":"Séparer les jours",
 "Dia deste treino":"Jour de cette séance",
 "Toque em outro dia para mudar. Se o dia já tem treino, os dois trocam.":"Touche un autre jour pour changer. Si ce jour a déjà une séance, les deux s'échangent.",
@@ -2998,4 +3009,7 @@ I18N.add('fr',{"O que você mudar aqui vale para todos esses dias. Separe para c
 ["Treino de {x}", "Séance du {x}"],
 ["Copiado para {x}. Você está editando a cópia", "Copié vers {x}. Tu modifies la copie"],
 ["Cópia criada para {x}: mudar uma não altera a outra", "Copie créée pour {x} : modifier l'une ne change pas l'autre"],
-["Dia de treino ainda vazio: {x}", "Jour d'entraînement encore vide : {x}"]]);
+["Dia de treino ainda vazio: {x}", "Jour d'entraînement encore vide : {x}"],
+["{n} alunos encerrados ocultos", "{n} élèves terminés masqués"],
+["1 pagamento recebido ({x}) também sai dos totais do Financeiro. Se precisar desse registro, anote antes.", "1 paiement reçu ({x}) sort aussi des totaux des Finances. Si tu as besoin de cette trace, note-la avant."],
+["{n} pagamentos recebidos ({x}) também saem dos totais do Financeiro. Se precisar desse registro, anote antes.", "{n} paiements reçus ({x}) sortent aussi des totaux des Finances. Si tu as besoin de cette trace, note-la avant."]]);
