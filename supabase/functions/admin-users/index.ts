@@ -1,5 +1,5 @@
 // Edge Function "admin-users" — gestão de usuários pelo master.
-// Ações: create | set_active | set_password | rename
+// Ações: create | set_active | set_password | rename | delete
 // Cópia da função do app Treino; publicar com verify_jwt = false (a própria função confere o token e o papel master).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -68,6 +68,40 @@ Deno.serve(async (req) => {
         if (!id || !name) return json({ error: "Dados incompletos." }, 400);
         await admin.from("profiles").update({ name }).eq("id", id);
         return json({ ok: true });
+      }
+      // Exclusão definitiva: só aluno já desativado, com o e-mail dele como conferência.
+      // Fotos primeiro (o banco não apaga arquivos); o resto sai em cascata com o usuário. Pode ser repetida se parar no meio.
+      case "delete": {
+        if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return json({ error: "Usuário não informado." }, 400);
+        if (id === u.user.id) return json({ error: "Você não pode excluir a si mesmo." }, 400);
+        const { data: t, error: te } = await admin.from("profiles").select("role,active,email").eq("id", id).maybeSingle();
+        if (te) return json({ error: te.message }, 400);
+        if (!t) return json({ error: "Aluno não encontrado. Atualize a lista." }, 404);
+        if (t.role !== "user") return json({ error: "Só o cadastro de aluno pode ser excluído." }, 400);
+        if (t.active) return json({ error: "Desative o aluno antes de excluir." }, 400);
+        const em = (x: unknown) => String(x || "").trim().toLowerCase();
+        if (!em(b.confirm_email) || em(b.confirm_email) !== em(t.email)) return json({ error: "A conferência do aluno não bateu. Nada foi excluído." }, 400);
+        const bk = admin.storage.from("assessment-photos");
+        const files: string[] = [];
+        const walk = async (dir: string, depth: number): Promise<void> => {
+          for (let offset = 0;; offset += 100) {
+            const { data, error } = await bk.list(dir, { limit: 100, offset });
+            if (error) throw new Error("Não foi possível listar as fotos: " + error.message);
+            for (const o of data || []) {
+              if (o.id) files.push(`${dir}/${o.name}`);
+              else if (depth < 4) await walk(`${dir}/${o.name}`, depth + 1);
+            }
+            if (!data || data.length < 100) return;
+          }
+        };
+        await walk(id, 0);
+        for (let i = 0; i < files.length; i += 100) {
+          const { error } = await bk.remove(files.slice(i, i + 100));
+          if (error) return json({ error: "Não foi possível apagar as fotos. O cadastro não foi excluído. " + error.message }, 400);
+        }
+        const { error } = await admin.auth.admin.deleteUser(id);
+        if (error) return json({ error: "As fotos foram apagadas, mas o cadastro não. Tente de novo. " + error.message }, 400);
+        return json({ ok: true, photos: files.length });
       }
       default:
         return json({ error: "Ação desconhecida." }, 400);

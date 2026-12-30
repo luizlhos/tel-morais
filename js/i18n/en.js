@@ -1,6 +1,17 @@
 /* Tradução (en) do app Tel Morais. Chave = texto em português exatamente como aparece na tela.
    Gerado a partir de i18n/pt.json; para acrescentar, inclua a chave aqui. Modelos: {n} = número, {x} = trecho. */
-I18N.add('en',{"O que você mudar aqui vale para todos esses dias. Separe para cada dia ter o seu.":"What you change here applies to all these days. Split them so each day has its own.",
+I18N.add('en',{"Excluir definitivamente":"Delete permanently",
+"Você vai apagar":"You are about to delete",
+"Serão apagados: cadastro e login, treinos e histórico, dieta, avaliações e fotos, notas e financeiro.":"This will be deleted: profile and login, workouts and history, diet, assessments and photos, notes and finances.",
+"Não dá para desfazer.":"This cannot be undone.",
+"Para confirmar, digite EXCLUIR":"To confirm, type EXCLUIR",
+"Digite EXCLUIR para confirmar":"Type EXCLUIR to confirm",
+"Excluir tudo":"Delete everything",
+"Excluindo…":"Deleting…",
+"Aluno excluído":"Student deleted",
+"O aluno sai da lista e fica no filtro":"The student leaves the list and stays under the filter",
+"1 aluno encerrado oculto":"1 ended student hidden",
+"O que você mudar aqui vale para todos esses dias. Separe para cada dia ter o seu.":"What you change here applies to all these days. Split them so each day has its own.",
 "Separar os dias":"Split the days",
 "Dia deste treino":"Day of this workout",
 "Toque em outro dia para mudar. Se o dia já tem treino, os dois trocam.":"Tap another day to change it. If that day already has a workout, the two swap.",
@@ -2993,4 +3004,7 @@ I18N.add('en',{"O que você mudar aqui vale para todos esses dias. Separe para c
 ["Treino de {x}", "{x} workout"],
 ["Copiado para {x}. Você está editando a cópia", "Copied to {x}. You are editing the copy"],
 ["Cópia criada para {x}: mudar uma não altera a outra", "Copy created for {x}: changing one doesn't affect the other"],
-["Dia de treino ainda vazio: {x}", "Training day still empty: {x}"]]);
+["Dia de treino ainda vazio: {x}", "Training day still empty: {x}"],
+["{n} alunos encerrados ocultos", "{n} ended students hidden"],
+["1 pagamento recebido ({x}) também sai dos totais do Financeiro. Se precisar desse registro, anote antes.", "1 payment received ({x}) will also leave the Finance totals. If you need this record, write it down first."],
+["{n} pagamentos recebidos ({x}) também saem dos totais do Financeiro. Se precisar desse registro, anote antes.", "{n} payments received ({x}) will also leave the Finance totals. If you need this record, write it down first."]]);
